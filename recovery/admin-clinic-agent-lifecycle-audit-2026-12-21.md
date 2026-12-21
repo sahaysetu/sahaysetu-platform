@@ -99,3 +99,15 @@ Regression coverage:
 ### Verification boundary
 
 The new/updated tests are committed as source, but the Node test runner has not been executed in this workflow. No Preview deployment, D1 write, migration, or Production change was made. Static source inspection is not runtime verification.
+
+
+## Latest fee-route repair checkpoint
+
+- The legacy `public/index.html` Admin affiliation form no longer contains a consultation-fee input, and `public/app.js` no longer serializes fee values for that form.
+- `POST /api/v1/admin/provider-clinics` now only creates/updates the Doctor-clinic affiliation. Attempts to submit consultation fee, follow-up fee, or effective dates are rejected with `AVAILABILITY_V2_REQUIRED`; an affiliation upsert does not overwrite existing fee columns.
+- Doctor and Admin fee writes remain available through their version-checked weekly availability publishers, where fee SQL and audit statements are attached to the same revision-token batch.
+- Direct SQL review found the remaining legacy Doctor/Admin fee-write handlers only after their earlier 410 guards; the reachable request path is blocked before those handlers.
+- Static source assertions for the new Doctor/Admin fee publication, legacy endpoint retirement, UI wiring, and affiliation boundary: 8/8 passed. This remains static verification, not Node test execution.
+- Latest commits in this repair sequence: `10b4d6a5` (retire legacy direct clinic fee writes), `9794ad3e` (remove legacy form fee input), `30b0fef1` (remove legacy fee payload), `5eca481e` (fee-boundary regression), `ca85f6ae` (Doctor/Admin fee route regression suite), `0a00c2a4` (correct regression route extraction), `b276729b` (this report update).
+- Latest PR #1 head: `b276729bab6ec5d3a98ffbe7923ce22a2b656c88`; PR remains open, draft, unmerged, and reported `mergeable: false`.
+- No native test runner, GitHub Actions workflow, Preview deployment, D1 write/migration, or Production change was performed.
