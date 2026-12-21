@@ -367,3 +367,25 @@ test("clinic OPD session deactivation is audited and blocked while active appoin
   assert.match(adminUi, /data-session-deactivate=/);
   assert.match(adminUi, /clinic-sessions\/deactivate/);
 });
+
+
+test("clinic closures cannot be added over existing in-person appointments", () => {
+  const start = worker.indexOf('if(p==="/api/v1/admin/clinic-closures"&&m==="POST")');
+  const end = worker.indexOf('if(p==="/api/v1/admin/doctor-exceptions"&&m==="POST")', start);
+  const route = worker.slice(start, end);
+  assert.match(route, /INSERT INTO clinic_closures[\s\S]*?WHERE NOT EXISTS\(SELECT 1 FROM service_requests b/);
+  assert.match(route, /b\.status IN \('pending','accepted','confirmed'\)/);
+  assert.match(route, /clinic_opd_closure_created/);
+  assert.match(route, /WHERE changes\(\)=1/);
+});
+
+test("Doctor leave and blocked exceptions cannot silently invalidate existing in-person appointments", () => {
+  const start = worker.indexOf('if(p==="/api/v1/admin/doctor-exceptions"&&m==="POST")');
+  const end = worker.indexOf('if(p==="/api/v1/admin/clinics"&&m==="POST")', start);
+  const route = worker.slice(start, end);
+  assert.match(route, /INSERT INTO doctor_schedule_exceptions[\s\S]*?WHERE NOT EXISTS\(SELECT 1 FROM service_requests b/);
+  assert.match(route, /\?='leave'/);
+  assert.match(route, /\?='blocked' AND b\.preferred_time>=\? AND b\.preferred_time<\?/);
+  assert.match(route, /doctor_opd_exception_created/);
+  assert.match(route, /WHERE changes\(\)=1/);
+});
