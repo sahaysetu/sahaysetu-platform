@@ -148,3 +148,15 @@ A source-to-source check against the fetched branch files confirmed:
 - The new route inventory test contains checks for baseline retention, exact candidate-only routes, and route-family regression mapping.
 
 These are source assertions only. The native Node test runner and `npm run verify` remain unexecuted in this workflow. No GitHub Actions run/minutes, Preview deployment, D1 write/migration, or Production change was made.
+
+
+
+## Remaining Doctor availability, consultation completion and laboratory cancellation deltas
+
+A focused route-block comparison of the remaining patient/Doctor/Provider/diagnostic route families against the preserved v112 Worker found **three non-identical handlers** among the selected route blocks. The other selected route blocks matched byte-for-byte; this is a source comparison, not a runtime equivalence proof.
+
+1. **Doctor availability** (GET /api/v1/doctors/availability): clinic-specific slot lookup now also loads Doctor exceptions whose clinic_id is null, so clinic-wide leave/blocked/extra-session exceptions affect every affiliated clinic. The shared slot calculator already treats null/empty clinic IDs as clinic-wide. Existing regression: "clinic-wide Doctor exceptions apply to every affiliated clinic and are loaded by both slot paths".
+2. **Telemedicine completion** (POST /api/v1/account/provider/consultation/complete): revocation of earlier prescription-link versions is now conditional on the new version row existing for the same request, version and Doctor. This prevents a failed/stale version insert from invalidating the previously issued patient link. Existing regression: "telemedicine stale version rejection cannot revoke the previously valid prescription link".
+3. **Laboratory home-collection cancellation** (POST /api/v1/account/provider/request-status): diagnostic tracking cancellation is guarded by the service-request terminal state and absence of any non-cancelled collection job, rather than relying only on the immediately preceding SQL statement changes() value. The audit is also tied to the request's resulting status. Existing regression: "provider home-collection cancellation reconciles the diagnostic order even without a collection-job row". The parallel Admin cancellation path has matching coverage: "Admin home-collection cancellation reconciles diagnostic tracking when the optional job row is missing".
+
+Added a route-reconciliation test requiring these semantic differences to remain tied to their dedicated regression titles and source guards. The regression files are present in the branch; native Node test-runner execution remains outstanding. The route-block comparison does not establish that all unmodified routes are correct, and the next audit should continue into caller/API contract and role-isolation behavior.
