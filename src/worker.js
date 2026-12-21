@@ -691,7 +691,7 @@ if(p==="/api/v1/admin/account-recovery-requests/issue"&&m==="POST"){
   statements.push(env.DB.prepare("INSERT INTO audit_logs(actor,action,entity_ref,details) SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM staff_password_reset_tokens WHERE id=?)").bind(actor.id,"staff_account_recovery_reset_link_issued",id,"Super Admin issued a single-use 30-minute staff password reset link after independent identity verification",tokenId));
  }else{
   statements.push(env.DB.prepare("UPDATE password_reset_tokens SET used_at=datetime('now') WHERE user_id=? AND used_at IS NULL AND changes()=1").bind(account.id));
-  statements.push(env.DB.prepare("INSERT INTO password_reset_tokens(id,user_id,token_hash,expires_at) SELECT ?,?,?,datetime('now','+30 minutes') WHERE EXISTS(SELECT 1 FROM account_recovery_requests WHERE id=? AND status='issued' AND reviewed_by=?)").bind(tokenId,account.id,tokenHash,id,actor.id));
+  statements.push(env.DB.prepare("INSERT INTO password_reset_tokens(id,user_id,token_hash,expires_at) SELECT ?,?,?,datetime('now','+30 minutes') WHERE EXISTS(SELECT 1 FROM account_recovery_requests WHERE id=? AND status='issued' AND reviewed_by=? AND reset_token_id=?)").bind(tokenId,account.id,tokenHash,id,actor.id,tokenId));
   statements.push(env.DB.prepare("INSERT INTO audit_logs(actor,action,entity_ref,details) SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM password_reset_tokens WHERE id=?)").bind(actor.id,"account_recovery_reset_link_issued",id,"Super Admin issued a single-use 30-minute password reset link after independent identity verification"));
  }
  let issued;
