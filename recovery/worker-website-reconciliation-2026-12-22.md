@@ -60,9 +60,9 @@ The Admin cash-payment history page can return 300 orders. Its original single `
 
 ### Regression coverage and execution status
 
-- The seven repository test files now contain **92 statically detected** `test(...)`/`it(...)` declarations.
-- The Admin/security/financial regression file contains 60 declarations, including new assertions for privacy deletion, cash receipt idempotency, telemedicine version-token binding, agent milestone replay, provider/Admin status audits, Doctor acknowledgement and self-service deletion.
-- The newly added source predicates were manually checked against the current Worker text.
+- The eight repository test files now contain **98 statically detected** `test(...)`/`it(...)` declarations.
+- The Admin/security/financial regression file contains 61 declarations, including new assertions for privacy deletion, cash receipt idempotency, telemedicine version-token binding, agent milestone replay, provider/Admin status audits, Doctor acknowledgement and self-service deletion.
+- The newly added source predicates were manually checked against the current Worker text. `tests/live-preview-frontend-reconciliation.test.mjs` adds six source-contract tests spanning the changed homepage, Agent authentication/session cleanup, rejected-assignment Worker-to-journey mapping, cash reconciliation and V2 availability guard. Static in-memory source assertions passed 6/6; this is not Node test execution.
 - **Native Node test execution has not been run.** The repository checkout is not available in the execution container through the connected GitHub file API. Static assertions and D1 `EXPLAIN` results are not represented as a passing `node --test` run.
 - Current package scripts remain `npm run check`, `npm test`, and `npm run verify`; no separate build or TypeScript-check script is defined.
 
@@ -79,9 +79,9 @@ The preserved Preview capture contains four HTML entry pages and 16 JavaScript/C
 
 | Captured reference | Current candidate | Reference → candidate bytes | Reference → candidate blob | Observed difference |
 |---|---|---:|---|---|
-| `pages/index.html` | `public/index.html` | 78,089 → 77,246 | `1d9711e81669a0c75405626eba1aae4da09140a3` → `9ee7f24c4b487cabf5cc790b8f184bd57a756135` | Main page and Agent portal markup differ; candidate uses the newer Agent workspace sign-in presentation. |
-| `assets/admin-centre.js` | `public/admin-centre.js` | 85,006 → 90,988 | `7922d867b5af20293ea3ce45481a7e4ae5299d50` → `76d822c7fc60ab43af3a4f7fb23c915c783b4f8d` | Candidate adds diagnostic cash reconciliation presentation and later clinic/operations UI. |
-| `assets/app.js` | `public/app.js` | 190,246 → 190,433 | `3656bc660d875d491bab4ed958c861fa8b283ed8` → `1689eae3daa8011a411cfd7d9b3300d52fc6d5e2` | Candidate removes the retired single-session Admin availability form handler; weekly schedule writes are routed through the revision-checked V2 control centre. |
+| `pages/index.html` | `public/index.html` | 78,089 → 77,246 | `1d9711e81669a0c75405626eba1aae4da09140a3` → `9ee7f24c4b487cabf5cc790b8f184bd57a756135` | Candidate improves the Agent sign-in heading/intro and adds a direct Create an account shortcut; it also removes the obsolete single-session Admin availability form from the homepage. |
+| `assets/admin-centre.js` | `public/admin-centre.js` | 85,006 → 90,988 | `7922d867b5af20293ea3ce45481a7e4ae5299d50` → `76d822c7fc60ab43af3a4f7fb23c915c783b4f8d` | Base cash analytics already exists in the reference; candidate adds the duplicate-receipt anomaly count, OPD session edit/deactivation, and clinic-closure / Doctor-exception edit/remove controls. |
+| `assets/app.js` | `public/app.js` | 190,246 → 190,433 | `3656bc660d875d491bab4ed958c861fa8b283ed8` → `1689eae3daa8011a411cfd7d9b3300d52fc6d5e2` | Candidate removes the legacy single-session Admin availability writer and adds logout of a just-issued staff session when a non-Agent role is entered in Agent sign-in. The read-only Admin availability GET remains; schedule writes use the revision-checked V2 Control Centre. |
 | `assets/journey-track.js` | `public/journey-track.js` | 6,219 → 6,344 | `8d1de1ad5c2284fad92948be58d4d9a9c4efe216` → `bdc6f5ceaaccb0bc0c88f131e82d7aa9e40e5dc2` | Candidate recognises `agent_assignment_rejected` and displays the awaiting-reassignment state. |
 | `assets/styles.css` | `public/styles.css` | 131,415 → 133,354 | `892592b8071ea9e780fbd65d36d4a4000e49ba75` → `f9872725146b47fd97c744f1bad6183104e9545c` | Candidate adds the responsive Collection Agent sign-in/forgot-password layout. |
 
