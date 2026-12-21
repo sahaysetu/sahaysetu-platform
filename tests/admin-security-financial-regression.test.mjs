@@ -31,18 +31,24 @@ test("provider document reviewer and audit rows retain the authenticated actor",
   const route = worker.slice(start, end);
   assert.match(route, /reviewed_by=\?,reviewed_at/);
   assert.match(route, /bind\(status,note\|\|null,actor\.id,id\)/);
-  assert.match(route, /VALUES\(\?,\?,\?,\?\)\)\.bind\(actor\.id,"provider_document_"/);
+  assert.match(route, /INSERT INTO audit_logs\(actor,action,entity_ref,details\) SELECT \?,\?,\?,\? WHERE changes\(\)=1/);
+  assert.match(route, /bind\(actor\.id,"provider_document_"\+status/);
 });
 
-test("cash analytics rejects impossible dates and reports duplicate receipt orders", () => {
+test("cash analytics validates dates, counts distinct orders and exposes duplicate receipt anomalies", () => {
   const start = worker.indexOf('if(p==="/api/v1/admin/diagnostic-cash-analytics"');
-  const end = worker.indexOf('if(p==="/api/v1/client-errors"', start);
+  const end = worker.indexOf('if(p==="/api/v1/admin/diagnostic-cash-payments"', start);
   const route = worker.slice(start, end);
   assert.match(route, /!validCalendarDate\(from\)\|\|!validCalendarDate\(to\)/);
-  assert.match(route, /GROUP BY request_ref HAVING COUNT\(\)>1/);
+  assert.match(route, /COUNT\(DISTINCT l\.request_ref\) orders/);
+  assert.match(route, /COUNT\(DISTINCT d\.request_ref\) paid_orders/);
+  assert.match(route, /COUNT\(DISTINCT CASE WHEN l\.request_ref IS NULL THEN d\.request_ref END\) missing_receipts/);
+  assert.match(route, /GROUP BY request_ref HAVING COUNT\(\*\)>1/);
   assert.match(route, /duplicate_receipt_orders/);
+  assert.match(route, /SELECT COUNT\(DISTINCT request_ref\) orders FROM diagnostic_cash_ledger WHERE /);\n  assert.match(route, /\.bind\(from,to\)\.first\(\)/);\n  assert.match(route, /const count=Number\(paid\?\.orders\|\|0\)/);
   assert.match(adminUi, /Orders with duplicate receipts/);
 });
+
 
 test("Staff Admin retains package maintenance and OPD session creation; sensitive clinic master changes remain Super Admin-only", () => {
   const packageRoute = worker.slice(worker.indexOf('if(p==="/api/v1/admin/lab-packages/update"'), worker.indexOf('if(p==="/api/v1/admin/appointment-operations"', worker.indexOf('if(p==="/api/v1/admin/lab-packages/update"')));
@@ -60,7 +66,7 @@ test("booking status and home-collection cancellation preserve authenticated Adm
   assert.match(route, /updated_by=\?,updated_at/);
   assert.match(route, /bind\(actor\.id,rr,rr,st\)/);
   assert.match(route, /actor_role:actor\.role/);
-  assert.match(route, /SELECT \?,\?,\?,\? WHERE changes\(\)=1/);
+  assert.match(route, /INSERT INTO audit_logs[\s\S]*?WHERE EXISTS\(SELECT 1 FROM service_requests WHERE reference=\? AND status=\?\)/);
 });
 
 test("recovery request claim, token invalidation, token creation and audit are atomic", () => {
@@ -77,12 +83,21 @@ test("clinic master and provider configuration writes include their audit insert
   const clinicStart = worker.indexOf('if(p==="/api/v1/admin/clinics"&&m==="POST")');
   const clinicEnd = worker.indexOf('if(p==="/api/v1/admin/clinics"&&m==="PATCH")', clinicStart);
   const clinicRoute = worker.slice(clinicStart, clinicEnd);
-  assert.match(clinicRoute, /await env\.DB\.batch\(\[env\.DB\.prepare\("INSERT INTO clinics/);
-  const providerStart = worker.indexOf('if(p==="/api/v1/admin/provider-telemedicine-fee"');
-  const providerEnd = worker.indexOf('if(p==="/api/v1/admin/provider-clinics"&&m==="GET")', providerStart);
-  const providerRoute = worker.slice(providerStart, providerEnd);
-  assert.match(providerRoute, /await env\.DB\.batch\(statements\)/);
-  assert.match(providerRoute, /await env\.DB\.batch\(\[env\.DB\.prepare\("INSERT INTO provider_clinics/);
+  assert.match(clinicRoute, /const results=await env\.DB\.batch\(\[env\.DB\.prepare\("INSERT INTO clinics/);
+  assert.match(clinicRoute, /INSERT INTO audit_logs\(actor,action,entity_ref,details\) SELECT \?,\?,\?,\? WHERE changes\(\)=1/);
+  assert.match(clinicRoute, /results\[0\]\?\.meta\?\.changes>0/);
+
+  const feeStart = worker.indexOf('if(p==="/api/v1/admin/provider-telemedicine-fee"');
+  const feeEnd = worker.indexOf('if(p==="/api/v1/admin/provider-clinics"&&m==="GET")', feeStart);
+  const feeRoute = worker.slice(feeStart, feeEnd);
+  assert.match(feeRoute, /await env\.DB\.batch\(statements\)/);
+  assert.match(feeRoute, /SELECT \?,\?,\?,\? WHERE changes\(\)=1/);
+
+  const affiliationStart = worker.indexOf('if(p==="/api/v1/admin/provider-clinics"&&m==="POST")');
+  const affiliationEnd = worker.indexOf('\nif(p==', affiliationStart);
+  const affiliationRoute = worker.slice(affiliationStart, affiliationEnd);
+  assert.match(affiliationRoute, /await env\.DB\.batch\(\[env\.DB\.prepare\("INSERT INTO provider_clinics/);
+  assert.match(affiliationRoute, /INSERT INTO audit_logs[\s\S]*?SELECT \?,\?,\?,\? WHERE changes\(\)=1/);
 });
 
 test("Staff Admin clinic UI hides Super Admin-only mutation forms", () => {
@@ -140,7 +155,10 @@ test("provider application review audit records the authenticated Super Admin", 
   const start = worker.indexOf('if(p==="/api/v1/admin/applications/review"');
   const end = worker.indexOf('if(p==="/api/v1/admin/appointment-coordination"', start);
   const route = worker.slice(start, end);
-  assert.match(route, /VALUES\(\?,\?,\?,\?\)\)\.bind\(actor\.id,"application_"\+st,rr/);
+  assert.match(route, /INSERT INTO audit_logs\(actor,action,entity_ref,details\) SELECT \?,\?,\?,\? WHERE changes\(\)=1/);
+  assert.match(route, /bind\(actor\.id,"application_rejected"/);
+  assert.match(route, /bind\(actor\.id,"application_verified"/);
+  assert.match(route, /actor_role:actor\.role/);
   assert.doesNotMatch(route, /VALUES\('admin',/);
 });
 
@@ -193,8 +211,9 @@ test("staff deactivation, session revocation and audit are one conditional batch
   const end = worker.indexOf('if(p==="/api/v1/agent/dashboard"', start);
   const route = worker.slice(start, end);
   assert.match(route, /UPDATE staff_accounts SET is_active=0 WHERE id=\? AND is_active=1/);
-  assert.match(route, /DELETE FROM staff_sessions WHERE staff_id=\? AND changes\(\)=1/);
   assert.match(route, /INSERT INTO audit_logs[\s\S]*?WHERE changes\(\)=1/);
+  assert.match(route, /DELETE FROM staff_sessions WHERE staff_id=\? AND EXISTS\(SELECT 1 FROM staff_accounts WHERE id=\? AND is_active=0\)/);
+  assert.ok(route.indexOf("INSERT INTO audit_logs") < route.indexOf("DELETE FROM staff_sessions"));
 });
 
 
@@ -230,32 +249,42 @@ test("diagnostic test offer creation inserts catalogue, offer and actor audit in
 });
 
 test("diagnostic package creation validates distinct active same-lab tests and commits all links with audit", () => {
-  const route = worker.split("\n").find(line => line.startsWith('if(p==="/api/v1/admin/lab-packages"&&m==="POST")')) ?? "";
+  const start = worker.indexOf('if(p==="/api/v1/admin/lab-packages"&&m==="POST")');
+  const end = worker.indexOf('if(p==="/api/v1/admin/privacy-requests"', start);
+  const route = worker.slice(start, end);
   assert.match(route, /rawTestIds\.length!==testIds\.length/);
-  assert.match(route, /lab_id=\? AND is_active=1/);
-  assert.match(route, /INSERT INTO lab_package_tests SELECT \?,\? WHERE EXISTS/);
+  assert.match(route, /SELECT id FROM lab_tests WHERE id=\? AND lab_id=\? AND is_active=1/);
+  assert.match(route, /INSERT INTO lab_package_tests\(package_id,lab_test_id\) SELECT \?,\? WHERE EXISTS/);
+  assert.match(route, /JOIN lab_tests t ON t\.lab_id=p\.lab_id WHERE p\.id=\? AND t\.id=\? AND t\.is_active=1/);
   assert.match(route, /DELETE FROM lab_packages WHERE id=\? AND \(SELECT COUNT\(\*\) FROM lab_package_tests/);
   assert.match(route, /lab_package_created/);
   assert.match(route, /await env\.DB\.batch\(statements\)/);
 });
 
 
-test("provider-clinic affiliation validates real calendar dates and atomically audits the upsert", () => {
-  const route = worker.split("\n").find(line => line.startsWith('if(p==="/api/v1/admin/provider-clinics"&&m==="POST")')) ?? "";
-  assert.match(route, /from&&!validCalendarDate\(from\)/);
-  assert.match(route, /to&&!validCalendarDate\(to\)/);
-  assert.match(route, /ON CONFLICT\(provider_id,clinic_id\) DO UPDATE/);
+test("legacy provider-clinic affiliation cannot bypass versioned fee publication", () => {
+  const start = worker.indexOf('if(p==="/api/v1/admin/provider-clinics"&&m==="POST"){');
+  const end = worker.indexOf('if(p==="/api/v1/account/provider/config"', start);
+  const route = worker.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(route, /feeSupplied\|\|followupSupplied\|\|datesSupplied/);
+  assert.match(route, /AVAILABILITY_V2_REQUIRED/);
+  assert.match(route, /VALUES\(\?,\?,NULL,\?,NULL,NULL,NULL,\?\)/);
+  assert.match(route, /ON CONFLICT\(provider_id,clinic_id\) DO UPDATE SET practice_type=excluded\.practice_type,is_active=excluded\.is_active/);
+  assert.doesNotMatch(route, /SET consultation_fee=excluded\.consultation_fee/);
   assert.match(route, /INSERT INTO audit_logs[\s\S]*?SELECT \?,\?,\?,\? WHERE changes\(\)=1/);
   assert.match(route, /await env\.DB\.batch\(\[/);
 });
 
-test("Admin single-session availability mutations are location-scoped, conditional and atomically audited", () => {
-  const route = worker.split("\n").find(line => line.startsWith('if(p==="/api/v1/admin/availability"&&m==="POST")')) ?? "";
-  assert.match(route, /clinic_id IS \?/);
-  assert.match(route, /WHERE id=\? AND provider_id=\? AND clinic_id IS \? AND is_active=1/);
-  assert.match(route, /INSERT INTO audit_logs[\s\S]*?SELECT \?,\?,\?,\? WHERE changes\(\)=1/);
-  assert.match(route, /await env\.DB\.batch\(\[/);
-  assert.doesNotMatch(route, /await env\.DB\.prepare\("INSERT INTO audit_logs[\s\S]*?\.run\(\)/);
+test("Admin single-session availability mutations are retired in favour of the revision-checked V2 publisher", () => {
+  const guard = worker.indexOf('if(p==="/api/v1/admin/availability"&&m==="POST")return');
+  const legacy = worker.indexOf('if(p==="/api/v1/admin/availability"&&m==="POST"){');
+  const v2 = worker.indexOf('if(p==="/api/v1/admin/availability/bulk"&&m==="POST"');
+  assert.ok(guard >= 0, "single-session route must be retired");
+  assert.ok(legacy > guard, "retirement guard must run before the legacy handler");
+  assert.ok(v2 > guard, "versioned bulk publisher must remain available");
+  assert.match(worker.slice(guard, legacy), /AVAILABILITY_V2_REQUIRED/);
+  assert.match(worker, /expectedVersion/);
 });
 
 
@@ -426,4 +455,162 @@ test("Doctor exception update and removal are Admin-gated and protect existing a
   assert.match(remove, /WHERE changes\(\)=1/);
   assert.match(adminUi, /data-exception-edit=/);
   assert.match(adminUi, /data-exception-remove=/);
+});
+
+
+test("account recovery inserts a fresh token only after the pending request transition", () => {
+  const start = worker.indexOf('if(p==="/api/v1/admin/account-recovery-requests/issue"');
+  const end = worker.indexOf('if(p==="/api/v1/admin/agent-applications"', start);
+  const route = worker.slice(start, end);
+  assert.match(route, /status='issued',reviewed_by=\?,reviewed_at=datetime\('now'\) WHERE id=\? AND status='pending'/);
+  assert.match(route, /INSERT INTO staff_password_reset_tokens[\s\S]*?WHERE changes\(\)=1/);
+  assert.match(route, /INSERT INTO password_reset_tokens[\s\S]*?WHERE changes\(\)=1/);
+  assert.match(route, /UPDATE password_reset_tokens SET used_at=datetime\('now'\) WHERE user_id=\? AND id<>\?/);
+  assert.match(route, /UPDATE staff_password_reset_tokens SET used_at=datetime\('now'\) WHERE staff_id=\? AND id<>\?/);
+  assert.match(route, /UPDATE account_recovery_requests SET reset_token_id=\? WHERE id=\? AND status='issued'/);
+  assert.match(route, /WHERE EXISTS\(SELECT 1 FROM staff_password_reset_tokens WHERE id=\?\)/);
+  assert.match(route, /WHERE EXISTS\(SELECT 1 FROM password_reset_tokens WHERE id=\?\)/);
+  assert.match(route, /const resetUrl=/);
+});
+
+test("telemedicine stale version rejection cannot revoke the previously valid prescription link", () => {
+  const start = worker.indexOf('const statements=[', worker.indexOf('const recordJson=JSON.stringify(record)'));
+  const end = worker.indexOf('const prescriptionLink=', start);
+  const route = worker.slice(start, end);
+  assert.match(route, /UPDATE telemedicine_record_versions SET revoked_at=datetime\('now'\)[\s\S]*?AND EXISTS\(SELECT 1 FROM telemedicine_record_versions WHERE request_ref=\? AND version=\? AND doctor_user_id=\?\)/);
+  assert.match(route, /if\(!\(results\[0\]\?\.meta\?\.changes>0\)\|\|!\(results\[1\]\?\.meta\?\.changes>0\)\)return json\([\s\S]*?,409\)/);
+});
+
+test("provider home-collection cancellation reconciles the diagnostic order even without a collection-job row", () => {
+  const start = worker.indexOf('if(p==="/api/v1/account/provider/request-status"');
+  const end = worker.indexOf('if(/^\\/api\\/v1\\/doctors\\/', start);
+  const route = worker.slice(start, end);
+  assert.match(route, /UPDATE collection_jobs SET status='cancelled'/);
+  assert.match(route, /UPDATE diagnostic_orders SET tracking_status='cancelled'[\s\S]*?AND NOT EXISTS\(SELECT 1 FROM collection_jobs WHERE request_ref=\? AND status NOT IN \('cancelled'\)\)/);
+  assert.match(route, /\.bind\(rr,rr,status,rr\)/);
+  assert.match(route, /INSERT INTO audit_logs[\s\S]*?WHERE EXISTS\(SELECT 1 FROM service_requests WHERE reference=\? AND status=\?\)/);
+  assert.ok(route.includes('bind(user.id,"provider_request_"+status'));
+});
+
+test("Admin collection-plan writes cannot change a job without its linked active service request", () => {
+  const start = worker.indexOf('if(p==="/api/v1/admin/collection-jobs/update"');
+  const end = worker.indexOf('if(p==="/api/v1/', start + 20);
+  const route = worker.slice(start, end);
+  assert.match(route, /UPDATE collection_jobs SET[\s\S]*?AND EXISTS\(SELECT 1 FROM service_requests WHERE reference=\? AND status IN \('accepted','confirmed'\)\)/);
+  assert.match(route, /results\[0\]\?\.meta\?\.changes>0/);
+  assert.match(route, /results\[1\]\?\.meta\?\.changes>0/);
+});
+
+test("collection-agent approval and rejection are conditional on the pending application transition", () => {
+  const start = worker.indexOf('if(p==="/api/v1/admin/agent-applications/review"');
+  const end = worker.indexOf('if(p==="/api/v1/admin/collection-agents"', start);
+  const route = worker.slice(start, end);
+  assert.match(route, /INSERT INTO staff_accounts[\s\S]*?WHERE EXISTS\(SELECT 1 FROM collection_agent_applications WHERE id=\? AND status='pending'\)/);
+  assert.match(route, /INSERT INTO collection_agent_profiles[\s\S]*?WHERE EXISTS\(SELECT 1 FROM staff_accounts WHERE id=\? AND role='collection_agent'\)/);
+  assert.match(route, /UPDATE collection_agent_applications SET status='approved'[\s\S]*?WHERE id=\? AND status='pending'/);
+  assert.match(route, /results\[2\]\?\.meta\?\.changes>0/);
+  assert.match(route, /UPDATE collection_agent_applications SET status='rejected'[\s\S]*?WHERE id=\? AND status='pending'/);
+  assert.match(route, /agent_application_rejected/);
+  assert.match(route, /WHERE changes\(\)=1/);
+});
+
+test("Admin home-collection cancellation reconciles diagnostic tracking when the optional job row is missing", () => {
+  const start = worker.indexOf('if(p==="/api/v1/admin/requests/status"');
+  const end = worker.indexOf('if(p==="/api/v1/admin/clinic-closures"', start);
+  const route = worker.slice(start, end);
+  assert.match(route, /UPDATE collection_jobs SET status='cancelled'/);
+  assert.match(route, /UPDATE diagnostic_orders SET tracking_status='cancelled'[\s\S]*?AND NOT EXISTS\(SELECT 1 FROM collection_jobs WHERE request_ref=\? AND status NOT IN \('cancelled'\)\)/);
+  assert.match(route, /\.bind\(rr,rr,st,rr\)/);
+  assert.match(route, /INSERT INTO audit_logs[\s\S]*?WHERE EXISTS\(SELECT 1 FROM service_requests WHERE reference=\? AND status=\?\)/);
+  assert.ok(route.includes('bind(actor.id,"request_"+st'));
+});
+
+
+test("collection-agent milestone batch guards both sides of the transition against stale tracking state", () => {
+  const start = worker.indexOf('if(p==="/api/v1/agent/job/update"');
+  const end = worker.indexOf('if(p==="/api/v1/diagnostics/cash-payment/confirm"', start);
+  const route = worker.slice(start, end);
+  assert.match(route, /UPDATE collection_jobs SET[\s\S]*?EXISTS \(SELECT 1 FROM diagnostic_orders WHERE request_ref=\? AND tracking_status=\?\)/);
+  assert.match(route, /UPDATE diagnostic_orders SET tracking_status=\?[\s\S]*?EXISTS \(SELECT 1 FROM collection_jobs WHERE request_ref=\? AND status=\?\) AND changes\(\)=1/);
+  assert.match(route, /if\(!\(results\[0\]\?\.meta\?\.changes>0\)\|\|!\(results\[1\]\?\.meta\?\.changes>0\)\)return json/);
+});
+
+
+test("lab offer update audit is conditional on the offer row changing", () => {
+  const start = worker.indexOf('if(p==="/api/v1/admin/lab-tests/update"');
+  const end = worker.indexOf('if(p==="/api/v1/admin/lab-packages"', start);
+  const route = worker.slice(start, end);
+  assert.match(route, /INSERT INTO audit_logs[\s\S]*?SELECT \?,\?,\?,\? WHERE changes\(\)=1/);
+  assert.match(route, /if\(!\(result\[0\]\?\.meta\?\.changes>0\)\)return json/);
+});
+
+test("clinic update checks the conditional write and only audits a changed clinic", () => {
+  const start = worker.indexOf('if(p==="/api/v1/admin/clinics"&&m==="PATCH")');
+  const end = worker.indexOf('if(p==="/api/v1/admin/provider-telemedicine-fee"', start);
+  const route = worker.slice(start, end);
+  assert.match(route, /const results=await env\.DB\.batch/);
+  assert.match(route, /INSERT INTO audit_logs[\s\S]*?SELECT \?,\?,\?,\? WHERE changes\(\)=1/);
+  assert.match(route, /results\[0\]\?\.meta\?\.changes>0/);
+});
+
+test("legacy Admin telemedicine fee writes are retired in favour of versioned availability publication", () => {
+  assert.match(worker, /if\(p==="\\/api\\/v1\\/admin\\/provider-telemedicine-fee"&&m==="POST"\)return json\(\{ok:false,code:"AVAILABILITY_V2_REQUIRED"/);
+  assert.doesNotMatch(worker, /if\(p==="\\/api\\/v1\\/admin\\/provider-telemedicine-fee"&&m==="POST"\)\{/);
+  assert.match(worker, /provider_telemedicine_fees\(provider_id,consultation_fee_paise[\s\S]*?last_token/);
+});
+
+test("public telemedicine fee lookup requires a verified active Doctor and booking enforces fee validity dates", () => {
+  const start = worker.indexOf('if(p==="/api/v1/telemedicine/fee"&&m==="GET")');
+  const end = worker.indexOf("// Email/password authentication", start);
+  const route = worker.slice(start, end);
+  assert.match(route, /provider_type='doctor' AND verification_status='verified' AND is_active=1/);
+  assert.match(route, /effectiveFrom:row\?\.effective_from/);
+  assert.match(route, /effectiveTo:row\?\.effective_to/);
+  assert.match(worker, /feeValidity\?\.effective_from[\s\S]*?feeValidity\?\.effective_to/);
+  assert.match(worker, /telemedicine fee is not effective on the selected date/);
+});
+
+test("provider application review safely links pre-created laboratory drafts and documents only after approval", () => {
+  const start = worker.indexOf('if(p==="/api/v1/admin/applications/review"');
+  const end = worker.indexOf('if(p==="/api/v1/admin/appointment-coordination"', start);
+  const route = worker.slice(start, end);
+  assert.match(route, /if\(app\.provider_type==="laboratory"\)draft=/);
+  assert.match(route, /UPDATE providers SET user_id=\?,phone=COALESCE/);
+  assert.match(route, /WHERE id=\? AND user_id IS NULL AND EXISTS\(SELECT 1 FROM provider_applications WHERE reference=\? AND status='pending'\)/);
+  assert.match(route, /UPDATE provider_applications SET status='verified'.*WHERE reference=\? AND status='pending' AND EXISTS/);
+  assert.match(route, /UPDATE provider_documents SET provider_id=\? WHERE application_reference=\? AND EXISTS/);
+  assert.match(route, /if\(!\(appResult\?\.meta\?\.changes>0\)\)return json\(\{ok:false/);
+  assert.match(route, /await env\.DB\.batch\(statements\)/);
+});
+
+
+test("staff deactivation audit is recorded even when there are no active sessions", () => {
+  const start = worker.indexOf('if(p==="/api/v1/admin/staff/deactivate"');
+  const end = worker.indexOf('if(p==="/api/v1/agent/dashboard"', start);
+  const route = worker.slice(start, end);
+  assert.match(route, /UPDATE staff_accounts SET is_active=0/);
+  assert.match(route, /INSERT INTO audit_logs[\s\S]*?SELECT \?,\?,\?,\? WHERE changes\(\)=1/);
+  assert.ok(route.indexOf("INSERT INTO audit_logs") < route.indexOf("DELETE FROM staff_sessions"));
+});
+
+test("user and staff session expiry uses parsed timestamps rather than lexicographic ISO comparison", () => {
+  const userStart = worker.indexOf("const userFrom=async req=>");
+  const adminStart = worker.indexOf("const adminActor=async req=>");
+  const requireAdminStart = worker.indexOf("const requireAdmin=", adminStart);
+  const userHelper = worker.slice(userStart, adminStart);
+  const staffHelper = worker.slice(adminStart, requireAdminStart);
+  assert.match(userHelper, /julianday\(s\.expires_at\)>julianday\('now'\)/);
+  assert.match(staffHelper, /julianday\(s\.expires_at\)>julianday\('now'\)/);
+  assert.doesNotMatch(userHelper, /s\.expires_at>datetime\('now'\)/);
+  assert.doesNotMatch(staffHelper, /s\.expires_at>datetime\('now'\)/);
+});
+
+test("video booking fee snapshot is revalidated atomically against the effective fee row", () => {
+  const start = worker.indexOf('const requestRef=ref();');
+  const end = worker.indexOf('try{\n const results=await env.DB.batch(statements);', start);
+  const booking = worker.slice(start, end);
+  assert.match(booking, /INSERT INTO service_requests[\s\S]*?SELECT[\s\S]*?WHERE \?<>'video' OR/);
+  assert.match(booking, /consultation_fee_paise IS \? AND \(effective_from IS NULL OR effective_from<=\?\) AND \(effective_to IS NULL OR effective_to>=\?\)/);
+  assert.match(booking, /INSERT INTO appointment_coordination\(request_ref\) SELECT \? WHERE EXISTS\(SELECT 1 FROM service_requests WHERE reference=\?\)/);
+  assert.match(booking, /INSERT INTO telemedicine_consents\(request_ref,consent_version,consented\) SELECT \?,/);
 });

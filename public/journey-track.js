@@ -1,10 +1,10 @@
 /* SAHAYSETU reusable medical ECG journey tracker â€” adapts to the existing live event ledger. */
 (()=> {
- const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'"',"'":'&#39;'}[c]));
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const stages=[
   ['booking_received','Booking received','clipboard'],
   ['lab_accepted','Booking confirmed','calendar'],
-  ['agent_assigned','Agent assigned','user'],
+  ['agent_assigned','Agent assignment','user'],
   ['agent_en_route','Agent on the way','route'],
   ['agent_arrived','Agent arrived','pin'],
   ['sample_collected','Sample collected','tube'],
@@ -13,8 +13,8 @@
   ['report_ready','Report ready','report']
  ];
  const icons={clipboard:'â–¤',calendar:'â–¦',user:'â™™',route:'âŒ–',pin:'âŒ–',tube:'â—‰',building:'â–¥',microscope:'âš•',report:'â–§'};
- const stageForStatus={requested:'booking_received',accepted:'lab_accepted',confirmed:'lab_accepted',agent_assigned:'agent_assigned',en_route:'agent_en_route',arrived:'agent_arrived',sample_collected:'sample_collected',sample_received:'sample_received',sampling_done:'sample_collected',processing:'testing',test_done:'testing',report_ready:'report_ready'};
- const titleForStatus={requested:'Booking received',accepted:'Booking confirmed',agent_assigned:'Agent assigned',en_route:'Agent on the way',arrived:'Agent arrived',payment_done:'Cash payment confirmed',sample_collected:'Sample collected',sample_received:'Sample received at laboratory',sampling_done:'Sample collection confirmed at laboratory',processing:'Testing in progress',test_done:'Testing completed',report_ready:'Report ready',cancelled:'Booking cancelled'};
+ const stageForStatus={requested:'booking_received',accepted:'lab_accepted',confirmed:'lab_accepted',agent_assigned:'agent_assigned',agent_assignment_rejected:'agent_assigned',en_route:'agent_en_route',arrived:'agent_arrived',sample_collected:'sample_collected',sample_received:'sample_received',sampling_done:'sample_collected',processing:'testing',test_done:'testing',report_ready:'report_ready'};
+ const titleForStatus={requested:'Booking received',accepted:'Booking confirmed',agent_assigned:'Agent assigned',agent_assignment_rejected:'Agent declined assignment — awaiting reassignment',en_route:'Agent on the way',arrived:'Agent arrived',payment_done:'Cash payment confirmed',sample_collected:'Sample collected',sample_received:'Sample received at laboratory',sampling_done:'Sample collection confirmed at laboratory',processing:'Testing in progress',test_done:'Testing completed',report_ready:'Report ready',cancelled:'Booking cancelled'};
  function normalize(item){
   const raw=Array.isArray(item.events)?item.events:(Array.isArray(item.tracking_history)?item.tracking_history:[]);
   const events=raw.map((e,i)=>({id:e.id??(String(e.status||e.stage_key||'event')+'-'+i),stage_key:e.stage_key||stageForStatus[e.status]||null,title:e.title||titleForStatus[e.status]||String(e.status||'Update').replaceAll('_',' '),created_at:e.created_at||'',updated_by:e.updated_by||e.actor_role||'System',responsible:e.responsible||e.actor_role||'SAHAYSETU',details:e.details||e.note||'No additional details recorded.'}));

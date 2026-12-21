@@ -1,7 +1,7 @@
 /* Doctor workspace usability repair: presentation + refresh resilience.
    API authorization remains server-enforced; doctors cannot confirm/reject requests. */
 (()=>{
- const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'"',"'":'&#39;'}[c]));
+ const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const style=document.createElement('style');style.textContent=`
  body.doctor-dashboard-mode> *:not(#doctorWorkspaceShell){display:none!important}
  #doctorWorkspaceShell{position:fixed;inset:0;z-index:99999;display:grid;grid-template-columns:250px minmax(0,1fr);background:#f3f6fa;color:#18364a;font-family:inherit;overflow:hidden}

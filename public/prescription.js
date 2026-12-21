@@ -1,4 +1,4 @@
-const escHtml=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'"',"'":'&#39;'}[ch]));
+const escHtml=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const fmtDate=value=>{if(!value)return 'â€”';const d=new Date(value);return Number.isNaN(d.getTime())?escHtml(value):new Intl.DateTimeFormat('en-IN',{dateStyle:'medium',timeZone:'Asia/Kolkata'}).format(d)};
 async function loadPrescription(){
  const params=new URLSearchParams(location.search),token=params.get('token'),reference=params.get('reference');
