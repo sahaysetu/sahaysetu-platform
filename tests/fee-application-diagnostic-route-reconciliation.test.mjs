@@ -37,15 +37,16 @@ test("Admin telemedicine and clinic fees share the version-checked availability 
   assert.match(adminUi, /\/api\/v1\/admin\/availability\/bulk/);
 });
 
-test("legacy Doctor and Admin fee-write endpoints are retired before their old handlers", () => {
+test("legacy Doctor fee writes are guarded and the Admin fee-write handler is fully retired", () => {
   const doctorGuard = worker.indexOf('if(p==="/api/v1/account/provider/config"&&m==="POST")return json');
   const doctorLegacy = worker.indexOf('if(p==="/api/v1/account/provider/config"&&(m==="GET"||m==="POST"))');
   const adminGuard = worker.indexOf('if(p==="/api/v1/admin/provider-telemedicine-fee"&&m==="POST")return json');
   const adminLegacy = worker.indexOf('if(p==="/api/v1/admin/provider-telemedicine-fee"&&m==="POST"){');
   assert.ok(doctorGuard >= 0 && doctorLegacy > doctorGuard);
-  assert.ok(adminGuard >= 0 && adminLegacy > adminGuard);
+  assert.ok(adminGuard >= 0);
+  assert.equal(adminLegacy, -1, "retired Admin POST handler must not remain");
   assert.match(worker.slice(doctorGuard, doctorLegacy), /AVAILABILITY_V2_REQUIRED/);
-  assert.match(worker.slice(adminGuard, adminLegacy), /AVAILABILITY_V2_REQUIRED/);
+  assert.match(worker.slice(adminGuard, adminGuard + 500), /AVAILABILITY_V2_REQUIRED/);
 });
 
 test("legacy Admin affiliation form links Doctors without submitting fee values", () => {
