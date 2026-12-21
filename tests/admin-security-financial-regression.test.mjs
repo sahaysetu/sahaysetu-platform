@@ -427,3 +427,24 @@ test("Doctor exception update and removal are Admin-gated and protect existing a
   assert.match(adminUi, /data-exception-edit=/);
   assert.match(adminUi, /data-exception-remove=/);
 });
+
+
+test("account recovery inserts a fresh token on first issuance and binds it to the exact pending request transition", () => {
+  const start = worker.indexOf('if(p==="/api/v1/admin/account-recovery-requests/issue"');
+  const end = worker.indexOf('if(p==="/api/v1/admin/agent-applications"', start);
+  const route = worker.slice(start, end);
+  assert.match(route, /reset_token_id=\? WHERE id=\? AND status='pending'/);
+  assert.match(route, /INSERT INTO staff_password_reset_tokens[\s\S]*?WHERE EXISTS\(SELECT 1 FROM account_recovery_requests WHERE id=\? AND status='issued' AND reviewed_by=\? AND reset_token_id=\?\)/);
+  assert.match(route, /INSERT INTO password_reset_tokens[\s\S]*?WHERE EXISTS\(SELECT 1 FROM account_recovery_requests WHERE id=\? AND status='issued' AND reviewed_by=\? AND reset_token_id=\?\)/);
+  assert.match(route, /WHERE EXISTS\(SELECT 1 FROM staff_password_reset_tokens WHERE id=\?\)/);
+  assert.match(route, /WHERE EXISTS\(SELECT 1 FROM password_reset_tokens WHERE id=\?\)/);
+  assert.match(route, /const resetUrl=/);
+});
+
+test("telemedicine stale version rejection cannot revoke the previously valid prescription link", () => {
+  const start = worker.indexOf('const statements=[', worker.indexOf('const recordJson=JSON.stringify(record)'));
+  const end = worker.indexOf('const prescriptionLink=', start);
+  const route = worker.slice(start, end);
+  assert.match(route, /UPDATE telemedicine_record_versions SET revoked_at=datetime\('now'\)[\s\S]*?AND EXISTS\(SELECT 1 FROM telemedicine_record_versions WHERE request_ref=\? AND version=\? AND doctor_user_id=\?\)/);
+  assert.match(route, /if\(!\(results\[0\]\?\.meta\?\.changes>0\)\|\|!\(results\[1\]\?\.meta\?\.changes>0\)\)return json\([\s\S]*?,409\)/);
+});
