@@ -341,3 +341,29 @@ test("Admin clinic OPD session editing is exposed and connected to the PATCH API
   assert.match(adminUi, /data-session-edit=/);
   assert.match(adminUi, /api\('\/api\/v1\/admin\/clinic-sessions',\{method:'PATCH'/);
 });
+
+
+test("clinic OPD session edits cannot invalidate existing in-person appointments", () => {
+  const start = worker.indexOf('if(p==="/api/v1/admin/clinic-sessions"&&m==="PATCH")');
+  const end = worker.indexOf('if(p==="/api/v1/admin/clinic-sessions/deactivate"&&m==="POST")', start);
+  const route = worker.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(route, /NOT \(\(clinic_id<>\?/);
+  assert.match(route, /FROM service_requests b WHERE b\.clinic_id=clinic_sessions\.clinic_id/);
+  assert.match(route, /b\.status IN \('pending','accepted','confirmed'\)/);
+  assert.match(route, /WHERE changes\(\)=1/);
+});
+
+test("clinic OPD session deactivation is audited and blocked while active appointments remain", () => {
+  const start = worker.indexOf('if(p==="/api/v1/admin/clinic-sessions/deactivate"&&m==="POST")');
+  const end = worker.indexOf('if(p==="/api/v1/admin/clinic-closures"&&m==="GET")', start);
+  const route = worker.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(route, /UPDATE clinic_sessions SET is_active=0/);
+  assert.match(route, /FROM service_requests b WHERE b\.clinic_id=clinic_sessions\.clinic_id/);
+  assert.match(route, /b\.status IN \('pending','accepted','confirmed'\)/);
+  assert.match(route, /clinic_opd_session_deactivated/);
+  assert.match(route, /WHERE changes\(\)=1/);
+  assert.match(adminUi, /data-session-deactivate=/);
+  assert.match(adminUi, /clinic-sessions\/deactivate/);
+});
