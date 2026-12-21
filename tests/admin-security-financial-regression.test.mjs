@@ -276,3 +276,28 @@ test("active Doctor and Admin availability UIs publish through the versioned V2 
   assert.match(doctorUi, /\/api\/v1\/account\/provider\/availability\/publish/);
   assert.match(adminUi, /\/api\/v1\/admin\/availability\/bulk/);
 });
+
+
+test("clinic OPD slots are intersected with active clinic sessions and limited by clinic capacity", () => {
+  const helper = readFileSync(new URL("../src/clinic-availability.js", import.meta.url), "utf8");
+  assert.match(helper, /const clinicSessions = sessions\.filter/);
+  assert.match(helper, /Math\.max\(minutes\(schedule\.start_time\), minutes\(clinicSession\.start_time\)\)/);
+  assert.match(helper, /Math\.min\(minutes\(schedule\.end_time\), minutes\(clinicSession\.end_time\)\)/);
+  assert.match(helper, /Math\.min\(doctorCapacity, Number\(clinicCapacity\)\)/);
+  assert.match(helper, /Math\.max\(minutes\(extra\.start_time\), minutes\(clinicSession\.start_time\)\)/);
+});
+
+test("clinic-wide Doctor exceptions apply to every affiliated clinic and are loaded by both slot paths", () => {
+  assert.equal((worker.match(/doctor_schedule_exceptions WHERE provider_id=\? AND exception_date=\? AND \(clinic_id=\? OR clinic_id IS NULL\)/g) || []).length, 2);
+  const helper = readFileSync(new URL("../src/clinic-availability.js", import.meta.url), "utf8");
+  assert.match(helper, /x\.clinic_id === clinic\.id \|\| x\.clinic_id == null/);
+});
+
+test("clinic OPD session creation enforces overlap inside the atomic insert, not only in a preflight read", () => {
+  const start = worker.indexOf('if(p==="/api/v1/admin/clinic-sessions"&&m==="POST")');
+  const end = worker.indexOf('if(p==="/api/v1/admin/clinic-closures"&&m==="GET")', start);
+  const route = worker.slice(start, end);
+  assert.match(route, /INSERT INTO clinic_sessions[\s\S]*?WHERE NOT EXISTS\(SELECT 1 FROM clinic_sessions/);
+  assert.match(route, /WHERE changes\(\)=1/);
+  assert.match(route, /await env\.DB\.batch\(\[/);
+});
