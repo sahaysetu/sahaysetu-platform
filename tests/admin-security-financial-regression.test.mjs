@@ -237,3 +237,22 @@ test("diagnostic package creation validates distinct active same-lab tests and c
   assert.match(route, /lab_package_created/);
   assert.match(route, /await env\.DB\.batch\(statements\)/);
 });
+
+
+test("provider-clinic affiliation validates real calendar dates and atomically audits the upsert", () => {
+  const route = worker.split("\n").find(line => line.startsWith('if(p==="/api/v1/admin/provider-clinics"&&m==="POST")')) ?? "";
+  assert.match(route, /from&&!validCalendarDate\(from\)/);
+  assert.match(route, /to&&!validCalendarDate\(to\)/);
+  assert.match(route, /ON CONFLICT\(provider_id,clinic_id\) DO UPDATE/);
+  assert.match(route, /INSERT INTO audit_logs[\s\S]*?SELECT \?,\?,\?,\? WHERE changes\(\)=1/);
+  assert.match(route, /await env\.DB\.batch\(\[/);
+});
+
+test("Admin single-session availability mutations are location-scoped, conditional and atomically audited", () => {
+  const route = worker.split("\n").find(line => line.startsWith('if(p==="/api/v1/admin/availability"&&m==="POST")')) ?? "";
+  assert.match(route, /clinic_id IS \?/);
+  assert.match(route, /WHERE id=\? AND provider_id=\? AND clinic_id IS \? AND is_active=1/);
+  assert.match(route, /INSERT INTO audit_logs[\s\S]*?SELECT \?,\?,\?,\? WHERE changes\(\)=1/);
+  assert.match(route, /await env\.DB\.batch\(\[/);
+  assert.doesNotMatch(route, /await env\.DB\.prepare\("INSERT INTO audit_logs[\s\S]*?\.run\(\)/);
+});
