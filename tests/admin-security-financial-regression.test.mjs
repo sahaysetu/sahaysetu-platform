@@ -122,7 +122,8 @@ test("booking status and home-collection cancellation preserve authenticated Adm
   assert.match(route, /updated_by=\?,updated_at/);
   assert.match(route, /bind\(actor\.id,rr,rr,st\)/);
   assert.match(route, /actor_role:actor\.role/);
-  assert.match(route, /INSERT INTO audit_logs[\s\S]*?WHERE changes\(\)=1/);\n  assert.ok(route.indexOf("INSERT INTO audit_logs") < route.indexOf("UPDATE collection_jobs"));
+  assert.match(route, /INSERT INTO audit_logs[\s\S]*?WHERE changes\(\)=1/);
+  assert.ok(route.indexOf("INSERT INTO audit_logs") < route.indexOf("UPDATE collection_jobs"));
 });
 
 test("recovery request claim, token invalidation, token creation and audit are atomic", () => {
@@ -533,7 +534,8 @@ test("telemedicine stale version rejection cannot revoke the previously valid pr
   const start = worker.indexOf('const statements=[', worker.indexOf('const recordJson=JSON.stringify(record)'));
   const end = worker.indexOf('const prescriptionLink=', start);
   const route = worker.slice(start, end);
-  assert.match(route, /UPDATE telemedicine_record_versions SET revoked_at=datetime\('now'\)[\s\S]*?AND EXISTS\(SELECT 1 FROM telemedicine_record_versions WHERE request_ref=\? AND version=\? AND doctor_user_id=\? AND access_token_hash=\?\)/);\n  assert.match(route, /INSERT INTO telemedicine_events[\s\S]*?access_token_hash=\?/);
+  assert.match(route, /UPDATE telemedicine_record_versions SET revoked_at=datetime\('now'\)[\s\S]*?AND EXISTS\(SELECT 1 FROM telemedicine_record_versions WHERE request_ref=\? AND version=\? AND doctor_user_id=\? AND access_token_hash=\?\)/);
+  assert.match(route, /INSERT INTO telemedicine_events[\s\S]*?access_token_hash=\?/);
   assert.match(route, /if\(!\(results\[0\]\?\.meta\?\.changes>0\)\|\|!\(results\[1\]\?\.meta\?\.changes>0\)\)return json\([\s\S]*?,409\)/);
 });
 
@@ -588,7 +590,10 @@ test("collection-agent milestone batch guards both sides of the transition again
   const route = worker.slice(start, end);
   assert.match(route, /UPDATE collection_jobs SET[\s\S]*?EXISTS \(SELECT 1 FROM diagnostic_orders WHERE request_ref=\? AND tracking_status=\?\)/);
   assert.match(route, /UPDATE diagnostic_orders SET tracking_status=\?[\s\S]*?EXISTS \(SELECT 1 FROM collection_jobs WHERE request_ref=\? AND status=\?\) AND changes\(\)=1/);
-  assert.match(route, /INSERT INTO collection_job_history[\s\S]*?WHERE changes\(\)=1/);\n  assert.match(route, /INSERT INTO audit_logs[\s\S]*?WHERE changes\(\)=1/);\n  assert.doesNotMatch(route, /WHERE EXISTS \(SELECT 1 FROM diagnostic_status_history WHERE request_ref=\\? AND event_key=\\?\)/);\n  assert.match(route, /if\(!\(results\[0\]\?\.meta\?\.changes>0\)\|\|!\(results\[1\]\?\.meta\?\.changes>0\)\)return json/);
+  assert.match(route, /INSERT INTO collection_job_history[\s\S]*?WHERE changes\(\)=1/);
+  assert.match(route, /INSERT INTO audit_logs[\s\S]*?WHERE changes\(\)=1/);
+  assert.doesNotMatch(route, /WHERE EXISTS \(SELECT 1 FROM diagnostic_status_history WHERE request_ref=\? AND event_key=\?\)/);
+  assert.match(route, /if\(!\(results\[0\]\?\.meta\?\.changes>0\)\|\|!\(results\[1\]\?\.meta\?\.changes>0\)\)return json/);
 });
 
 
