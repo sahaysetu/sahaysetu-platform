@@ -92,3 +92,76 @@ test("Doctor consultation callers and laboratory diagnostic transitions match ro
     assert.ok(app.includes(status), "laboratory UI missing " + status);
   }
 });
+
+test("Patient booking idempotency resolves an accepted retry before mutable availability, price and address checks", () => {
+  const start = worker.indexOf('if(p==="/api/v1/requests"&&m==="POST")');
+  const end = worker.indexOf('if(p==="/api/v1/track"', start);
+  const route = worker.slice(start, end);
+  const retry = route.indexOf('const sessionUser=await userFrom(req);const idempotencyKey=');
+  const providerValidation = route.indexOf('if(providerId){');
+  const slotCheck = route.indexOf('if(providerId&&time){');
+  const addressCheck = route.indexOf('const savedAddressId=');
+  assert.ok(retry > 0 && retry < providerValidation && retry < slotCheck && retry < addressCheck);
+  assert.match(route, /prior\.patient_user_id\|\|null\)===\(sessionUser\?\.id\|\|null/);
+  assert.match(route, /idempotency_key=\?/);
+  assert.match(route, /This submission key has already been used/);
+  assert.match(route, /UNIQUE constraint failed|idempotency_key/);
+});
+
+test("Patient password-reset token claim, password update and session revocation are one conditional batch", () => {
+  const start = worker.indexOf('if(p==="/api/v1/auth/reset-password"&&m==="POST")');
+  const end = worker.indexOf('if(p==="/api/v1/', start + 20);
+  const route = worker.slice(start, end);
+  assert.match(route, /env\.DB\.batch\(\[/);
+  assert.match(route, /password_reset_tokens SET used_at=.*changes\(\)=1/s);
+  assert.match(route, /DELETE FROM auth_sessions WHERE user_id=\?/);
+  assert.match(route, /results\[1\]\?\.meta\?\.changes>0/);
+  assert.match(route, /staff_password_reset_tokens SET used_at=.*changes\(\)=1/s);
+  assert.match(route, /DELETE FROM staff_sessions WHERE staff_id=\?/);
+});
+
+test("Laboratory cancellation remains scoped to its verified provider and reconciles missing or existing home-collection jobs", () => {
+  const start = worker.indexOf('if(p==="/api/v1/account/provider/request-status"&&m==="POST")');
+  const end = worker.indexOf('if(/^\\/api\\/v1\\/doctors', start);
+  const route = worker.slice(start, end);
+  assert.match(route, /user\.role!=="laboratory"/);
+  assert.match(route, /WHERE user_id=\? AND provider_type='laboratory'/);
+  assert.match(route, /WHERE sr\.reference=\? AND sr\.provider_id=\?/);
+  assert.match(route, /d\.collection_method='home'/);
+  assert.match(route, /NOT EXISTS\(SELECT 1 FROM collection_jobs/);
+  assert.match(route, /diagnostic_status_history/);
+  assert.match(route, /await env\.DB\.batch\(statements\)/);
+  const status = worker.slice(worker.indexOf('if(p==="/api/v1/account/provider/diagnostic-status"&&m==="POST")'), worker.indexOf('// Admin login is handled'));
+  assert.match(status, /WHERE request_ref=\? AND lab_id=\?/);
+});
+
+test("Agent and Admin assignment rejection clear ownership, record patient-visible history and keep Admin decision atomic", () => {
+  const agentStart = worker.indexOf('if(p==="/api/v1/agent/job/respond"&&m==="POST")');
+  const agentEnd = worker.indexOf('if(p==="/api/v1/admin/staff"', agentStart);
+  const agent = worker.slice(agentStart, agentEnd);
+  assert.match(agent, /agent_assignment_rejected/);
+  assert.match(agent, /status='unassigned',agent_staff_id=NULL/);
+  assert.match(agent, /diagnostic_status_history\(id,request_ref,status,actor_id,actor_role,note\)/);
+  const adminStart = worker.indexOf('if(p==="/api/v1/admin/collection-jobs/decision"&&m==="POST")');
+  const adminEnd = worker.indexOf('if(p==="/api/v1/admin/provider-documents"', adminStart);
+  const admin = worker.slice(adminStart, adminEnd);
+  assert.match(admin, /await env\.DB\.batch\(statements\)/);
+  assert.match(admin, /admin_agent_assignment_\+decision/);
+  assert.match(admin, /agent_assignment_rejected/);
+  assert.match(admin, /WHERE request_ref=\? AND status='assigned' AND agent_staff_id=\?/);
+  assert.match(journey, /agent_assignment_rejected:'agent_assigned'/);
+  assert.match(journey, /Agent declined assignment — awaiting reassignment/);
+});
+
+test("Collection Agent reassignment requires the current assigned identity and resets the new response to pending", () => {
+  const start = worker.indexOf('if(p==="/api/v1/admin/collection-jobs/update"&&m==="POST")');
+  const end = worker.indexOf('if(p==="/api/v1/admin/collection-jobs/decision"', start);
+  const route = worker.slice(start, end);
+  assert.match(route, /a\.role!=="collection_agent"/);
+  assert.match(route, /a\.is_active/);
+  assert.match(route, /p\.is_available/);
+  assert.match(route, /training_acknowledged_at/);
+  assert.match(route, /assignment_response=CASE WHEN \?=1 THEN 'pending'/);
+  assert.match(route, /WHERE request_ref=\? AND status=\? AND agent_staff_id IS \?/);
+  assert.match(worker.slice(worker.indexOf('if(p==="/api/v1/agent/job/respond"'), worker.indexOf('if(p==="/api/v1/admin/staff"')), /j\.agent_staff_id=\?/);
+});
