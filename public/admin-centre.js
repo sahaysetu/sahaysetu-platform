@@ -1,5 +1,5 @@
 (()=>{'use strict';
-const $=s=>document.querySelector(s),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'"',"'":'''}[c]));
+const $=s=>document.querySelector(s),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'"',"'":'&#39;'}[c]));
 let token=sessionStorage.getItem('ss_admin_token')||'',role=sessionStorage.getItem('ss_admin_role')||'',data={},active='requests',detailMode=false,detailReturn={section:'requests',search:'',scroll:0};
 const sections={requests:['Service requests','requests'],providers:['Providers','providers'],applications:['Applications','applications'],providerDocs:['Provider documents','providerDocuments'],tests:['Diagnostics','labTests'],jobs:['Collection jobs','jobs'],agentApplications:['Agent applications','agentApplications'],agents:['Agents','agents'],cash:['Cash & reconciliation','cash'],clinics:['Clinics & availability','clinics'],staff:['Staff accounts','staff'],recovery:['Account recovery','recovery'],privacy:['Privacy requests','privacy'],errors:['System errors','errors']};
 function message(el,text,ok=false){el.textContent=text;el.className='form-message '+(ok?'success':'error')}
