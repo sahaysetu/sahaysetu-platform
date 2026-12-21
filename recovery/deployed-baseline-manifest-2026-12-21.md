@@ -197,17 +197,21 @@ Read-only `sqlite_master` inventory and migration queries returned:
 0047_shared_availability_v2_clinic_publication_authority.sql
 ```
 
-### Known schema-snapshot discrepancy
+### Exact live schema comparison — verified
 
-The repository snapshot `recovery/preview-d1-schema-snapshot.sql` contains 56 tables, 56 explicit indexes and 4 triggers. Six live indexes are absent from that snapshot:
-- `idx_agent_applications_pending_email`
-- `idx_availability_one_current_publication`
-- `idx_diagnostic_status_history_event`
-- `idx_patient_addresses_one_default`
-- `idx_service_requests_global_idempotency`
-- `idx_service_requests_idempotency`
+A complete read-only comparison was subsequently performed between all live `sqlite_master` objects and the repository snapshot, comparing object names and normalized SQL definitions.
 
-The snapshot is not the original migration history. Original SQL files 0001–0047 are not recovered. A historical backup covers only a baseline through migration 0025.
+- Live: 56 tables, 62 explicit indexes, 4 triggers.
+- Snapshot: 56 tables, 62 explicit indexes, 4 triggers.
+- Missing live objects in snapshot: **0**.
+- Snapshot-only objects: **0**.
+- SQL definition differences: **0**.
+
+All four trigger definitions also matched after parsing the complete trigger bodies through their outer `END;` (the earlier preliminary comparison had stopped at an inner `CASE END;` and therefore produced a false difference).
+
+**Correction to preliminary recovery notes:** the claim that six indexes were absent from the current repository snapshot was incorrect. All six named indexes are present and their definitions match the live D1 objects.
+
+The snapshot is therefore a verified current-schema artifact. It is still not the original migration history. Original migration SQL files 0001–0047 remain unrecovered; the live ledger provides names and timestamps only.
 
 ## F. Repository-side baseline files
 
@@ -241,9 +245,9 @@ At the start-of-capture branch HEAD:
 | JavaScript | Main page references enumerated | Paths align; content hashes not yet compared | Incomplete | Compare every script on every page |
 | Logo | Live HTTP 200, PNG, 1536×1024, ETag above | Original bytes absent | Blocked | Find raw asset export or original deployment artifact |
 | Other assets | No explicit references in inspected local source | Dynamic/API-returned assets not ruled out | Incomplete | Crawl pages and inspect network/resource URLs |
-| D1 tables | 56 live tables enumerated | Snapshot has 56 | Count match only | Compare each CREATE statement and columns |
-| D1 indexes | 62 live indexes enumerated | Snapshot has 56 | Six missing from snapshot | Reconcile definitions and migration origins |
-| D1 triggers | Four live triggers enumerated | Snapshot has four | Count match only | Compare exact SQL |
+| D1 tables | 56 live tables enumerated | All 56 present | Exact SQL definition match | Preserve snapshot and recover migration origins |
+| D1 indexes | 62 live indexes enumerated | All 62 present | Exact SQL definition match | Recover migration origins; preserve snapshot |
+| D1 triggers | Four live triggers enumerated | All four present | Exact SQL definition match | Preserve snapshot and recover migration origins |
 | Migration ledger | 47 exact names enumerated | Original SQL absent | History metadata present; source missing | Recover SQL from history/artifacts and verify checksums |
 | Build config | Live Worker metadata captured | Package/Wrangler reconstructed | Unverified | Recover lockfile/toolchain and establish deterministic build |
 | Native tests | Not run | Static harness only | Pending | Restore shell/local verification without Actions minutes |
