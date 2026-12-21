@@ -50,6 +50,8 @@ The reconstructed `wrangler.jsonc` maps the Worker to the Preview Worker name, t
 
 ## Verification status
 
-The manifest and configuration files have been reconstructed and committed, but **the commands have not yet been executed**. The source-level regression suite currently contains 40 test cases; those are not evidence of passing runtime tests.
+A read-only V8 compilation pass was performed against all 16 recovered JavaScript source files (both Worker modules and 14 frontend scripts); all 16 compiled after module syntax was handled for the Worker entry. This caught and repaired malformed HTML-escape string literals in eight frontend files, a malformed quote escape in the booking-option script, and an unescaped apostrophe in the prescription heading. These repairs are committed in the repository.
+
+**The npm scripts and Node test suite have still not been executed.** The regression file contains 40 source-level test cases; this count is not evidence that those tests pass. A Node/npm runtime is not exposed through the connected GitHub/Cloudflare operations, and using GitHub Actions would consume CI minutes, so no workflow was dispatched.
 
 No deployment, D1 writes, migrations, secret reads or Production changes were performed. Do not deploy until the missing assets and migrations are reconciled, the reconstructed configuration is reviewed, and syntax/tests/build checks have actually passed.
