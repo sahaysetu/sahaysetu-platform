@@ -1,0 +1,83 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const worker = readFileSync(new URL("../src/worker.js", import.meta.url), "utf8");
+const deployedV112 = readFileSync(new URL("../recovery/deployed-worker-v112/worker.js", import.meta.url), "utf8");
+const lifecycleTests = readFileSync(new URL("./admin-clinic-agent-lifecycle-regression.test.mjs", import.meta.url), "utf8");
+const securityTests = readFileSync(new URL("./admin-security-financial-regression.test.mjs", import.meta.url), "utf8");
+const feeTests = readFileSync(new URL("./fee-application-diagnostic-route-reconciliation.test.mjs", import.meta.url), "utf8");
+
+function routeKeys(source) {
+  const pattern = /if\\s*\\(\\s*p\\s*={1,3}\\s*["']([^"']+)["']\\s*&&\\s*m\\s*={1,3}\\s*["']([^"']+)["']/g;
+  return new Set([...source.matchAll(pattern)].map((match) => match[2] + " " + match[1]));
+}
+
+function allTestTitles(source) {
+  return [...source.matchAll(/test\\(["'`]([^"'`]+)["'`]/g)].map((match) => match[1]);
+}
+
+const baselineRoutes = routeKeys(deployedV112);
+const candidateRoutes = routeKeys(worker);
+const addedRoutes = [...candidateRoutes].filter((route) => !baselineRoutes.has(route)).sort();
+
+test("candidate Worker retains every explicit v112 route/method condition", () => {
+  const missing = [...baselineRoutes].filter((route) => !candidateRoutes.has(route));
+  assert.deepEqual(missing, [], "A deployed v112 route condition disappeared without an explicit replacement.");
+});
+
+test("candidate-only route conditions are limited to the documented V2 lifecycle additions", () => {
+  assert.deepEqual(addedRoutes, [
+    "PATCH /api/v1/admin/clinic-sessions",
+    "POST /api/v1/account/provider/config",
+    "POST /api/v1/admin/clinic-closures/deactivate",
+    "POST /api/v1/admin/clinic-closures/update",
+    "POST /api/v1/admin/clinic-sessions/deactivate",
+    "POST /api/v1/admin/doctor-exceptions/deactivate",
+    "POST /api/v1/admin/doctor-exceptions/update",
+  ]);
+  for (const route of addedRoutes) {
+    const [method, path] = route.split(" ");
+    assert.ok(worker.includes('p==="' + path + '"') && worker.includes('m==="' + method + '"'), route);
+  }
+});
+
+test("changed Admin and Doctor lifecycle route families have named regression coverage", () => {
+  const titles = [...allTestTitles(lifecycleTests), ...allTestTitles(securityTests), ...allTestTitles(feeTests)];
+  const required = [
+    "Clinic OPD session creation and actor audit are one atomic batch",
+    "Admin clinic OPD session editing is exposed and connected to the PATCH API",
+    "clinic OPD session edits cannot invalidate existing in-person appointments",
+    "clinic OPD session deactivation is audited and blocked while active appointments remain",
+    "clinic closure update and removal are Admin-gated, audited and appointment-safe",
+    "Doctor exception update and removal are Admin-gated and protect existing appointments",
+    "clinic closures and Doctor exceptions validate future calendar dates and valid time ranges",
+    "clinic update checks the conditional write and only audits a changed clinic",
+    "clinic verification and audit are atomic and only record a new verification",
+    "appointment clinic reassignment is conditional on the previous clinic and atomically audited",
+    "privacy request list and review require Super Admin at the API boundary",
+    "patient anonymisation, request completion and audit are committed in one D1 batch",
+    "provider document decision and audit are atomic and conditional on pending status",
+    "staff deactivation, session revocation and audit are one conditional batch",
+    "staff deactivation audit is recorded even when there are no active sessions",
+    "staff account creation and audit are atomic",
+    "provider application approval and rejection are atomic, conditional and actor-attributed",
+    "collection-agent approval and rejection are conditional on the pending application transition",
+    "diagnostic test offer creation inserts catalogue, offer and actor audit in one D1 batch",
+    "diagnostic package creation validates distinct active same-lab tests and commits all links with audit",
+    "lab offer update audit is conditional on the offer row changing",
+    "diagnostic package update and audit are conditional in one batch",
+    "legacy Admin telemedicine fee writes are retired in favour of versioned availability publication",
+    "legacy provider-clinic affiliation cannot bypass versioned fee publication",
+  ];
+  const missing = required.filter((title) => !titles.includes(title));
+  assert.deepEqual(missing, [], "Changed route family lacks a named regression test.");
+});
+
+test("fee route reconciliation tests cover the version-checked Doctor and Admin publication boundaries", () => {
+  const titles = allTestTitles(feeTests);
+  assert.ok(titles.includes("Doctor fee changes are published with the Doctor's revision-checked weekly availability"));
+  assert.ok(titles.includes("Admin telemedicine and clinic fees share the version-checked availability batch and audit"));
+  assert.ok(titles.includes("legacy Doctor and Admin fee-write endpoints are retired before their old handlers"));
+  assert.ok(titles.includes("legacy Admin affiliation form links Doctors without submitting fee values"));
+});
