@@ -60,7 +60,7 @@ test("booking status and home-collection cancellation preserve authenticated Adm
   assert.match(route, /updated_by=\?,updated_at/);
   assert.match(route, /bind\(actor\.id,rr,rr,st\)/);
   assert.match(route, /actor_role:actor\.role/);
-  assert.match(route, /SELECT \?,\?,\?,\? WHERE changes\(\)=1/);
+  assert.match(route, /INSERT INTO audit_logs[\s\S]*?WHERE EXISTS\(SELECT 1 FROM service_requests WHERE reference=\? AND status=\?\)/);
 });
 
 test("recovery request claim, token invalidation, token creation and audit are atomic", () => {
@@ -193,8 +193,9 @@ test("staff deactivation, session revocation and audit are one conditional batch
   const end = worker.indexOf('if(p==="/api/v1/agent/dashboard"', start);
   const route = worker.slice(start, end);
   assert.match(route, /UPDATE staff_accounts SET is_active=0 WHERE id=\? AND is_active=1/);
-  assert.match(route, /DELETE FROM staff_sessions WHERE staff_id=\? AND changes\(\)=1/);
   assert.match(route, /INSERT INTO audit_logs[\s\S]*?WHERE changes\(\)=1/);
+  assert.match(route, /DELETE FROM staff_sessions WHERE staff_id=\? AND EXISTS\(SELECT 1 FROM staff_accounts WHERE id=\? AND is_active=0\)/);
+  assert.ok(route.indexOf("INSERT INTO audit_logs") < route.indexOf("DELETE FROM staff_sessions"));
 });
 
 
