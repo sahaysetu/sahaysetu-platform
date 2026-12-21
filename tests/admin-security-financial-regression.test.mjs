@@ -434,8 +434,8 @@ test("account recovery inserts a fresh token only after the pending request tran
   const end = worker.indexOf('if(p==="/api/v1/admin/agent-applications"', start);
   const route = worker.slice(start, end);
   assert.match(route, /status='issued',reviewed_by=\?,reviewed_at=datetime\('now'\) WHERE id=\? AND status='pending'/);
-  assert.match(route, /INSERT INTO staff_password_reset_tokens[\\s\\S]*?WHERE changes\(\)=1/);
-  assert.match(route, /INSERT INTO password_reset_tokens[\\s\\S]*?WHERE changes\(\)=1/);
+  assert.match(route, /INSERT INTO staff_password_reset_tokens[\s\S]*?WHERE changes\(\)=1/);
+  assert.match(route, /INSERT INTO password_reset_tokens[\s\S]*?WHERE changes\(\)=1/);
   assert.match(route, /UPDATE password_reset_tokens SET used_at=datetime\('now'\) WHERE user_id=\? AND id<>\?/);
   assert.match(route, /UPDATE staff_password_reset_tokens SET used_at=datetime\('now'\) WHERE staff_id=\? AND id<>\?/);
   assert.match(route, /UPDATE account_recovery_requests SET reset_token_id=\? WHERE id=\? AND status='issued'/);
@@ -458,7 +458,7 @@ test("provider home-collection cancellation reconciles the diagnostic order even
   const end = worker.indexOf('if(/^\\/api\\/v1\\/doctors\\/', start);
   const route = worker.slice(start, end);
   assert.match(route, /UPDATE collection_jobs SET status='cancelled'/);
-  assert.match(route, /UPDATE diagnostic_orders SET tracking_status='cancelled'[\\s\\S]*?AND NOT EXISTS\\(SELECT 1 FROM collection_jobs WHERE request_ref=\\? AND status NOT IN \\('cancelled'\\)\\)/);
+  assert.match(route, /UPDATE diagnostic_orders SET tracking_status='cancelled'[\s\S]*?AND NOT EXISTS\\(SELECT 1 FROM collection_jobs WHERE request_ref=\\? AND status NOT IN \\('cancelled'\\)\\)/);
   assert.match(route, /\.bind\\(rr,rr,status,rr\\)/);
 });
 
@@ -466,7 +466,7 @@ test("Admin collection-plan writes cannot change a job without its linked active
   const start = worker.indexOf('if(p==="/api/v1/admin/collection-jobs/update"');
   const end = worker.indexOf('if(p==="/api/v1/', start + 20);
   const route = worker.slice(start, end);
-  assert.match(route, /UPDATE collection_jobs SET[\\s\\S]*?AND EXISTS\\(SELECT 1 FROM service_requests WHERE reference=\\? AND status IN \\('accepted','confirmed'\\)\\)/);
+  assert.match(route, /UPDATE collection_jobs SET[\s\S]*?AND EXISTS\\(SELECT 1 FROM service_requests WHERE reference=\\? AND status IN \\('accepted','confirmed'\\)\\)/);
   assert.match(route, /results\\[0\\]\\?\\.meta\\?\\.changes>0/);
   assert.match(route, /results\\[1\\]\\?\\.meta\\?\\.changes>0/);
 });
@@ -475,11 +475,11 @@ test("collection-agent approval and rejection are conditional on the pending app
   const start = worker.indexOf('if(p==="/api/v1/admin/agent-applications/review"');
   const end = worker.indexOf('if(p==="/api/v1/admin/collection-agents"', start);
   const route = worker.slice(start, end);
-  assert.match(route, /INSERT INTO staff_accounts[\\s\\S]*?WHERE EXISTS\\(SELECT 1 FROM collection_agent_applications WHERE id=\\? AND status='pending'\\)/);
-  assert.match(route, /INSERT INTO collection_agent_profiles[\\s\\S]*?WHERE EXISTS\\(SELECT 1 FROM staff_accounts WHERE id=\\? AND role='collection_agent'\\)/);
-  assert.match(route, /UPDATE collection_agent_applications SET status='approved'[\\s\\S]*?WHERE id=\\? AND status='pending'/);
+  assert.match(route, /INSERT INTO staff_accounts[\s\S]*?WHERE EXISTS\\(SELECT 1 FROM collection_agent_applications WHERE id=\\? AND status='pending'\\)/);
+  assert.match(route, /INSERT INTO collection_agent_profiles[\s\S]*?WHERE EXISTS\\(SELECT 1 FROM staff_accounts WHERE id=\\? AND role='collection_agent'\\)/);
+  assert.match(route, /UPDATE collection_agent_applications SET status='approved'[\s\S]*?WHERE id=\\? AND status='pending'/);
   assert.match(route, /results\\[2\\]\\?\\.meta\\?\\.changes>0/);
-  assert.match(route, /UPDATE collection_agent_applications SET status='rejected'[\\s\\S]*?WHERE id=\\? AND status='pending'/);
+  assert.match(route, /UPDATE collection_agent_applications SET status='rejected'[\s\S]*?WHERE id=\\? AND status='pending'/);
   assert.match(route, /agent_application_rejected/);
   assert.match(route, /WHERE changes\\(\\)=1/);
 });
@@ -490,7 +490,7 @@ test("Admin home-collection cancellation reconciles diagnostic tracking when the
   const end = worker.indexOf('if(p==="/api/v1/admin/clinic-closures"', start);
   const route = worker.slice(start, end);
   assert.match(route, /UPDATE collection_jobs SET status='cancelled'/);
-  assert.match(route, /UPDATE diagnostic_orders SET tracking_status='cancelled'[\\s\\S]*?AND NOT EXISTS\\(SELECT 1 FROM collection_jobs WHERE request_ref=\\? AND status NOT IN \\('cancelled'\\)\\)/);
+  assert.match(route, /UPDATE diagnostic_orders SET tracking_status='cancelled'[\s\S]*?AND NOT EXISTS\\(SELECT 1 FROM collection_jobs WHERE request_ref=\\? AND status NOT IN \\('cancelled'\\)\\)/);
   assert.match(route, /\.bind\\(rr,rr,st,rr\\)/);
   assert.match(route, /if\(!\(saved\?\.meta\?\.changes>0\)\)return json/);
 });
