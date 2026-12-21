@@ -415,9 +415,9 @@ if(p==="/api/v1/account/provider/request-status"&&m==="POST"){
  const user=await userFrom(req);if(!user)return json({ok:false,message:"Please sign in."},401);
  if(!["doctor","laboratory"].includes(user.role))return json({ok:false,message:"Provider accounts only."},403);
  let b;try{b=await req.json()}catch{return json({ok:false,message:"Invalid update."},400)}
- const provider=await env.DB.prepare("SELECT id FROM providers WHERE user_id=? AND verification_status='verified' AND is_active=1").bind(user.id).first();
- if(!provider)return json({ok:false,message:"Your provider profile is not yet verified."},403);
  if(user.role==="doctor")return json({ok:false,message:"Appointment acceptance, confirmation, rejection and cancellation are handled manually by Admin. Use the consultation workspace to document the visit."},403);
+ const provider=await env.DB.prepare("SELECT id FROM providers WHERE user_id=? AND provider_type='laboratory' AND verification_status='verified' AND is_active=1").bind(user.id).first();
+ if(!provider)return json({ok:false,message:"Your verified laboratory profile is required."},403);
  const rr=clean(b.reference,20),status=clean(b.status,20);
  if(!["accepted","confirmed","completed","rejected","cancelled"].includes(status))return json({ok:false,message:"Invalid status."},400);
  const current=await env.DB.prepare("SELECT sr.status,d.collection_method,d.tracking_status,cj.status collection_status FROM service_requests sr LEFT JOIN diagnostic_orders d ON d.request_ref=sr.reference LEFT JOIN collection_jobs cj ON cj.request_ref=sr.reference WHERE sr.reference=? AND sr.provider_id=?").bind(rr,provider.id).first();
