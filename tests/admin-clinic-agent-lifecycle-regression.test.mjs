@@ -54,8 +54,10 @@ test("Clinic OPD session edit and deactivation are appointment-conflict guarded 
 });
 
 test("Creating a clinic closure or Doctor exception refreshes the saved-record list", () => {
-  assert.match(adminUi, /clinic-closures'[^;]*form\.reset\(\);await load\(\);\$\('#dashboardStatus'\)\.textContent='Clinic closure saved/);
-  assert.match(adminUi, /doctor-exceptions'[^;]*form\.reset\(\);await load\(\);\$\('#dashboardStatus'\)\.textContent='Doctor exception saved/);
+  const closureCreate = adminUi.slice(adminUi.indexOf("const form=e.target.closest('#clinicClosureForm')"), adminUi.indexOf("const form=e.target.closest('#doctorExceptionForm')"));
+  const exceptionCreate = adminUi.slice(adminUi.indexOf("const form=e.target.closest('#doctorExceptionForm')"), adminUi.indexOf("const form=e.target.closest('#newStaffForm')"));
+  assert.match(closureCreate, /form\.reset\(\);await load\(\);\$\('#dashboardStatus'\)\.textContent='Clinic closure saved/);
+  assert.match(exceptionCreate, /form\.reset\(\);await load\(\);\$\('#dashboardStatus'\)\.textContent='Doctor exception saved/);
 });
 
 test("Clinic closure edit and removal are protected, appointment-conflict guarded and audited", () => {
