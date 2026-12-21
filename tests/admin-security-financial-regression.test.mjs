@@ -31,15 +31,16 @@ test("provider document reviewer and audit rows retain the authenticated actor",
   const route = worker.slice(start, end);
   assert.match(route, /reviewed_by=\?,reviewed_at/);
   assert.match(route, /bind\(status,note\|\|null,actor\.id,id\)/);
-  assert.match(route, /VALUES\(\?,\?,\?,\?\)\)\.bind\(actor\.id,"provider_document_"/);
+  assert.match(route, /INSERT INTO audit_logs\(actor,action,entity_ref,details\) SELECT \?,\?,\?,\? WHERE changes\(\)=1/);
+  assert.match(route, /bind\(actor\.id,"provider_document_"\+status/);
 });
 
 test("cash analytics rejects impossible dates and reports duplicate receipt orders", () => {
   const start = worker.indexOf('if(p==="/api/v1/admin/diagnostic-cash-analytics"');
-  const end = worker.indexOf('if(p==="/api/v1/client-errors"', start);
+  const end = worker.indexOf('if(p==="/api/v1/admin/diagnostic-cash-payments"', start);
   const route = worker.slice(start, end);
   assert.match(route, /!validCalendarDate\(from\)\|\|!validCalendarDate\(to\)/);
-  assert.match(route, /GROUP BY request_ref HAVING COUNT\(\)>1/);
+  assert.match(route, /GROUP BY request_ref HAVING COUNT\(\*\)>1/);
   assert.match(route, /duplicate_receipt_orders/);
   assert.match(adminUi, /Orders with duplicate receipts/);
 });
@@ -77,12 +78,21 @@ test("clinic master and provider configuration writes include their audit insert
   const clinicStart = worker.indexOf('if(p==="/api/v1/admin/clinics"&&m==="POST")');
   const clinicEnd = worker.indexOf('if(p==="/api/v1/admin/clinics"&&m==="PATCH")', clinicStart);
   const clinicRoute = worker.slice(clinicStart, clinicEnd);
-  assert.match(clinicRoute, /await env\.DB\.batch\(\[env\.DB\.prepare\("INSERT INTO clinics/);
-  const providerStart = worker.indexOf('if(p==="/api/v1/admin/provider-telemedicine-fee"');
-  const providerEnd = worker.indexOf('if(p==="/api/v1/admin/provider-clinics"&&m==="GET")', providerStart);
-  const providerRoute = worker.slice(providerStart, providerEnd);
-  assert.match(providerRoute, /await env\.DB\.batch\(statements\)/);
-  assert.match(providerRoute, /await env\.DB\.batch\(\[env\.DB\.prepare\("INSERT INTO provider_clinics/);
+  assert.match(clinicRoute, /const results=await env\.DB\.batch\(\[env\.DB\.prepare\("INSERT INTO clinics/);
+  assert.match(clinicRoute, /INSERT INTO audit_logs\(actor,action,entity_ref,details\) SELECT \?,\?,\?,\? WHERE changes\(\)=1/);
+  assert.match(clinicRoute, /results\[0\]\?\.meta\?\.changes>0/);
+
+  const feeStart = worker.indexOf('if(p==="/api/v1/admin/provider-telemedicine-fee"');
+  const feeEnd = worker.indexOf('if(p==="/api/v1/admin/provider-clinics"&&m==="GET")', feeStart);
+  const feeRoute = worker.slice(feeStart, feeEnd);
+  assert.match(feeRoute, /await env\.DB\.batch\(statements\)/);
+  assert.match(feeRoute, /SELECT \?,\?,\?,\? WHERE changes\(\)=1/);
+
+  const affiliationStart = worker.indexOf('if(p==="/api/v1/admin/provider-clinics"&&m==="POST")');
+  const affiliationEnd = worker.indexOf('\nif(p==', affiliationStart);
+  const affiliationRoute = worker.slice(affiliationStart, affiliationEnd);
+  assert.match(affiliationRoute, /await env\.DB\.batch\(\[env\.DB\.prepare\("INSERT INTO provider_clinics/);
+  assert.match(affiliationRoute, /INSERT INTO audit_logs[\s\S]*?SELECT \?,\?,\?,\? WHERE changes\(\)=1/);
 });
 
 test("Staff Admin clinic UI hides Super Admin-only mutation forms", () => {
@@ -140,7 +150,10 @@ test("provider application review audit records the authenticated Super Admin", 
   const start = worker.indexOf('if(p==="/api/v1/admin/applications/review"');
   const end = worker.indexOf('if(p==="/api/v1/admin/appointment-coordination"', start);
   const route = worker.slice(start, end);
-  assert.match(route, /VALUES\(\?,\?,\?,\?\)\)\.bind\(actor\.id,"application_"\+st,rr/);
+  assert.match(route, /INSERT INTO audit_logs\(actor,action,entity_ref,details\) SELECT \?,\?,\?,\? WHERE changes\(\)=1/);
+  assert.match(route, /bind\(actor\.id,"application_rejected"/);
+  assert.match(route, /bind\(actor\.id,"application_verified"/);
+  assert.match(route, /actor_role:actor\.role/);
   assert.doesNotMatch(route, /VALUES\('admin',/);
 });
 
@@ -231,10 +244,13 @@ test("diagnostic test offer creation inserts catalogue, offer and actor audit in
 });
 
 test("diagnostic package creation validates distinct active same-lab tests and commits all links with audit", () => {
-  const route = worker.split("\n").find(line => line.startsWith('if(p==="/api/v1/admin/lab-packages"&&m==="POST")')) ?? "";
+  const start = worker.indexOf('if(p==="/api/v1/admin/lab-packages"&&m==="POST")');
+  const end = worker.indexOf('if(p==="/api/v1/admin/privacy-requests"', start);
+  const route = worker.slice(start, end);
   assert.match(route, /rawTestIds\.length!==testIds\.length/);
-  assert.match(route, /lab_id=\? AND is_active=1/);
-  assert.match(route, /INSERT INTO lab_package_tests SELECT \?,\? WHERE EXISTS/);
+  assert.match(route, /SELECT id FROM lab_tests WHERE id=\? AND lab_id=\? AND is_active=1/);
+  assert.match(route, /INSERT INTO lab_package_tests\(package_id,lab_test_id\) SELECT \?,\? WHERE EXISTS/);
+  assert.match(route, /JOIN lab_tests t ON t\.lab_id=p\.lab_id WHERE p\.id=\? AND t\.id=\? AND t\.is_active=1/);
   assert.match(route, /DELETE FROM lab_packages WHERE id=\? AND \(SELECT COUNT\(\*\) FROM lab_package_tests/);
   assert.match(route, /lab_package_created/);
   assert.match(route, /await env\.DB\.batch\(statements\)/);
@@ -250,13 +266,15 @@ test("provider-clinic affiliation validates real calendar dates and atomically a
   assert.match(route, /await env\.DB\.batch\(\[/);
 });
 
-test("Admin single-session availability mutations are location-scoped, conditional and atomically audited", () => {
-  const route = worker.split("\n").find(line => line.startsWith('if(p==="/api/v1/admin/availability"&&m==="POST")')) ?? "";
-  assert.match(route, /clinic_id IS \?/);
-  assert.match(route, /WHERE id=\? AND provider_id=\? AND clinic_id IS \? AND is_active=1/);
-  assert.match(route, /INSERT INTO audit_logs[\s\S]*?SELECT \?,\?,\?,\? WHERE changes\(\)=1/);
-  assert.match(route, /await env\.DB\.batch\(\[/);
-  assert.doesNotMatch(route, /await env\.DB\.prepare\("INSERT INTO audit_logs[\s\S]*?\.run\(\)/);
+test("Admin single-session availability mutations are retired in favour of the revision-checked V2 publisher", () => {
+  const guard = worker.indexOf('if(p==="/api/v1/admin/availability"&&m==="POST")return');
+  const legacy = worker.indexOf('if(p==="/api/v1/admin/availability"&&m==="POST"){');
+  const v2 = worker.indexOf('if(p==="/api/v1/admin/availability/bulk"&&m==="POST")');
+  assert.ok(guard >= 0, "single-session route must be retired");
+  assert.ok(legacy > guard, "retirement guard must run before the legacy handler");
+  assert.ok(v2 > guard, "versioned bulk publisher must remain available");
+  assert.match(worker.slice(guard, legacy), /AVAILABILITY_V2_REQUIRED/);
+  assert.match(worker, /expectedVersion/);
 });
 
 
