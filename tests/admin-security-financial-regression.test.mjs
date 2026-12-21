@@ -89,6 +89,17 @@ test("self-service patient deletion disables one active account and records rete
   assert.match(route, /results\[12\]\?\.meta\?\.changes>0/);
 });
 
+test("Admin cash-payment history chunks the 300-order page into bounded D1 bind lists", () => {
+  const start = worker.indexOf('if(p==="/api/v1/admin/diagnostic-cash-payments"');
+  const end = worker.indexOf('if(p==="/api/v1/admin/', start + 10);
+  const route = worker.slice(start, end);
+  assert.match(route, /LIMIT 300/);
+  assert.match(route, /for\(let offset=0;offset<refs\.length;offset\+=100\)/);
+  assert.match(route, /const chunk=refs\.slice\(offset,offset\+100\)/);
+  assert.match(route, /WHERE request_ref IN \("\+marks\+"\)[\s\S]*?\.bind\(\.\.\.chunk\)/);
+  assert.doesNotMatch(route, /\.bind\(\.\.\.refs\)/);
+});
+
 test("cash analytics validates dates, counts distinct orders and exposes duplicate receipt anomalies", () => {
   const start = worker.indexOf('if(p==="/api/v1/admin/diagnostic-cash-analytics"');
   const end = worker.indexOf('if(p==="/api/v1/admin/diagnostic-cash-payments"', start);
