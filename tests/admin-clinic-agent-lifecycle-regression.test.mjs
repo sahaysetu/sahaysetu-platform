@@ -88,6 +88,17 @@ test("Doctor exception edit and removal are protected, appointment-conflict guar
   assert.match(adminUi, /\/api\/v1\/admin\/doctor-exceptions\/deactivate/);
 });
 
+test("Patient create-account, sign-in, forgot-password and reset-password forms are wired end to end", () => {
+  for (const id of ["registerForm", "loginForm", "forgotPasswordForm", "resetPasswordForm", "showLoginForm", "showForgotPasswordForm"]) {
+    assert.ok(html.includes('id="' + id + '"'), "missing patient auth control " + id);
+  }
+  assert.match(html, /src="\/app\.js/);
+  for (const endpoint of ["/api/v1/auth/register", "/api/v1/auth/login", "/api/v1/auth/forgot-password", "/api/v1/auth/reset-password"]) {
+    assert.ok(app.includes(endpoint), "missing frontend auth handler " + endpoint);
+    assert.ok(worker.includes('if(p==="' + endpoint + '"'), "missing Worker auth route " + endpoint);
+  }
+});
+
 test("Collection Agent application is separate from sign-in and requires Admin approval before login", () => {
   assert.match(html, /id="agentApplyForm"/);
   assert.match(html, /Create collection-agent account/);
