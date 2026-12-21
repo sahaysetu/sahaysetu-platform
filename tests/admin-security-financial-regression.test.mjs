@@ -57,36 +57,36 @@ test("provider request audit follows only the winning status transition", () => 
   const start = worker.indexOf('if(p==="/api/v1/account/provider/request-status"');
   const end = worker.indexOf('if(/^\\/api\\/v1\\/doctors\\//', start);
   const route = worker.slice(start, end);
-  assert.match(route, /UPDATE service_requests SET status=[\\s\\S]*?status=\\?/);
-  assert.match(route, /INSERT INTO audit_logs[\\s\\S]*?WHERE changes\\(\\)=1/);
+  assert.match(route, /UPDATE service_requests SET status=[\s\S]*?status=\?/);
+  assert.match(route, /INSERT INTO audit_logs[\s\S]*?WHERE changes\(\)=1/);
   assert.ok(route.indexOf("INSERT INTO audit_logs") < route.indexOf("UPDATE collection_jobs"));
-  assert.doesNotMatch(route, /WHERE EXISTS\\(SELECT 1 FROM service_requests WHERE reference=\\? AND status=\\?\\)/);
+  assert.doesNotMatch(route, /WHERE EXISTS\(SELECT 1 FROM service_requests WHERE reference=\? AND status=\?\)/);
 });
 
 test("laboratory diagnostic status audit cannot replay an earlier status event", () => {
   const start = worker.indexOf('if(p==="/api/v1/account/provider/diagnostic-status"');
   const end = worker.indexOf('if(p==="/api/v1/doctors"', start);
   const route = worker.slice(start, end);
-  assert.match(route, /INSERT INTO diagnostic_status_history[\\s\\S]*?WHERE changes\\(\\)=1/);
-  assert.match(route, /INSERT INTO audit_logs[\\s\\S]*?WHERE changes\\(\\)=1/);
+  assert.match(route, /INSERT INTO diagnostic_status_history[\s\S]*?WHERE changes\(\)=1/);
+  assert.match(route, /INSERT INTO audit_logs[\s\S]*?WHERE changes\(\)=1/);
 });
 
 test("doctor consultation acknowledgement is single-transition under concurrent requests", () => {
   const start = worker.indexOf('if(p==="/api/v1/account/provider/consultation/acknowledge"');
   const end = worker.indexOf('if(p==="/api/v1/account/provider/consultation/start"', start);
   const route = worker.slice(start, end);
-  assert.match(route, /doctor_acknowledged_at IS NULL AND telemedicine_encounters\\.consultation_ended_at IS NULL/);
-  assert.match(route, /INSERT INTO telemedicine_events[\\s\\S]*?WHERE changes\\(\\)=1/);
-  assert.match(route, /INSERT INTO audit_logs[\\s\\S]*?WHERE changes\\(\\)=1/);
+  assert.match(route, /doctor_acknowledged_at IS NULL AND telemedicine_encounters\.consultation_ended_at IS NULL/);
+  assert.match(route, /INSERT INTO telemedicine_events[\s\S]*?WHERE changes\(\)=1/);
+  assert.match(route, /INSERT INTO audit_logs[\s\S]*?WHERE changes\(\)=1/);
 });
 
 test("self-service patient deletion disables one active account and records retention once", () => {
   const start = worker.indexOf('if(p==="/api/v1/account/delete"');
   const end = worker.indexOf('if(p==="/api/v1/account/provider/closure-request"', start);
   const route = worker.slice(start, end);
-  assert.match(route, /UPDATE users SET email=[\\s\\S]*?WHERE id=\\? AND is_active=1/);
-  assert.match(route, /INSERT INTO retention_events[\\s\\S]*?SELECT 'self_service','account_deleted',[\\s\\S]*?WHERE changes\\(\\)=1/);
-  assert.match(route, /results\\[12\\]\\?\\.meta\\?\\.changes>0/);
+  assert.match(route, /UPDATE users SET email=[\s\S]*?WHERE id=\? AND is_active=1/);
+  assert.match(route, /INSERT INTO retention_events[\s\S]*?SELECT 'self_service','account_deleted',[\s\S]*?WHERE changes\(\)=1/);
+  assert.match(route, /results\[12\]\?\.meta\?\.changes>0/);
 });
 
 test("cash analytics validates dates, counts distinct orders and exposes duplicate receipt anomalies", () => {
