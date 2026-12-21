@@ -128,3 +128,17 @@ test("closing an invalid recovery request and recording its audit are atomic", (
   assert.match(route, /WHERE changes\(\)=1/);
   assert.match(route, /closed\[0\]\?\.meta\?\.changes>0/);
 });
+
+
+test("collection assignment history records the actual Admin role", () => {
+  assert.match(worker, /status,actor_id,actor_role,note\) SELECT \?,\?,'agent_assigned',\?,\?,\? WHERE changes\(\)=1/);
+  assert.match(worker, /bind\("DSH-"\+crypto\.randomUUID\(\),rr,actor\.id,actor\.role,"Collection Agent assigned:/);
+});
+
+test("provider application review audit records the authenticated Super Admin", () => {
+  const start = worker.indexOf('if(p==="/api/v1/admin/applications/review"');
+  const end = worker.indexOf('if(p==="/api/v1/admin/appointment-coordination"', start);
+  const route = worker.slice(start, end);
+  assert.match(route, /VALUES\(\?,\?,\?,\?\)\)\.bind\(actor\.id,"application_"\+st,rr/);
+  assert.doesNotMatch(route, /VALUES\('admin',/);
+});
