@@ -505,3 +505,37 @@ test("collection-agent milestone batch guards both sides of the transition again
   assert.match(route, /UPDATE diagnostic_orders SET tracking_status=\?[\s\S]*?EXISTS \(SELECT 1 FROM collection_jobs WHERE request_ref=\? AND status=\?\) AND changes\(\)=1/);
   assert.match(route, /if\(!\(results\[0\]\?\.meta\?\.changes>0\)\|\|!\(results\[1\]\?\.meta\?\.changes>0\)\)return json/);
 });
+
+
+test("lab offer update audit is conditional on the offer row changing", () => {
+  const start = worker.indexOf('if(p==="/api/v1/admin/lab-tests/update"');
+  const end = worker.indexOf('if(p==="/api/v1/admin/lab-packages"', start);
+  const route = worker.slice(start, end);
+  assert.match(route, /INSERT INTO audit_logs[\s\S]*?SELECT \?,\?,\?,\? WHERE changes\(\)=1/);
+  assert.match(route, /if\(!\(result\[0\]\?\.meta\?\.changes>0\)\)return json/);
+});
+
+test("clinic update checks the conditional write and only audits a changed clinic", () => {
+  const start = worker.indexOf('if(p==="/api/v1/admin/clinics"&&m==="PATCH")');
+  const end = worker.indexOf('if(p==="/api/v1/admin/provider-telemedicine-fee"', start);
+  const route = worker.slice(start, end);
+  assert.match(route, /const results=await env\.DB\.batch/);
+  assert.match(route, /INSERT INTO audit_logs[\s\S]*?SELECT \?,\?,\?,\? WHERE changes\(\)=1/);
+  assert.match(route, /results\[0\]\?\.meta\?\.changes>0/);
+});
+
+test("telemedicine fee publication and unpublication audit only real mutations", () => {
+  const start = worker.indexOf('if(p==="/api/v1/admin/provider-telemedicine-fee"');
+  const end = worker.indexOf('if(p==="/api/v1/admin/provider-clinics"', start);
+  const route = worker.slice(start, end);
+  assert.equal((route.match(/SELECT \?,\?,\?,\? WHERE changes\(\)=1/g)||[]).length, 2);
+});
+
+test("staff deactivation audit is recorded even when there are no active sessions", () => {
+  const start = worker.indexOf('if(p==="/api/v1/admin/staff/deactivate"');
+  const end = worker.indexOf('if(p==="/api/v1/agent/dashboard"', start);
+  const route = worker.slice(start, end);
+  assert.match(route, /UPDATE staff_accounts SET is_active=0/);
+  assert.match(route, /INSERT INTO audit_logs[\s\S]*?SELECT \?,\?,\?,\? WHERE changes\(\)=1/);
+  assert.ok(route.indexOf("INSERT INTO audit_logs") < route.indexOf("DELETE FROM staff_sessions"));
+});
