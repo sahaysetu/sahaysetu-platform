@@ -63,6 +63,14 @@ Hashes below are SHA-1 Git-compatible blob hashes for repository files and the e
 
 **Status:** both deployed modules differ from the recovered repository versions. This is a reconciliation task, not proof that either side is automatically correct.
 
+### Exact deployed source files now preserved
+
+The complete version 112 modules are now stored at:
+- `recovery/deployed-worker-v112/worker.js`
+- `recovery/deployed-worker-v112/clinic-availability.js`
+
+Both were re-fetched from the repository and compared character-for-character with a fresh Cloudflare Script Content v2 response. Both exact comparisons passed. Their Git blob IDs match the deployed module hashes shown above. The active Worker was not changed.
+
 ## C. Live website capture
 
 A fresh read-only Cloudflare Browser Rendering content capture of the public root returned:
@@ -244,7 +252,7 @@ At the start-of-capture branch HEAD:
 ## I. Immediate next work
 
 1. Preserve this manifest as the baseline record.
-2. Recover the exact deployed Worker source from version 112 and historical Worker versions; compare semantically before proposing any source change.
+2. Complete for version 112: preserve the exact deployed Worker modules in `recovery/deployed-worker-v112/` and verify character-for-character; continue historical-source recovery and semantic comparison before proposing any source change.
 3. Capture all live HTML pages and all linked JS/CSS bodies after Browser Rendering rate limits clear.
 4. Recover the original logo from the original asset package or another byte-preserving source.
 5. Export the complete D1 `sqlite_master` definitions and compare them object-by-object to the repository snapshot.
