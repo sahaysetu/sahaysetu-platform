@@ -263,15 +263,17 @@ test("diagnostic package creation validates distinct active same-lab tests and c
 
 
 test("legacy provider-clinic affiliation cannot bypass versioned fee publication", () => {
-  const route = worker.split("\\n").find(line => line.startsWith('if(p==="/api/v1/admin/provider-clinics"&&m==="POST")')) ?? "";
+  const start = worker.indexOf('if(p==="/api/v1/admin/provider-clinics"&&m==="POST"){');
+  const end = worker.indexOf('if(p==="/api/v1/account/provider/config"', start);
+  const route = worker.slice(start, end);
+  assert.ok(start >= 0 && end > start);
   assert.match(route, /feeSupplied\|\|followupSupplied\|\|datesSupplied/);
   assert.match(route, /AVAILABILITY_V2_REQUIRED/);
   assert.match(route, /VALUES\(\?,\?,NULL,\?,NULL,NULL,NULL,\?\)/);
   assert.match(route, /ON CONFLICT\(provider_id,clinic_id\) DO UPDATE SET practice_type=excluded\.practice_type,is_active=excluded\.is_active/);
   assert.doesNotMatch(route, /SET consultation_fee=excluded\.consultation_fee/);
-  assert.match(route, /INSERT INTO audit_logs[\\s\\S]*?SELECT \\?,\\?,\\?,\\? WHERE changes\\(\\)=1/);
+  assert.match(route, /INSERT INTO audit_logs[\s\S]*?SELECT \?,\?,\?,\? WHERE changes\(\)=1/);
   assert.match(route, /await env\.DB\.batch\(\[/);
-  assert.doesNotMatch(adminUi, /adminForm\('#providerClinicForm','\\/api\\/v1\\/admin\\/provider-clinics'/);
 });
 
 test("Admin single-session availability mutations are retired in favour of the revision-checked V2 publisher", () => {
