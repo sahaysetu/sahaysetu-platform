@@ -98,10 +98,11 @@ test("Patient booking idempotency resolves an accepted retry before mutable avai
   const end = worker.indexOf('if(p==="/api/v1/track"', start);
   const route = worker.slice(start, end);
   const retry = route.indexOf('const sessionUser=await userFrom(req);const idempotencyKey=');
+  const basicValidation = route.indexOf('if(name.length<2');
   const providerValidation = route.indexOf('if(providerId){');
   const slotCheck = route.indexOf('if(providerId&&time){');
   const addressCheck = route.indexOf('const savedAddressId=');
-  assert.ok(retry > 0 && retry < providerValidation && retry < slotCheck && retry < addressCheck);
+  assert.ok(retry > 0 && retry < basicValidation && retry < providerValidation && retry < slotCheck && retry < addressCheck);
   assert.match(route, /prior\.patient_user_id\|\|null\)===\(sessionUser\?\.id\|\|null/);
   assert.match(route, /idempotency_key=\?/);
   assert.match(route, /This submission key has already been used/);
