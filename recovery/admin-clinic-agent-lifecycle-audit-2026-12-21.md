@@ -160,3 +160,37 @@ A focused route-block comparison of the remaining patient/Doctor/Provider/diagno
 3. **Laboratory home-collection cancellation** (POST /api/v1/account/provider/request-status): diagnostic tracking cancellation is guarded by the service-request terminal state and absence of any non-cancelled collection job, rather than relying only on the immediately preceding SQL statement changes() value. The audit is also tied to the request's resulting status. Existing regression: "provider home-collection cancellation reconciles the diagnostic order even without a collection-job row". The parallel Admin cancellation path has matching coverage: "Admin home-collection cancellation reconciles diagnostic tracking when the optional job row is missing".
 
 Added a route-reconciliation test requiring these semantic differences to remain tied to their dedicated regression titles and source guards. The regression files are present in the branch; native Node test-runner execution remains outstanding. The route-block comparison does not establish that all unmodified routes are correct, and the next audit should continue into caller/API contract and role-isolation behavior.
+
+
+
+## Caller-to-Worker API contract audit — patient, Doctor, laboratory and Collection Agent
+
+Compared the public caller scripts and role workspaces with the active Worker handlers. This was source-level contract inspection; no authenticated runtime requests or D1 writes were made.
+
+### Confirmed issues and repairs
+
+1. **Collection Agent assignment decision was unreachable from the UI.** The Worker already exposed `POST /api/v1/agent/job/respond`, which requires the authenticated Collection Agent to be the assigned agent and the job to remain assigned/pending. The dashboard showed a misleading "Awaiting admin approval" state and exposed only progress controls that the Worker correctly rejects until the agent accepts. Added explicit Accept and Reject controls, a required rejection reason, the matching API call, refresh after decision, and corrected the pending label to "Awaiting your response". Progress remains available only after acceptance.
+2. **Doctor legacy schedule controls targeted nonexistent endpoints.** The homepage still contained a single-session schedule form posting to `/api/v1/account/provider/schedule` and a remove control posting to `/api/v1/account/provider/schedule/remove`; neither route exists in the current Worker. Removed those obsolete controls and their listeners. The Doctor availability panel is now hydrated by the existing V2 workspace, which reads the Doctor configuration/revision and publishes through `/api/v1/account/provider/availability/publish`. Fee and schedule changes remain version-checked together.
+
+### Contract checks completed
+
+- Patient saved addresses: GET/POST and PATCH/DELETE callers align with patient-only Worker authorization and per-user ownership predicates.
+- Patient diagnostic cart: backend requires a patient session, caps the cart at 20 unique tests, and validates all selected tests against one verified active laboratory. Booking clears the saved cart after successful submission.
+- Patient booking: public booking submission remains separate from patient account authentication; optional signed-in patient association is handled by the Worker. Diagnostic and doctor booking validation is enforced server-side.
+- Doctor consultation: acknowledgement, start, resume/read and completion callers match the Doctor-specific Worker routes. Booking decisions remain Admin-owned.
+- Laboratory diagnostic lifecycle: the UI's home-collection and laboratory-visit next-step controls correspond to the Worker transition rules; only verified Laboratory accounts can advance the diagnostic tracking route.
+- Collection Agent dashboard/profile: response shapes used by the frontend match the Worker dashboard/profile payloads; profile and progress endpoints enforce Collection Agent identity. The assignment response API was the missing UI link repaired above.
+
+### Regression coverage
+
+Added `tests/caller-worker-contract-regression.test.mjs` to guard:
+- Removal of stale Doctor single-session callers and continued V2 publication.
+- Collection Agent accept/reject controls, authorization, pending-state transition and audit.
+- Collection Agent progress gating and status sequence.
+- Patient address ownership and role isolation.
+- Patient single-laboratory cart constraints.
+- Doctor consultation and Laboratory diagnostic status contracts.
+
+### Verification boundary
+
+The source changes and regression test file are committed. Assertions have been checked against fetched source text, but the native Node test runner has not been executed in this workflow. No GitHub Actions run, Preview deployment, D1 write/migration or Production change was made.
