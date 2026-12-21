@@ -56,7 +56,7 @@ Source review only. No Preview login, D1 writes, deployment or Production change
 ## 6. Findings / gaps
 
 1. **Collection Agent account creation is present:** it is a separate application form, not direct self-service account activation. Admin approval creates the login. The UI also has a separate Agent sign-in form.
-2. **Role-mismatch session cleanup gap:** the Agent sign-in handler calls the shared staff login endpoint, which creates a staff session before the frontend checks the returned role. If a Staff Admin enters credentials in the Agent form, the frontend rejects the role and clears only its local token; unlike Admin Centre's Staff Admin role-mismatch path, it does not call `/api/v1/staff/logout`. This can leave an unreachable server-side staff session until expiry or account deactivation. It does not grant access to the Agent dashboard because that route checks the role, but it should be fixed by logging out the newly issued token on role mismatch.
+2. **Resolved in the current candidate:** the Agent sign-in handler now calls `POST /api/v1/staff/logout` with the just-issued token before rejecting a non-`collection_agent` role. This removes the otherwise orphaned server-side staff session. Regression coverage is now included in `tests/live-preview-frontend-reconciliation.test.mjs`; Node execution remains pending.
 3. **Agent login recovery is manual:** no automatic email delivery is implemented in this flow. Reset link issuance depends on Super Admin identity verification.
 4. **Eight-hour session lifecycle:** agent and Staff Admin use the same staff session table and eight-hour expiry; deactivation and password reset revoke sessions.
 5. **No endpoint/method mismatch found** for application, review, staff login/logout, forgot-password, reset-password, agent dashboard, profile or password change in the inspected source.
@@ -65,5 +65,5 @@ Source review only. No Preview login, D1 writes, deployment or Production change
 ## Recovered / remaining / exact next action
 
 - Recovered: source-level Collection Agent lifecycle from public application through Super Admin approval, eight-hour staff session, manual recovery, password change, profile/training gating, dashboard and logout.
-- Remaining in the authentication matrix: Super Admin and Staff Admin authentication. The role-mismatch cleanup gap above remains a source finding, not yet patched.
+- Remaining in the authentication matrix: Super Admin and Staff Admin authentication. The Collection Agent role-mismatch session cleanup issue is closed in current source and covered by the new frontend reconciliation regression test.
 - Exact next action: trace Super Admin bootstrap/login, token verification/expiry, logout behaviour, Staff Admin creation/login/authorization and session revocation end-to-end.
