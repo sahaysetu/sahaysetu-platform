@@ -45,7 +45,7 @@ test("candidate-only route conditions are limited to the documented V2 lifecycle
 test("changed Admin and Doctor lifecycle route families have named regression coverage", () => {
   const titles = [...allTestTitles(lifecycleTests), ...allTestTitles(securityTests), ...allTestTitles(feeTests)];
   const required = [
-    "Clinic OPD session creation and actor audit are one atomic batch",
+    "clinic OPD session creation and actor audit are one atomic batch",
     "Admin clinic OPD session editing is exposed and connected to the PATCH API",
     "clinic OPD session edits cannot invalidate existing in-person appointments",
     "clinic OPD session deactivation is audited and blocked while active appointments remain",
