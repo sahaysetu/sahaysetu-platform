@@ -125,6 +125,53 @@ Repair-branch-only signatures:
 
 The final route is a retirement guard returning `AVAILABILITY_V2_REQUIRED`, not a new writable configuration feature. The other six signatures correspond to additional clinic-session, closure and Doctor-exception operations. This inventory is based on literal route-dispatch pattern extraction; it is not a proof of complete API equivalence or reachability for dynamically constructed routes.
 
+## Route-handler content comparison
+
+A second pass compared the source segment associated with each literal route-dispatch condition in deployed version 112 and the repair branch:
+
+- Deployed route conditions: **113**.
+- Repair-branch route conditions: **120**.
+- Shared route signatures: **113**.
+- Shared signatures with byte/content changes in their captured handler segment: **31**.
+- Shared signatures whose captured segment is unchanged: **82**.
+- Deployed-only signatures: **0**.
+- Repair-branch-only signatures: **7** (listed above).
+
+The 31 changed shared routes are:
+- `GET /api/v1/telemedicine/fee`
+- `GET /api/v1/doctors/availability`
+- `POST /api/v1/account/provider/consultation/complete`
+- `POST /api/v1/account/provider/request-status`
+- `POST /api/v1/requests`
+- `POST /api/v1/admin/staff`
+- `POST /api/v1/admin/staff/deactivate`
+- `POST /api/v1/admin/account-recovery-requests/issue`
+- `POST /api/v1/admin/agent-applications/review`
+- `GET /api/v1/admin/diagnostic-cash-analytics`
+- `POST /api/v1/admin/collection-jobs/update`
+- `POST /api/v1/admin/provider-documents/review`
+- `POST /api/v1/admin/providers/status`
+- `POST /api/v1/admin/lab-tests/update`
+- `POST /api/v1/admin/lab-packages/update`
+- `PATCH /api/v1/admin/appointment-operations/clinic`
+- `POST /api/v1/admin/clinic-sessions`
+- `POST /api/v1/admin/applications/review`
+- `POST /api/v1/admin/requests/status`
+- `POST /api/v1/admin/clinic-closures`
+- `POST /api/v1/admin/doctor-exceptions`
+- `POST /api/v1/admin/clinics`
+- `PATCH /api/v1/admin/clinics`
+- `POST /api/v1/admin/provider-telemedicine-fee`
+- `POST /api/v1/admin/clinics/verify`
+- `POST /api/v1/admin/provider-clinics`
+- `POST /api/v1/admin/availability`
+- `POST /api/v1/admin/lab-tests`
+- `POST /api/v1/admin/lab-packages`
+- `GET /api/v1/admin/privacy-requests`
+- `POST /api/v1/admin/privacy-requests/review`
+
+This segment comparison is a static source locator, not a proof of behavioral equivalence. It captures code between one route signature and the next route signature; shared helper changes can affect multiple routes. The next review must inspect the changed handlers and their shared helpers individually, prioritizing booking, financial/receipt, recovery/authentication, role administration, availability, report and privacy paths.
+
 ## Reconciliation decision
 
 **Do not overwrite repository modules with deployed version 112. Do not deploy the current repair branch yet either.**
