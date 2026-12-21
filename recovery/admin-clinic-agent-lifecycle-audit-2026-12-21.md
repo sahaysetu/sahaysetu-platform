@@ -202,7 +202,7 @@ The source changes and regression test file are committed. Assertions have been 
 
 - The booking caller creates a stable retry key from the request payload and guest/patient scope, retaining it after timeout or request failure and clearing it only after a successful response.
 - The Worker previously looked up that key only after provider checks, slot calculation, current diagnostic pricing and saved-address ownership checks. A retry after the original insert could therefore fail on a now-full slot, changed offer price or deleted saved address instead of returning the already-created reference.
-- Moved the patient-session role/profile checks and idempotency lookup immediately after core request-field validation, before mutable provider/slot/catalogue/address checks. The lookup still compares the original booking's patient_user_id with the current patient identity (including guest/null scope); a key belonging to another identity remains a conflict. The unique-key race fallback remains in place.
+- Moved patient-session role checks and the idempotency lookup immediately after request parsing and identity-scope resolution, before required-field/date/time checks, provider verification, slot calculation, catalogue pricing or saved-address ownership checks. The profile name/mobile match is applied only to a new booking, not to an already accepted retry. The lookup still compares the original booking's patient_user_id with the current patient identity (including guest/null scope); a key belonging to another identity remains a conflict. The unique-key race fallback remains in place.
 - Password reset previously claimed the one-time token in a standalone write and only then updated the password and revoked sessions in a later batch. A failure between those operations could consume the token without completing the reset. Patient and staff reset now claim the token, conditionally update the password, consume other reset tokens and revoke active sessions in one conditional D1 batch. Concurrent replay cannot pass the conditional claim.
 
 ### Laboratory order ownership and cancellation
@@ -227,6 +227,6 @@ Updated tests/caller-worker-contract-regression.test.mjs to **11 test cases**. T
 4. Agent/Admin rejection history and atomic Admin decisions.
 5. Eligible Agent reassignment and pending-response reset.
 
-A fresh static source-to-source check passed **12/12 targeted assertions** across the current Worker, Patient/Agent UI callers, Doctor V2 availability caller, saved-address/cart contracts, Lab status route and JourneyTrack. This is a static in-memory check only. The Node test runner and the complete consolidated suite have **not** been executed in this workflow; do not treat these checks as runtime verification.
+A fresh static source-to-source check passed **13/13 targeted assertions** across the current Worker, Patient/Agent UI callers, Doctor V2 availability caller, saved-address/cart contracts, Lab status route and JourneyTrack. This is a static in-memory check only. The Node test runner and the complete consolidated suite have **not** been executed in this workflow; do not treat these checks as runtime verification.
 
 No GitHub Actions workflow was run. No Preview deployment, D1 write, migration or Production change was made.
