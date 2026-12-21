@@ -186,3 +186,85 @@ The earlier follow-up section says seven representative joined SELECTs. The actu
 - Directly visible batch statements: **69/69 placeholder counts match bind argument counts**.
 - Batch transaction semantics: **not closed**; at least one confirmed telemedicine stale-version revocation defect requires repair and regression coverage.
 - No Worker source, D1 data, schema, migration, or deployment was changed in this audit update.
+
+
+## Conditional-write ordering review — remaining batch branches
+
+This pass reviewed the remaining batch construction and result-handling branches in `src/worker.js` at blob `ed27f4a7a97ed0aa94e7bff63b70785558a9c25c`. This is a source-level control-flow audit; no endpoint was invoked and no database row was changed.
+
+### Confirmed defects: dependent writes can be skipped or partial success can be reported
+
+1. **Account recovery token issuance — lines 687–701 (confirmed deterministic first-issuance defect).**
+
+   The first batch statement marks the recovery request as `issued`. The next statement updates existing unused reset tokens. The new token INSERT is then guarded by `WHERE changes()=1`, which refers to that preceding UPDATE, not to the recovery-request UPDATE.
+
+   When the account has no prior unused reset token, the token-revocation UPDATE affects zero rows. The new token INSERT is consequently skipped, and the audit INSERT is skipped too. The handler checks only the first result, sees that the recovery request was marked issued, and returns a reset URL whose token was never stored. This affects both staff and ordinary-user branches.
+
+   Required repair/test: make token insertion depend on successful request issuance (or otherwise use a guard that does not depend on whether an old token existed); test first issuance with zero prior tokens and replacement issuance with one or more prior tokens for both staff and user flows.
+
+2. **Telemedicine record issuance — lines 391–401 (confirmed stale-version revocation defect; also recorded above).**
+
+   The guarded encounter update and conditional new-version insert are followed by an unconditional revocation of older versions. A stale optimistic-version update can fail while old access tokens are still revoked. The handler then returns 409 after the revocation has committed.
+
+   Required repair/test: condition revocation on successful new-version insertion and prove stale/replayed submissions preserve the previous valid prescription link.
+
+3. **Provider/laboratory request cancellation — lines 420–427 (confirmed conditional-chain gap).**
+
+   The service-request status update runs first. For a home-collection cancellation, the collection-job update is guarded by `changes()=1`; the diagnostic-order cancellation is in turn guarded by the collection-job update's change count. The handler checks only the first result.
+
+   The route permits a home-collection order whose joined collection-job status is null. In that case the service request can be cancelled, the collection-job update affects zero rows, and the diagnostic-order update is skipped. The handler still returns success because the first service-request update succeeded. The booking can therefore show a cancelled service request while its diagnostic tracking state remains requested/accepted.
+
+   Required repair/test: define and enforce the expected missing/already-cancelled job policy, ensure diagnostic-order state is reconciled independently of an optional job row where appropriate, and test missing job, already-cancelled job, and stale job states.
+
+4. **Collection-agent progress update — lines 624–631 (confirmed partial-batch response risk).**
+
+   The first statement updates `collection_jobs`. The second updates `diagnostic_orders` only if the first changed a row and the diagnostic tracking status still equals the value read before the batch. If that tracking status has changed since the pre-read, the second statement affects zero rows. The handler returns 409 after the first job update has already committed; D1 does not roll back a batch merely because a later statement matched zero rows.
+
+   Required repair/test: guard the first job update against the same current diagnostic state or use a transaction-safe conditional design that cannot commit the job transition unless the diagnostic transition succeeds. Add a stale-tracking-state concurrency regression.
+
+5. **Admin home-collection cancellation — lines 878–887 (confirmed conditional-chain gap).**
+
+   This repeats the provider cancellation pattern: the service request is changed first; collection-job and diagnostic-order cancellation are conditional on successive `changes()=1` values. The handler validates only the service-request update. If the job row is missing or not in one of the eligible statuses, the diagnostic-order update and status-history insert are skipped, but the endpoint returns success.
+
+   Required repair/test: align the cancellation preconditions and result checks across service request, collection job and diagnostic order; test missing and already-cancelled job rows.
+
+6. **Admin collection-plan update — lines 749–756 (confirmed partial-batch response risk for an inconsistent/missing linked request).**
+
+   The collection-job update is first. The service-request date/time update is guarded by `changes()=1`, but its own affected-row count is checked only after the batch has completed. If the collection job changes but the referenced service request is absent, the first update remains committed, the second affects zero rows, and the handler returns 409. This is not an all-or-nothing business operation despite the response text.
+
+   Required repair/test: make the linked service-request existence/status a precondition of the first update or otherwise enforce both changes as one conditional state transition. Add a test for an orphaned job / missing linked request.
+
+7. **Collection-agent application approval — line 704 (confirmed race-sensitive orphan-account risk).**
+
+   After an earlier read of a pending application, the batch inserts a staff account and profile, then conditionally updates the application only while it remains pending. If another review changes the application between the read and the batch, that conditional update affects zero rows. The batch nevertheless commits the newly inserted staff account/profile and an unconditional approval audit; the handler does not inspect the application-update result and returns success. This can create an agent login for an application that was not approved by this operation.
+
+   Required repair/test: make staff/profile creation contingent on a successful pending-to-approved transition, check the transition result, and test two concurrent reviews of the same application.
+
+### Confirmed misleading-audit / audit-coverage gaps
+
+These are not the same as a partial business-state transition, but they should be addressed in the same transaction review:
+
+- **Agent application rejection — line 704:** the pending-to-rejected UPDATE is conditional, but the audit INSERT is unconditional and the result is not checked. A stale concurrent review can create a rejection audit even when this request changed no application row, while returning success.
+- **Lab test offer update — line 806:** the UPDATE may affect zero rows, but the audit INSERT is unconditional. The handler then returns 404 based on the first result, leaving a false update audit.
+- **Clinic update — line 894:** the clinic is read before the batch, but the UPDATE and audit INSERT are both unconditional. If the clinic disappears between the read and batch, the update can affect zero rows while the audit is still inserted; the handler returns success without checking affected rows.
+- **Telemedicine fee unpublish — line 895:** the DELETE is followed by an unconditional “Fee unpublished” audit. If no fee row exists, the audit still records an unpublish event. The fee-set branch uses an UPSERT and is not affected by this specific no-op.
+- **Staff deactivation — line 608:** the staff deactivation is followed by session deletion guarded by `changes()=1`, then audit insertion guarded by the session-deletion change count. If the staff row is deactivated but there are no active sessions to delete, the audit row is skipped. The account state change succeeds without its intended audit record.
+
+### Conditional chains reviewed and no equivalent confirmed defect in this pass
+
+- Provider application verification/rejection (lines 833–859): provider/application dependent writes use pending/verified predicates; the handler checks the application transition result before returning success.
+- Provider document review (line 761), provider status (line 778), lab package update (line 808), appointment clinic assignment (line 810), clinic session create/update/deactivate (lines 812–814), clinic closure update/deactivate (lines 816–817), Doctor exception update/deactivate (lines 819–820), clinic closure create (line 890), and Doctor exception create (line 891): their audit statements are guarded by the preceding statement's change count, and their handlers check the primary mutation result.
+- Diagnostic status, agent assignment, diagnostic payment, and related event-history batches use sequential guards. No additional confirmed partial-write defect was established from the reviewed branches in this pass; this does not replace concurrency/runtime regression testing.
+
+### Audit conclusion and boundaries
+
+The source-level review now has these confirmed repair candidates:
+- First-time account recovery can issue an unusable reset URL because a zero-row old-token revocation suppresses insertion of the new token.
+- Stale telemedicine issuance can revoke previously valid prescription versions.
+- Home-collection cancellation chains can update the service request but skip job/diagnostic state changes.
+- Agent progress and collection-plan batches can commit their first state change but return 409 after a later conditional update affects zero rows.
+- Collection-agent approval can create a staff account/profile despite losing the application-status race.
+
+The audit also identified the misleading-audit and missing-audit cases listed above. These should be treated separately from the confirmed state-transition defects.
+
+No source code was modified. No migration was run. No Preview D1 or Production data was changed. No Worker or Preview deployment was performed. These findings are documented for repair planning; the SQL/batch recovery phase remains open until each repair has source-level evidence, executed regression tests, and separate Preview verification.
