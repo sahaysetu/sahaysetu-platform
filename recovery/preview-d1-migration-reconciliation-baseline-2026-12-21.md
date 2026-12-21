@@ -64,6 +64,17 @@ The current Preview additionally has 20 more explicit indexes and four triggers 
 
 These triggers enforce appointment publication coverage and OPD capacity at the database layer. Their presence is directly observed in current `sqlite_master`; assigning each trigger to a particular migration requires the original migration SQL.
 
+## Current snapshot-to-live schema parity (verified after this baseline report)
+
+A complete read-only object-level comparison was subsequently run between the current live Preview `sqlite_master` and `recovery/preview-d1-schema-snapshot.sql`.
+
+- 56/56 tables matched.
+- 62/62 explicit indexes matched.
+- 4/4 triggers matched.
+- Zero missing objects, zero snapshot-only objects, and zero normalized SQL-definition differences.
+
+The earlier table-level and historical-backup comparisons in this report remain valid as historical comparisons. The current repository snapshot is an exact representation of the current live schema definitions. It does not encode the migration steps or prove migration attribution.
+
 ## Migration-to-schema reconciliation status
 
 ### Historical baseline: 0001–0025
@@ -93,4 +104,4 @@ The following mapping is therefore provisional and must not be used to recreate 
 
 ## Exact next action
 
-Continue read-only, table-by-table reconciliation using the 26-Nov SQL export as the baseline for tables that existed by migration 0025. For each table, compare columns, defaults, CHECK constraints, foreign keys and indexes with current Preview `sqlite_master`; separately inventory all later-added tables and the four triggers. Record verified deltas without generating migration SQL. Only after that pass should the recovered Worker SQL be checked against every live table/column reference. Do not apply any migration.
+Recover original migration SQL 0001–0047 from the original repository, source archive, deployment artifact, or a user-supplied export. The current schema parity check is complete; do not generate replacement migrations from the end-state schema alone. If original files remain unavailable, prepare a separately labeled, reviewed reconstruction plan using the historical 26-Nov backup through 0025 plus the exact current schema snapshot. Keep that reconstruction offline and do not apply any migration.
