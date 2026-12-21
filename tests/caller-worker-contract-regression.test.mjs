@@ -157,7 +157,7 @@ test("Collection Agent reassignment requires the current assigned identity and r
   const start = worker.indexOf('if(p==="/api/v1/admin/collection-jobs/update"&&m==="POST")');
   const end = worker.indexOf('if(p==="/api/v1/admin/collection-jobs/decision"', start);
   const route = worker.slice(start, end);
-  assert.match(route, /a\.role!=="collection_agent"/);
+  assert.match(route, /selectedAgent\.role!=="collection_agent"/);
   assert.match(route, /a\.is_active/);
   assert.match(route, /p\.is_available/);
   assert.match(route, /training_acknowledged_at/);
