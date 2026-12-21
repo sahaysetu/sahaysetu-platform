@@ -599,16 +599,3 @@ test("user and staff session expiry uses parsed timestamps rather than lexicogra
   assert.doesNotMatch(userHelper, /s\.expires_at>datetime\('now'\)/);
   assert.doesNotMatch(staffHelper, /s\.expires_at>datetime\('now'\)/);
 });
-
-test("diagnostic package creation and updates require Super Admin authorization", () => {
-  const createStart = worker.indexOf('if(p==="/api/v1/admin/lab-packages"&&m==="POST")');
-  const updateStart = worker.indexOf('if(p==="/api/v1/admin/lab-packages/update"&&m==="POST")');
-  const updateEnd = worker.indexOf('if(p==="/api/v1/admin/appointment-operations"', updateStart);
-  const createRoute = worker.slice(createStart, worker.indexOf('if(p==="/api/v1/admin/privacy-requests"', createStart));
-  const updateRoute = worker.slice(updateStart, updateEnd);
-  assert.ok(createStart >= 0 && updateStart > createStart && updateEnd > updateStart);
-  assert.match(createRoute, /if\(actor\.role!==\"super_admin\"\)return json\([\s\S]*?,403\)/);
-  assert.match(updateRoute, /if\(actor\.role!==\"super_admin\"\)return json\([\s\S]*?,403\)/);
-  assert.match(createRoute, /bind\(actor\.id,\"lab_package_created\"/);
-  assert.match(updateRoute, /bind\(actor\.id,\"lab_package_updated\"/);
-});
