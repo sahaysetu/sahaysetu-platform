@@ -29,7 +29,7 @@ function renderPrescription(r){
 
  '<div class="field"><small>Appointment reference</small><strong>'+escHtml(r.reference||'â€”')+'</strong></div>'+
  '<div class="field"><small>Prescription version</small><strong>'+escHtml(r.version||1)+'</strong></div></div>'+
- (r.patientReason?'<section><h3>Patient's reason for consultation</h3><p>'+escHtml(r.patientReason)+'</p></section>':'')+
+ (r.patientReason?'<section><h3>Patient&#39;s reason for consultation</h3><p>'+escHtml(r.patientReason)+'</p></section>':'')+
  section('Relevant history',consultation.history)+section('Laboratory / investigation reports shown by patient',consultation.labReports)+section('Diagnosis / clinical assessment',consultation.diagnosis)+section('Consultation summary / clinical notes',consultation.summary)+(r.revisionReason?section('Correction note',r.revisionReason):'')+
  (items.length?'<section><div class="rx">â„ž</div><h3>Prescription</h3><table><thead><tr><th>#</th><th>Formulation</th><th>Medicine</th><th>Strength</th><th>Route</th><th>Frequency</th><th>Duration</th></tr></thead><tbody>'+medicineRows+'</tbody></table></section>':'<section><div class="rx">â„ž</div><h3>Prescription</h3><p>No medicine prescribed; clinical advice only.</p></section>')+
  section('Advice / Instructions',consultation.advice)+
