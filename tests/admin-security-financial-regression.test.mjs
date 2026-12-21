@@ -65,7 +65,7 @@ test("provider request audit follows only the winning status transition", () => 
 
 test("laboratory diagnostic status audit cannot replay an earlier status event", () => {
   const start = worker.indexOf('if(p==="/api/v1/account/provider/diagnostic-status"');
-  const end = worker.indexOf('if(p==="/api/v1/doctors"', start);
+  const end = worker.indexOf('if(p==="/api/v1/admin/login"', start);
   const route = worker.slice(start, end);
   assert.match(route, /INSERT INTO diagnostic_status_history[\s\S]*?WHERE changes\(\)=1/);
   assert.match(route, /INSERT INTO audit_logs[\s\S]*?WHERE changes\(\)=1/);
