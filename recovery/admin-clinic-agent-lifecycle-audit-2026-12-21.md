@@ -194,3 +194,39 @@ Added `tests/caller-worker-contract-regression.test.mjs` to guard:
 ### Verification boundary
 
 The source changes and regression test file are committed. Assertions have been checked against fetched source text, but the native Node test runner has not been executed in this workflow. No GitHub Actions run, Preview deployment, D1 write/migration or Production change was made.
+
+
+## Deeper patient booking, laboratory order and Collection Agent lifecycle audit
+
+### Patient booking idempotency and authentication
+
+- The booking caller creates a stable retry key from the request payload and guest/patient scope, retaining it after timeout or request failure and clearing it only after a successful response.
+- The Worker previously looked up that key only after provider checks, slot calculation, current diagnostic pricing and saved-address ownership checks. A retry after the original insert could therefore fail on a now-full slot, changed offer price or deleted saved address instead of returning the already-created reference.
+- Moved the patient-session role/profile checks and idempotency lookup immediately after core request-field validation, before mutable provider/slot/catalogue/address checks. The lookup still compares the original booking's patient_user_id with the current patient identity (including guest/null scope); a key belonging to another identity remains a conflict. The unique-key race fallback remains in place.
+- Password reset previously claimed the one-time token in a standalone write and only then updated the password and revoked sessions in a later batch. A failure between those operations could consume the token without completing the reset. Patient and staff reset now claim the token, conditionally update the password, consume other reset tokens and revoke active sessions in one conditional D1 batch. Concurrent replay cannot pass the conditional claim.
+
+### Laboratory order ownership and cancellation
+
+- Laboratory tracking updates remain restricted to authenticated Laboratory roles, a verified active Laboratory profile, and an order whose diagnostic_orders.lab_id matches that profile.
+- Found a role/profile boundary gap in POST /api/v1/account/provider/request-status: after rejecting Doctor users, the provider lookup did not constrain provider_type. A Laboratory-role session linked to an inconsistent Doctor provider row could have targeted that Doctor provider's requests. The lookup now explicitly requires provider_type='laboratory' and a verified active profile before any order is read or changed.
+- Order status updates continue to require service_requests.provider_id ownership. Home-collection cancellation/rejection checks that collection has not started, conditionally updates the request, cancels any eligible job, reconciles diagnostic tracking even when the optional collection-job row is absent, and writes the audit/history in the same D1 batch.
+
+### Collection Agent assignment, rejection and reassignment
+
+- Agent accept/reject remains restricted to the currently assigned Collection Agent, pending assignment response and a confirmed booking. Stale agents cannot decide after reassignment; progress updates remain blocked until acceptance and must follow the assigned → en-route → arrived → collected sequence.
+- Agent rejection already cleared the assigned agent and returned the job to unassigned, but it did not add a patient-facing diagnostic history event. Added agent_assignment_rejected to the diagnostic event ledger and mapped it to the Agent-assignment stage with the explicit “Agent declined assignment — awaiting reassignment” detail.
+- Admin assignment acceptance/rejection previously wrote the job, history and audit as separate operations. Converted this to one conditional D1 batch; Admin rejection also records the patient-facing rejection event. A stale or duplicate decision now fails the conditional update rather than partially changing the lifecycle.
+- Reassignment continues to require an active, available, trained Collection Agent with a valid registered mobile. Changing the assigned Agent resets the response to pending and uses the old job status and old Agent ID as compare-and-set conditions.
+
+### Regression consolidation and verification boundary
+
+Updated tests/caller-worker-contract-regression.test.mjs to **11 test cases**. The five added cases cover:
+1. Idempotent patient retry ordering and identity ownership.
+2. Conditional patient/staff password reset and session revocation.
+3. Laboratory provider-type isolation, order ownership and home-collection cancellation reconciliation.
+4. Agent/Admin rejection history and atomic Admin decisions.
+5. Eligible Agent reassignment and pending-response reset.
+
+A fresh static source-to-source check passed **12/12 targeted assertions** across the current Worker, Patient/Agent UI callers, Doctor V2 availability caller, saved-address/cart contracts, Lab status route and JourneyTrack. This is a static in-memory check only. The Node test runner and the complete consolidated suite have **not** been executed in this workflow; do not treat these checks as runtime verification.
+
+No GitHub Actions workflow was run. No Preview deployment, D1 write, migration or Production change was made.
