@@ -64,7 +64,7 @@ test("Admin cash reconciliation is read-only and connected to the Worker analyti
   for (const key of ["missing_receipts", "amount_mismatches", "actor_mismatches", "orphan_receipts", "duplicate_receipt_orders"]) {
     assert.ok(adminCentre.includes(key), "missing reconciliation field " + key);
   }
-  const analytics = route('if(p==="/api/v1/admin/diagnostic-cash-analytics"', 'if(p==="/api/v1/admin/');
+  const analytics = route('if(p==="/api/v1/admin/diagnostic-cash-analytics"', 'if(p==="/api/v1/admin/diagnostic-cash-payments"');
   assert.match(analytics, /m==="GET"/);
   assert.match(analytics, /duplicate_receipt_orders/);
 });
@@ -74,6 +74,10 @@ test("Admin availability writes use the revision-checked V2 publisher, not the r
   assert.doesNotMatch(app, /adminForm\('#availabilityForm','\/api\/v1\/admin\/availability'/);
   assert.match(adminCentre, /\/api\/v1\/admin\/availability\/bulk/);
   assert.match(adminCentre, /expectedVersion/);
-  const legacy = route('if(p==="/api/v1/admin/availability"&&m==="POST")', 'if(p==="/api/v1/admin/availability/');
+  const legacyStart = worker.indexOf('if(p==="/api/v1/admin/availability"&&m==="POST")');
+  assert.notEqual(legacyStart, -1);
+  const legacyEnd = worker.indexOf("\\n// Doctor weekly publication", legacyStart);
+  assert.notEqual(legacyEnd, -1);
+  const legacy = worker.slice(legacyStart, legacyEnd);
   assert.match(legacy, /AVAILABILITY_V2_REQUIRED/);
 });
