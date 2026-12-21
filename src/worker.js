@@ -684,11 +684,11 @@ if(p==="/api/v1/admin/account-recovery-requests/issue"&&m==="POST"){
   return json({ok:false,message:"No active account matches this recovery request. It has been closed."},404);
  }
  const token=tokenNew(),tokenHash=await sha256(token),tokenId=(isStaff?"SPRT-":"PRT-")+crypto.randomUUID();
- const statements=[env.DB.prepare("UPDATE account_recovery_requests SET status='issued',reviewed_by=?,reviewed_at=datetime('now'),reset_token_id=? WHERE id=? AND status='pending'").bind(actor.id,isStaff?null:tokenId,id)];
+ const statements=[env.DB.prepare("UPDATE account_recovery_requests SET status='issued',reviewed_by=?,reviewed_at=datetime('now'),reset_token_id=? WHERE id=? AND status='pending'").bind(actor.id,tokenId,id)];
  if(isStaff){
   statements.push(env.DB.prepare("UPDATE staff_password_reset_tokens SET used_at=datetime('now') WHERE staff_id=? AND used_at IS NULL AND changes()=1").bind(account.id));
-  statements.push(env.DB.prepare("INSERT INTO staff_password_reset_tokens(id,staff_id,token_hash,expires_at) SELECT ?,?,?,datetime('now','+30 minutes') WHERE EXISTS(SELECT 1 FROM account_recovery_requests WHERE id=? AND status='issued' AND reviewed_by=?)").bind(tokenId,account.id,tokenHash,id,actor.id));
-  statements.push(env.DB.prepare("INSERT INTO audit_logs(actor,action,entity_ref,details) SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM staff_password_reset_tokens WHERE id=?)").bind(actor.id,"staff_account_recovery_reset_link_issued",id,"Super Admin issued a single-use 30-minute staff password reset link after independent identity verification"));
+  statements.push(env.DB.prepare("INSERT INTO staff_password_reset_tokens(id,staff_id,token_hash,expires_at) SELECT ?,?,?,datetime('now','+30 minutes') WHERE EXISTS(SELECT 1 FROM account_recovery_requests WHERE id=? AND status='issued' AND reviewed_by=? AND reset_token_id=?)").bind(tokenId,account.id,tokenHash,id,actor.id));
+  statements.push(env.DB.prepare("INSERT INTO audit_logs(actor,action,entity_ref,details) SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM staff_password_reset_tokens WHERE id=?)").bind(actor.id,"staff_account_recovery_reset_link_issued",id,"Super Admin issued a single-use 30-minute staff password reset link after independent identity verification",tokenId));
  }else{
   statements.push(env.DB.prepare("UPDATE password_reset_tokens SET used_at=datetime('now') WHERE user_id=? AND used_at IS NULL AND changes()=1").bind(account.id));
   statements.push(env.DB.prepare("INSERT INTO password_reset_tokens(id,user_id,token_hash,expires_at) SELECT ?,?,?,datetime('now','+30 minutes') WHERE EXISTS(SELECT 1 FROM account_recovery_requests WHERE id=? AND status='issued' AND reviewed_by=?)").bind(tokenId,account.id,tokenHash,id,actor.id));
