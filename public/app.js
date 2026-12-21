@@ -357,7 +357,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-agen
 async function adminForm(id,path,messageId,transform=x=>x,afterSave=null,successText='Saved successfully.'){const form=$(id);if(!form)return;form.addEventListener('submit',async e=>{e.preventDefault();const el=$(messageId),raw=Object.fromEntries(new FormData(form));try{await api(path,{method:'POST',headers:auth(),body:JSON.stringify(transform(raw))});form.reset();if(afterSave)await afterSave();msg(el,successText,true)}catch(x){msg(el,x.message)}})}
 adminForm('#clinicForm','/api/v1/admin/clinics','#clinicMessage');
 adminForm('#providerClinicForm','/api/v1/admin/provider-clinics','#providerClinicMessage',x=>({...x,fee:x.fee===''?null:Number(x.fee)}));
-adminForm('#availabilityForm','/api/v1/admin/availability','#availabilityMessage',x=>({...x,weekday:Number(x.weekday),slotMinutes:Number(x.slotMinutes)}));
+// Weekly schedule writes are handled by the revision-checked V2 Admin Control Centre.
 adminForm('#labTestForm','/api/v1/admin/lab-tests','#labTestMessage',x=>({...x,homeCollection:x.homeCollection==='true',priceRupees:x.priceRupees===''?null:Number(x.priceRupees)}),showAdmin,'Test added to the laboratory offers list as a draft. Enable â€œPublished to patientsâ€ and save after review to make it available.');
 
 function logout(){stopAdminLiveRefresh();adminToken=null;sessionStorage.removeItem('ss_admin_token');document.body.classList.remove('admin-dashboard-mode');$('#adminPanel').hidden=true;$('#adminLogin').hidden=false;$('#adminModal').classList.add('show');$('#adminModal').setAttribute('aria-hidden','false')}$('#adminLogout').onclick=logout;
