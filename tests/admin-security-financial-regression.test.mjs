@@ -587,3 +587,15 @@ test("staff deactivation audit is recorded even when there are no active session
   assert.match(route, /INSERT INTO audit_logs[\s\S]*?SELECT \?,\?,\?,\? WHERE changes\(\)=1/);
   assert.ok(route.indexOf("INSERT INTO audit_logs") < route.indexOf("DELETE FROM staff_sessions"));
 });
+
+test("user and staff session expiry uses parsed timestamps rather than lexicographic ISO comparison", () => {
+  const userStart = worker.indexOf("const userFrom=async req=>");
+  const adminStart = worker.indexOf("const adminActor=async req=>");
+  const requireAdminStart = worker.indexOf("const requireAdmin=", adminStart);
+  const userHelper = worker.slice(userStart, adminStart);
+  const staffHelper = worker.slice(adminStart, requireAdminStart);
+  assert.match(userHelper, /julianday\(s\.expires_at\)>julianday\('now'\)/);
+  assert.match(staffHelper, /julianday\(s\.expires_at\)>julianday\('now'\)/);
+  assert.doesNotMatch(userHelper, /s\.expires_at>datetime\('now'\)/);
+  assert.doesNotMatch(staffHelper, /s\.expires_at>datetime\('now'\)/);
+});
