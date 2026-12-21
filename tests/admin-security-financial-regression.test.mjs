@@ -17,14 +17,19 @@ test("patient anonymisation, request completion and audit are committed in one D
   const start = worker.indexOf('if(p==="/api/v1/admin/privacy-requests/review"');
   const end = worker.indexOf('if(p==="/api/v1/admin/telemedicine/session"', start);
   const route = worker.slice(start, end);
-  assert.match(route, /if\(!user\)return json/);
-  assert.match(route, /statements\.push\(env\.DB\.prepare\("UPDATE service_requests/);
-  assert.match(route, /UPDATE privacy_requests SET status=.*WHERE id=\? AND status='pending'/);
+  const userUpdate = route.indexOf('UPDATE users SET email=');
+  const bookingUpdate = route.indexOf('UPDATE service_requests SET patient_name=');
+  const requestUpdate = route.indexOf('UPDATE privacy_requests SET status=');
+  assert.ok(userUpdate >= 0 && bookingUpdate > userUpdate && requestUpdate > bookingUpdate);
+  assert.match(route, /UPDATE users SET email=.*WHERE id=\? AND is_active=1 AND EXISTS\(SELECT 1 FROM privacy_requests WHERE id=\? AND user_id=\? AND request_type='deletion' AND status='pending'\)/);
+  assert.match(route, /UPDATE service_requests SET patient_name=.*WHERE patient_user_id=\? AND EXISTS\(SELECT 1 FROM users WHERE id=\? AND email=\? AND is_active=0\)/);
+  assert.match(route, /DELETE FROM auth_sessions WHERE user_id=\? AND EXISTS\(SELECT 1 FROM users WHERE id=\? AND email=\? AND is_active=0\)/);
+  assert.match(route, /UPDATE privacy_requests SET status=.*WHERE id=\? AND status='pending' AND EXISTS\(SELECT 1 FROM users WHERE id=\? AND email=\? AND is_active=0\)/);
+  assert.match(route, /INSERT INTO audit_logs\(actor,action,entity_ref,details\) SELECT \?,\?,\?,\? WHERE changes\(\)=1/);
   assert.match(route, /await env\.DB\.batch\(statements\)/);
-  assert.match(route, /bind\(actor\.id,"patient_account_anonymised"/);
-  assert.match(route, /bind\(actor\.id,"privacy_request_"/);
+  assert.match(route, /results\[deletion\?4:0\]/);
+  assert.match(route, /results\[0\]\?\.meta\?\.changes>0/);
 });
-
 test("provider document reviewer and audit rows retain the authenticated actor", () => {
   const start = worker.indexOf('if(p==="/api/v1/admin/provider-documents/review"');
   const end = worker.indexOf('if(p.startsWith("/api/v1/admin/provider-documents/")', start);
