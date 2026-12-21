@@ -42,7 +42,8 @@ test("Clinic OPD session edit and deactivation are appointment-conflict guarded 
   const update = route('if(p==="/api/v1/admin/clinic-sessions"&&m==="PATCH")', 'if(p==="/api/v1/admin/clinic-sessions/deactivate"');
   const deactivate = route('if(p==="/api/v1/admin/clinic-sessions/deactivate"', 'if(p==="/api/v1/admin/clinic-closures"&&m==="GET")');
   assert.match(update, /requireAdmin\(\)/);
-  assert.match(update, /NOT EXISTS\(SELECT 1 FROM service_requests/);
+  assert.match(update, /EXISTS\(SELECT 1 FROM service_requests/);
+  assert.match(update, /NOT \(\(/);
   assert.match(update, /clinic_opd_session_updated/);
   assert.match(update, /await env\.DB\.batch\(/);
   assert.match(deactivate, /NOT EXISTS\(SELECT 1 FROM service_requests/);
