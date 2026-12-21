@@ -51,3 +51,42 @@ test("Staff Admin retains package maintenance and OPD session creation; sensitiv
   assert.match(sessionRoute, /requireAdmin\(\)/);
   assert.match(clinicCreate, /requireAdmin\(true\)/);
 });
+
+test("booking status and home-collection cancellation preserve authenticated Admin attribution", () => {
+  const start = worker.indexOf('if(p==="/api/v1/admin/requests/status"&&m==="POST")');
+  const end = worker.indexOf('if(p==="/api/v1/admin/clinic-closures"', start);
+  const route = worker.slice(start, end);
+  assert.match(route, /updated_by=\?,updated_at/);
+  assert.match(route, /bind\(actor\.id,rr,rr,st\)/);
+  assert.match(route, /actor_role:actor\.role/);
+  assert.match(route, /SELECT \?,\?,\?,\? WHERE changes\(\)=1/);
+});
+
+test("recovery request claim, token invalidation, token creation and audit are atomic", () => {
+  const start = worker.indexOf('if(p==="/api/v1/admin/account-recovery-requests/issue"');
+  const end = worker.indexOf('if(p==="/api/v1/admin/agent-applications"', start);
+  const route = worker.slice(start, end);
+  assert.match(route, /UPDATE account_recovery_requests SET status='issued'/);
+  assert.match(route, /await env\.DB\.batch\(statements\)/);
+  assert.match(route, /SELECT \?,\?,\?,datetime\('now','\+30 minutes'\) WHERE changes\(\)=1/);
+  assert.match(route, /if\(!\(issued\?\.meta\?\.changes>0\)\)/);
+});
+
+test("clinic master and provider configuration writes include their audit insert in the same D1 batch", () => {
+  const clinicStart = worker.indexOf('if(p==="/api/v1/admin/clinics"&&m==="POST")');
+  const clinicEnd = worker.indexOf('if(p==="/api/v1/admin/clinics"&&m==="PATCH")', clinicStart);
+  const clinicRoute = worker.slice(clinicStart, clinicEnd);
+  assert.match(clinicRoute, /await env\.DB\.batch\(\[env\.DB\.prepare\("INSERT INTO clinics/);
+  const providerStart = worker.indexOf('if(p==="/api/v1/admin/provider-telemedicine-fee"');
+  const providerEnd = worker.indexOf('if(p==="/api/v1/admin/provider-clinics"&&m==="GET")', providerStart);
+  const providerRoute = worker.slice(providerStart, providerEnd);
+  assert.match(providerRoute, /await env\.DB\.batch\(statements\)/);
+  assert.match(providerRoute, /await env\.DB\.batch\(\[env\.DB\.prepare\("INSERT INTO provider_clinics/);
+});
+
+test("Staff Admin clinic UI hides Super Admin-only mutation forms", () => {
+  assert.match(adminUi, /role!=='super_admin'&&active==='clinics'/);
+  for (const id of ["newClinicForm","providerClinicForm","clinicClosureForm","doctorExceptionForm"]) {
+    assert.ok(adminUi.includes('id="'+id+'"'), "missing expected protected form "+id);
+  }
+});
