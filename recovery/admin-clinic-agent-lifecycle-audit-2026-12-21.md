@@ -62,3 +62,40 @@ Additional UI correction: `public/admin-centre.js` hides the Super Admin-only cl
 - Branch: `repair/conditional-batch-integrity`
 - Pull request: [#1 — draft and unmerged](https://github.com/sahaysetu/sahaysetu-platform/pull/1)
 - Scope remains source recovery and regression preparation only. Preview and Production remain untouched.
+
+
+## Fee, application and diagnostic route reconciliation
+
+Compared candidate `src/worker.js` with the preserved deployed Worker v112 source at `recovery/deployed-worker-v112/worker.js`.
+
+### Confirmed fee-route differences and follow-up
+
+- Public `GET /api/v1/telemedicine/fee` was unchanged. It still requires a verified, active Doctor and returns effective-date fields used by booking validation.
+- Candidate retires direct Doctor `POST /api/v1/account/provider/config` and direct Admin `POST /api/v1/admin/provider-telemedicine-fee` with `AVAILABILITY_V2_REQUIRED`.
+- Doctor fee publication is routed through the version-checked Doctor availability publication handler. Telemedicine and clinic fee mutations are attached as conditional statements using the same revision token as the schedule write, with corresponding audit entries.
+- Admin fee publication is routed through `POST /api/v1/admin/availability/bulk`. Telemedicine and clinic fee mutations are attached to the shared version-checked schedule batch and audited.
+- A remaining legacy Admin affiliation form in `public/index.html` still posted consultation fees directly to `POST /api/v1/admin/provider-clinics`. This was a genuine bypass not covered by the earlier fee-guard test. The form now only creates/updates the Doctor-clinic link; the Worker rejects direct fee/follow-up/effective-date values with `AVAILABILITY_V2_REQUIRED`. Existing fee values are not overwritten by an affiliation upsert. The legacy form no longer renders or submits a fee field.
+
+Regression coverage:
+- New `tests/fee-application-diagnostic-route-reconciliation.test.mjs`: Doctor fee publication is revision-checked and batched with schedule/audit; Admin telemedicine and clinic fee publication uses the shared revision-checked batch; legacy direct fee endpoints are retired; legacy affiliation UI cannot submit fees.
+- Updated `tests/admin-security-financial-regression.test.mjs`: legacy affiliation writes preserve existing fee fields and cannot update fees outside V2.
+- Existing `legacy availability mutation routes cannot bypass shared V2 revision control` and `legacy Admin telemedicine fee writes are retired in favour of versioned availability publication` tests remain applicable.
+
+### Provider and Collection Agent applications
+
+- Public provider application creation and Collection Agent application submission were unchanged from v112.
+- Candidate provider application review now conditionally links or creates the provider, marks the pending application reviewed, links uploaded documents, and records the authenticated actor in a single D1 batch. It rejects stale/already-reviewed decisions.
+- Candidate Collection Agent approval/rejection now conditions account/profile creation or rejection on the application still being pending, and checks the application transition result before returning success.
+- Existing regression coverage: `provider application approval and rejection are atomic, conditional and actor-attributed`; `provider application review safely links pre-created laboratory drafts and documents only after approval`; `collection-agent approval and rejection are conditional on the pending application transition`.
+
+### Diagnostic routes
+
+- Laboratory discovery, diagnostic test search, lab package reads, diagnostic cash confirmation, and the Admin cash-payment ledger route were unchanged in the compared route sections.
+- Candidate cash analytics adds distinct-order and duplicate-receipt anomaly reporting. Existing regression: `cash analytics validates dates, counts distinct orders and exposes duplicate receipt anomalies`.
+- Candidate lab-test offer update and lab-package update add conditional write/audit behavior. Existing regressions: `lab offer update audit is conditional on the offer row changing`; `diagnostic package update and audit are conditional in one batch`.
+- Diagnostic test-offer and package creation retain same-lab/active-test checks and batched audit/link writes. Existing regressions: `diagnostic test offer creation inserts catalogue, offer and actor audit in one D1 batch`; `diagnostic package creation validates distinct active same-lab tests and commits all links with audit`.
+- Diagnostic cash milestone synchronization and cancellation reconciliation remain covered by the existing collection-agent milestone and Admin/provider cancellation regression tests.
+
+### Verification boundary
+
+The new/updated tests are committed as source, but the Node test runner has not been executed in this workflow. No Preview deployment, D1 write, migration, or Production change was made. Static source inspection is not runtime verification.
