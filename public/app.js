@@ -1,5 +1,5 @@
 const $=s=>document.querySelector(s);
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'"',"'":'&#39;'}[c]));
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function api(path,options={}){const r=await fetch(path,{...options,headers:{'Content-Type':'application/json',...(options.headers||{})}});let d;try{d=await r.json()}catch{throw Error('Unexpected server response.')}if(!r.ok)throw Error((d.message||'Request failed.')+(d.errorId?' Error ID: '+d.errorId:''));return d}
 function msg(el,text,ok=false){el.textContent=text;el.className='form-message '+(ok?'success':'error')}
 let doctorDirectoryItems=[];
