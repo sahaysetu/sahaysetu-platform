@@ -1,4 +1,4 @@
-const teleEsc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'"',"'":'''}[ch]));
+const teleEsc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'"',"'":'&#39;'}[ch]));
 async function teleApi(path,body){
  const token=sessionStorage.getItem('ss_account_token');
  const response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+(token||'')},body:JSON.stringify(body)});
