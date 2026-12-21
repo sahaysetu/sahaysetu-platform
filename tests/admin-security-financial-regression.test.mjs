@@ -142,3 +142,19 @@ test("provider application review audit records the authenticated Super Admin", 
   assert.match(route, /VALUES\(\?,\?,\?,\?\)\)\.bind\(actor\.id,"application_"\+st,rr/);
   assert.doesNotMatch(route, /VALUES\('admin',/);
 });
+
+
+test("provider application approval and rejection are atomic, conditional and actor-attributed", () => {
+  const start = worker.indexOf('if(p==="/api/v1/admin/applications/review"');
+  const end = worker.indexOf('if(p==="/api/v1/admin/appointment-coordination"', start);
+  const route = worker.slice(start, end);
+  assert.match(route, /UPDATE provider_applications SET status='rejected'.*WHERE reference=\? AND status='pending'/);
+  assert.match(route, /INSERT INTO audit_logs\(actor,action,entity_ref,details\) SELECT \?,\?,\?,\? WHERE changes\(\)=1/);
+  assert.match(route, /INSERT INTO providers\([\s\S]*?SELECT[\s\S]*?WHERE EXISTS\(SELECT 1 FROM provider_applications WHERE reference=\? AND status='pending'\)/);
+  assert.match(route, /UPDATE provider_applications SET status='verified'.*WHERE reference=\? AND status='pending' AND EXISTS/);
+  assert.match(route, /UPDATE provider_documents SET provider_id=\? WHERE application_reference=\? AND EXISTS/);
+  assert.match(route, /application_verified/);
+  assert.match(route, /actor_role:actor\.role/);
+  assert.match(route, /await env\.DB\.batch\(statements\)/);
+  assert.doesNotMatch(route, /VALUES\('admin',/);
+});
