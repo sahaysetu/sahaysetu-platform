@@ -448,3 +448,35 @@ test("telemedicine stale version rejection cannot revoke the previously valid pr
   assert.match(route, /UPDATE telemedicine_record_versions SET revoked_at=datetime\('now'\)[\s\S]*?AND EXISTS\(SELECT 1 FROM telemedicine_record_versions WHERE request_ref=\? AND version=\? AND doctor_user_id=\?\)/);
   assert.match(route, /if\(!\(results\[0\]\?\.meta\?\.changes>0\)\|\|!\(results\[1\]\?\.meta\?\.changes>0\)\)return json\([\s\S]*?,409\)/);
 });
+
+
+test("provider home-collection cancellation reconciles the diagnostic order even without a collection-job row", () => {
+  const start = worker.indexOf('if(p==="/api/v1/account/provider/request-status"');
+  const end = worker.indexOf('if(/^\\/api\\/v1\\/doctors\\/', start);
+  const route = worker.slice(start, end);
+  assert.match(route, /UPDATE collection_jobs SET status='cancelled'/);
+  assert.match(route, /UPDATE diagnostic_orders SET tracking_status='cancelled'[\\s\\S]*?AND NOT EXISTS\\(SELECT 1 FROM collection_jobs WHERE request_ref=\\? AND status NOT IN \\('cancelled'\\)\\)/);
+  assert.match(route, /\.bind\\(rr,rr,status,rr\\)/);
+});
+
+test("Admin collection-plan writes cannot change a job without its linked active service request", () => {
+  const start = worker.indexOf('if(p==="/api/v1/admin/collection-jobs/update"');
+  const end = worker.indexOf('if(p==="/api/v1/', start + 20);
+  const route = worker.slice(start, end);
+  assert.match(route, /UPDATE collection_jobs SET[\\s\\S]*?AND EXISTS\\(SELECT 1 FROM service_requests WHERE reference=\\? AND status IN \\('accepted','confirmed'\\)\\)/);
+  assert.match(route, /results\\[0\\]\\?\\.meta\\?\\.changes>0/);
+  assert.match(route, /results\\[1\\]\\?\\.meta\\?\\.changes>0/);
+});
+
+test("collection-agent approval and rejection are conditional on the pending application transition", () => {
+  const start = worker.indexOf('if(p==="/api/v1/admin/agent-applications/review"');
+  const end = worker.indexOf('if(p==="/api/v1/admin/collection-agents"', start);
+  const route = worker.slice(start, end);
+  assert.match(route, /INSERT INTO staff_accounts[\\s\\S]*?WHERE EXISTS\\(SELECT 1 FROM collection_agent_applications WHERE id=\\? AND status='pending'\\)/);
+  assert.match(route, /INSERT INTO collection_agent_profiles[\\s\\S]*?WHERE EXISTS\\(SELECT 1 FROM staff_accounts WHERE id=\\? AND role='collection_agent'\\)/);
+  assert.match(route, /UPDATE collection_agent_applications SET status='approved'[\\s\\S]*?WHERE id=\\? AND status='pending'/);
+  assert.match(route, /results\\[2\\]\\?\\.meta\\?\\.changes>0/);
+  assert.match(route, /UPDATE collection_agent_applications SET status='rejected'[\\s\\S]*?WHERE id=\\? AND status='pending'/);
+  assert.match(route, /agent_application_rejected/);
+  assert.match(route, /WHERE changes\\(\\)=1/);
+});
