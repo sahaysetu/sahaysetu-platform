@@ -1,6 +1,6 @@
 /* SAHAYSETU reusable medical ECG journey tracker â€” adapts to the existing live event ledger. */
 (()=> {
- const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'"',"'":'''}[c]));
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'"',"'":'&#39;'}[c]));
  const stages=[
   ['booking_received','Booking received','clipboard'],
   ['lab_accepted','Booking confirmed','calendar'],
