@@ -1,6 +1,6 @@
 /* SAHAYSETU consumer-first appointment booking. Scoped to public doctor booking entry points. */
 (()=>{'use strict';
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'"',"'":'''}[c]));
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'"',"'":'&#39;'}[c]));
 const money=v=>v==null||v===''||!Number.isFinite(Number(v))?'Fee not published':'â‚¹'+Number(v).toLocaleString('en-IN',{maximumFractionDigits:2});
 const safeMap=u=>{try{const x=new URL(String(u||''),location.origin);return ['https:','http:'].includes(x.protocol)?x.href:''}catch{return ''}};
 async function api(path){const r=await fetch(path,{headers:{Accept:'application/json'}});let d;try{d=await r.json()}catch{throw Error('The service returned an unreadable response. Please retry.')}if(!r.ok)throw Error(d.message||'Could not load booking information.');return d}
