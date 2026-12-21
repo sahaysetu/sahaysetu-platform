@@ -158,3 +158,40 @@ test("provider application approval and rejection are atomic, conditional and ac
   assert.match(route, /await env\.DB\.batch\(statements\)/);
   assert.doesNotMatch(route, /VALUES\('admin',/);
 });
+
+
+test("provider publication status update and audit are atomic and concurrency-conditional", () => {
+  const start = worker.indexOf('if(p==="/api/v1/admin/providers/status"');
+  const end = worker.indexOf('if(p==="/api/v1/admin/featured-diagnostics"', start);
+  const route = worker.slice(start, end);
+  assert.match(route, /await env\.DB\.batch\(\[env\.DB\.prepare\("UPDATE providers/);
+  assert.match(route, /INSERT INTO audit_logs\(actor,action,entity_ref,details\) SELECT \?,\?,\?,\? WHERE changes\(\)=1/);
+  assert.match(route, /results\[0\]\?\.meta\?\.changes>0/);
+});
+
+test("clinic verification and audit are atomic and only record a new verification", () => {
+  const start = worker.indexOf('if(p==="/api/v1/admin/clinics/verify"');
+  const end = worker.indexOf('if(p==="/api/v1/admin/provider-clinics"', start);
+  const route = worker.slice(start, end);
+  assert.match(route, /is_verified=0/);
+  assert.match(route, /await env\.DB\.batch\(\[/);
+  assert.match(route, /WHERE changes\(\)=1/);
+});
+
+test("staff account creation and audit are atomic", () => {
+  const start = worker.indexOf('if(p==="/api/v1/admin/staff"&&m==="POST")');
+  const end = worker.indexOf('if(p==="/api/v1/admin/staff"&&m==="GET")', start);
+  const route = worker.slice(start, end);
+  assert.match(route, /await env\.DB\.batch\(\[/);
+  assert.match(route, /staff_account_created/);
+  assert.match(route, /WHERE changes\(\)=1/);
+});
+
+test("staff deactivation, session revocation and audit are one conditional batch", () => {
+  const start = worker.indexOf('if(p==="/api/v1/admin/staff/deactivate"');
+  const end = worker.indexOf('if(p==="/api/v1/agent/dashboard"', start);
+  const route = worker.slice(start, end);
+  assert.match(route, /UPDATE staff_accounts SET is_active=0 WHERE id=\? AND is_active=1/);
+  assert.match(route, /DELETE FROM staff_sessions WHERE staff_id=\? AND changes\(\)=1/);
+  assert.match(route, /INSERT INTO audit_logs[\s\S]*?WHERE changes\(\)=1/);
+});
