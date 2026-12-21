@@ -326,3 +326,18 @@ test("clinic closures and Doctor exceptions validate future calendar dates and v
   assert.match(exception, /type==="leave"&&\(start\|\|end\)/);
   assert.match(exception, /type!=="leave"&&\(!start\|\|!end\|\|!validTime\(start\)\|\|!validTime\(end\)\|\|start>=end\)/);
 });
+
+
+test("Admin clinic OPD session editing is exposed and connected to the PATCH API", () => {
+  const start = worker.indexOf('if(p==="/api/v1/admin/clinic-sessions"&&m==="PATCH")');
+  const end = worker.indexOf('if(p==="/api/v1/admin/clinic-closures"&&m==="GET")', start);
+  const route = worker.slice(start, end);
+  assert.ok(start >= 0 && end > start, "Clinic session PATCH route must exist before closure routes");
+  assert.match(route, /UPDATE clinic_sessions SET/);
+  assert.match(route, /other\.id<>\?/);
+  assert.match(route, /NOT EXISTS\(SELECT 1 FROM clinic_sessions other/);
+  assert.match(route, /WHERE changes\(\)=1/);
+  assert.match(adminUi, /table\('Clinic OPD sessions',rows\('clinicSessions'\)/);
+  assert.match(adminUi, /data-session-edit=/);
+  assert.match(adminUi, /api\('\/api\/v1\/admin\/clinic-sessions',\{method:'PATCH'/);
+});
