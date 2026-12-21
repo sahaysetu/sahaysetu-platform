@@ -129,3 +129,60 @@ A further read-only pass was performed against the same Preview D1 and current `
 ## Updated remaining limitation
 
 The representative EXPLAIN checks do not cover every one of the 373 distinct SQL literals, all bind expressions, or all 54 total `.batch(` call sites. The direct literal scan sees 33 batch calls with inline array literals; additional batch calls use prebuilt arrays or other expressions. A complete statement-by-statement compile and bind audit remains open. No claim is made that all Worker SQL has been compiled or executed.
+
+
+## Batch and bind-argument audit — follow-up
+
+Worker source audited: `src/worker.js`, blob `ed27f4a7a97ed0aa94e7bff63b70785558a9c25c`.
+
+### Bind-count results
+
+- Re-enumerated all 54 `.batch(` call sites.
+- The 32 call sites with directly visible prepared statements contain 69 prepared statements.
+- All 69 directly visible statements have matching SQL placeholder counts and `.bind()` argument counts.
+- A source-wide pass covered 522 `.prepare(` call sites. It found no static SQL statement with placeholders but no direct `.bind()` call.
+- The apparent count mismatches in dynamically assembled SQL are not confirmed defects:
+  - weekday replacement SQL adds one placeholder for each selected weekday and spreads the same `days` values into `.bind()`;
+  - diagnostic test/cart queries add one placeholder per selected test ID and spread the same ID arrays into `.bind()`;
+  - diagnostic cash analytics inserts the two date placeholders through a shared SQL fragment and binds `from,to`;
+  - the Admin appointment-operations query appends a matching bind value whenever it appends a filter predicate. All 32 combinations of its five optional filters were enumerated previously and had matching placeholder/bind counts.
+- Other dynamic IN-list queries use arrays bounded by the route's current maximum result/test counts. This pass confirms the construction pattern, not a runtime test at every possible array length.
+- 22 batch call sites pass preconstructed statement arrays or other expressions and therefore require branch/array-expansion review beyond counting the directly visible statements.
+
+### Confirmed transaction-logic risk requiring repair and regression coverage
+
+**Telemedicine record issuance — source line 394**
+
+The batch at lines 391–399 performs:
+1. an optimistic-version guarded update of `telemedicine_encounters`;
+2. a conditional insert of the new `telemedicine_record_versions` row, guarded by `changes()=1`;
+3. an unconditional revocation of older record versions.
+
+If the first guarded update affects zero rows because the encounter version changed concurrently, the second insert is skipped, but the third statement still revokes existing versions. The batch can therefore complete successfully, after which the handler detects the failed first/second result and returns HTTP 409. The older prescription links may nevertheless already have been revoked by the committed batch.
+
+This is a real control-flow defect in the current source, not a bind-count mismatch. The repair should ensure old versions are revoked only when the new version was successfully inserted in the same successful issuance path, and add a concurrency regression test proving that a rejected stale issuance leaves the previous valid version and access token untouched. No source change was made during this audit.
+
+### Additional transaction edge case to keep under review
+
+**Home-collection plan update — source lines 749–756**
+
+The batch first updates `collection_jobs`, then updates `service_requests` only when the preceding statement changed a row. The handler checks both results after the batch has returned. If the job update succeeds but the linked service-request update affects zero rows, the handler returns 409 after the first update has already committed. The normal foreign-key and lifecycle invariants may make this state uncommon, but the code does not make the two affected-row conditions a rollback condition. Add a regression case for a missing/inconsistent parent row or otherwise enforce the invariant before treating the batch as fully atomic.
+
+### Batch patterns reviewed in this pass
+
+The visible and constructed batches cover password reset/session revocation, account registration and deletion, consultation/prescription issuance, provider request status, diagnostic cart and order creation, laboratory status updates, collection-agent assignment/collection lifecycle, cash payment ledger creation, account recovery, provider application review, clinic scheduling/closures/exceptions, availability publication, diagnostic catalogue/package creation, and privacy-request review.
+
+The source uses sequential `changes()=1` guards in several batches to conditionally apply dependent writes and audit rows. These guards must be reviewed as ordered statement chains: an intermediate statement affecting zero rows can suppress later dependent history/audit statements even when an earlier business-state update has already succeeded. A complete per-branch runtime test is still outstanding.
+
+### Corrected representative EXPLAIN count
+
+The earlier follow-up section says seven representative joined SELECTs. The actual checks included **eight** successful joined-query plans: Admin appointment operations (unfiltered and all five filters), diagnostic cart, diagnostic order detail, Doctor appointment list, laboratory order list, provider-clinic listing, and Doctor exception listing.
+
+### Status
+
+- Static placeholder/bind count: **no confirmed mismatch** in the directly bound static SQL.
+- Dynamic SQL: construction reviewed; no confirmed placeholder mismatch in the enumerated cases.
+- Batch call-site inventory: **54/54 enumerated**.
+- Directly visible batch statements: **69/69 placeholder counts match bind argument counts**.
+- Batch transaction semantics: **not closed**; at least one confirmed telemedicine stale-version revocation defect requires repair and regression coverage.
+- No Worker source, D1 data, schema, migration, or deployment was changed in this audit update.
