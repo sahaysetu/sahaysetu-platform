@@ -301,3 +301,28 @@ test("clinic OPD session creation enforces overlap inside the atomic insert, not
   assert.match(route, /WHERE changes\(\)=1/);
   assert.match(route, /await env\.DB\.batch\(\[/);
 });
+
+
+test("clinic-specific Doctor exceptions require an active Doctor-clinic affiliation", () => {
+  const start = worker.indexOf('if(p==="/api/v1/admin/doctor-exceptions"&&m==="POST")');
+  const end = worker.indexOf('if(p==="/api/v1/admin/clinics"&&m==="POST")', start);
+  const route = worker.slice(start, end);
+  assert.match(route, /provider_clinics pc JOIN clinics c ON c\.id=pc\.clinic_id/);
+  assert.match(route, /pc\.provider_id=\? AND pc\.clinic_id=\? AND pc\.is_active=1 AND c\.is_active=1/);
+  assert.match(route, /clinic-specific exception requires the doctor to have an active affiliation/);
+  assert.match(route, /await env\.DB\.batch\(\[/);
+});
+
+test("clinic closures and Doctor exceptions validate future calendar dates and valid time ranges", () => {
+  const closureStart = worker.indexOf('if(p==="/api/v1/admin/clinic-closures"&&m==="POST")');
+  const exceptionStart = worker.indexOf('if(p==="/api/v1/admin/doctor-exceptions"&&m==="POST")');
+  const clinicStart = worker.indexOf('if(p==="/api/v1/admin/clinics"&&m==="POST")', exceptionStart);
+  const closure = worker.slice(closureStart, exceptionStart);
+  const exception = worker.slice(exceptionStart, clinicStart);
+  assert.match(closure, /!validDate\(date\)/);
+  assert.match(closure, /\(\(start\|\|end\)&&\(!start\|\|!end\|\|!validTime\(start\)\|\|!validTime\(end\)\|\|start>=end\)\)/);
+  assert.match(exception, /!validDate\(date\)/);
+  assert.match(exception, /\["leave","blocked","extra_session"\]/);
+  assert.match(exception, /type==="leave"&&\(start\|\|end\)/);
+  assert.match(exception, /type!=="leave"&&\(!start\|\|!end\|\|!validTime\(start\)\|\|!validTime\(end\)\|\|start>=end\)/);
+});
