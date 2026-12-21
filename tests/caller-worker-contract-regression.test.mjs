@@ -125,8 +125,8 @@ test("Laboratory cancellation remains scoped to its verified provider and reconc
   const start = worker.indexOf('if(p==="/api/v1/account/provider/request-status"&&m==="POST")');
   const end = worker.indexOf('if(/^\\/api\\/v1\\/doctors', start);
   const route = worker.slice(start, end);
-  assert.match(route, /user\.role!=="laboratory"/);
-  assert.match(route, /WHERE user_id=\? AND provider_type='laboratory'/);
+  assert.match(route, /!\["doctor","laboratory"\]\.includes\(user\.role\)/);
+  assert.match(route, /if\(user\.role==="doctor"\)/);
   assert.match(route, /WHERE user_id=\? AND provider_type='laboratory'/);
   assert.match(route, /WHERE sr\.reference=\? AND sr\.provider_id=\?/);
   assert.match(route, /d\.collection_method='home'/);
