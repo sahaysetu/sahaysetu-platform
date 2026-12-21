@@ -85,6 +85,18 @@ The repair branch explicitly retires the legacy Admin single-session availabilit
 
 **Interpretation:** deploying the old Worker source wholesale could reintroduce paths that bypass shared availability revision control. Do not regress these protections merely to make source match the old deployment.
 
+## Exact deployed source preservation
+
+The complete deployed version 112 module bodies have now been preserved in the repository:
+- `recovery/deployed-worker-v112/worker.js`
+- `recovery/deployed-worker-v112/clinic-availability.js`
+
+Both files were re-fetched from the repair branch and compared character-for-character against a fresh Cloudflare Script Content v2 response. Both comparisons returned `identical: true`. Their Git blob IDs match the previously established deployed Git-compatible hashes:
+- `worker.js`: `ed741843c034584454c656790fa9e5ae5c07f02c`
+- `clinic-availability.js`: `2c5cf94cdb30be83014b41b0f805370eb3389e96`
+
+This provides a verified, immutable source reference inside the recovery workspace. It does not replace the active Worker and does not change deployed code.
+
 ## Historical source recovery limitation
 
 The deployed version metadata records original source commit `e98152b7a03af9d04d34f45640a2d80af5bfa7b2` and original repository `sahaysetu2/sahaysetu-platform`.
@@ -106,7 +118,7 @@ The correct target is a reconciled source tree that:
 ## Next actions
 
 1. Locate an accessible archive/clone/export of `sahaysetu2/sahaysetu-platform` or its commit `e98152b7a03af9d04d34f45640a2d80af5bfa7b2`.
-2. Preserve the complete deployed version 112 module source as an immutable reference artifact if a byte-preserving export path is available.
+2. Complete: preserve the complete deployed version 112 module source as immutable repository reference files; both files were re-fetched and verified character-for-character against the live module response.
 3. Produce focused function/route-level diffs for the Worker, especially authentication, account recovery, availability, diagnostic booking, cash/receipt, report delivery and audit transactions.
 4. Validate every repository-only protection against the acceptance specification and tests.
 5. Continue frontend content reconciliation separately; do not treat Worker source comparison as completion of the website baseline.
