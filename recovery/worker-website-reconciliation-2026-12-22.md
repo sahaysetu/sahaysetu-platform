@@ -4,12 +4,12 @@
 
 - Repository: `sahaysetu/sahaysetu-platform`
 - Branch: `main`
-- Main HEAD before this report: `9cba827afbc79688ff656047dfecf16fc3c280bc`
+- Main HEAD before this report: `66c635a3d8adcbc7c5fadf7b34add799d5ef2962`
 - Worker: `src/worker.js`
-- Worker Git blob: `ad9b90c42222fbb7494f3285fd9266a7f3c77c65`
-- Worker bytes: 281,815
+- Worker Git blob: `2305dfd0ffb501ae4f47b7648f9dd135a50827b1`
+- Worker bytes: 281,958
 - Regression file: `tests/admin-security-financial-regression.test.mjs`
-- Regression file blob: `2cc4ef797d760cc1c642c77026bafeb04a85d73d`
+- Regression file blob: `1f1e7b91777ae8deabd2244bc6cc041176d5d426`
 - PR #1 was already merged into `main` on 2026-12-21. This checkpoint does not create or merge another PR.
 
 No Worker deployment, Preview deployment, D1 write, migration, Production change, or GitHub Actions run was performed. All D1 SQL checks below used read-only `EXPLAIN` statements.
@@ -54,13 +54,13 @@ The current source includes these additional replay/concurrency guards:
 6. **Collection-agent milestones:** collection history and audit inserts now depend on the status-history row inserted by the current successful transition, not on an older matching event key.
 7. **Laboratory diagnostic status:** the audit row is conditional on the current status-history insert.
 8. **Provider and Admin booking status:** audit inserts now immediately follow and depend on the winning conditional service-request status update, before subsequent collection-job mutations.
-9. **Self-service patient deletion:** the account-disable write requires an active account; the retention event follows only a successful disable, and the endpoint checks the affected-row result.
+9. **Self-service patient deletion:** the account-disable write requires an active account; the retention event follows only a successful disable, and the endpoint checks the affected-row result.\n10. **Admin cash-payment history:** the 300-order page now fetches status history in 100-reference chunks to stay within D1's SQL-variable limit.
 
-The 54 batch call sites were inventoried. All 32 inline arrays (71 statements) have matching static placeholder/bind counts. The 22 dynamically assembled arrays were reviewed for their state-transition gates, audit ordering, and post-batch affected-row checks. The repairs above close the stale replay gaps identified in that review.
+The Admin cash-payment history page can return 300 orders. Its original single `IN (...)` history lookup exceeded Preview D1's SQL-variable limit at 300 references. It now processes references in chunks of 100; the 100-reference query passes read-only `EXPLAIN`. The 300-reference failure was reproduced before the repair.\n\nThe 54 batch call sites were inventoried. All 32 inline arrays (71 statements) have matching static placeholder/bind counts. The 22 dynamically assembled arrays were reviewed for their state-transition gates, audit ordering, and post-batch affected-row checks. The repairs above close the stale replay gaps identified in that review.
 
 ### Regression coverage and execution status
 
-- The seven repository test files now contain **91 statically detected** `test(...)`/`it(...)` declarations.
+- The seven repository test files now contain **92 statically detected** `test(...)`/`it(...)` declarations.
 - The Admin/security/financial regression file contains 60 declarations, including new assertions for privacy deletion, cash receipt idempotency, telemedicine version-token binding, agent milestone replay, provider/Admin status audits, Doctor acknowledgement and self-service deletion.
 - The newly added source predicates were manually checked against the current Worker text.
 - **Native Node test execution has not been run.** The repository checkout is not available in the execution container through the connected GitHub file API. Static assertions and D1 `EXPLAIN` results are not represented as a passing `node --test` run.
