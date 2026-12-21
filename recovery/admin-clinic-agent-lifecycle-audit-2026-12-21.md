@@ -50,7 +50,7 @@ Additional UI correction: `public/admin-centre.js` hides the Super Admin-only cl
 
 ## Verification status
 
-- Seven initial targeted source-to-source assertions passed; patient authentication wiring was then added as an eighth regression area. The combined static check is being rechecked after that addition.
+- Eight targeted source-to-source regression areas were checked against the current fetched branch files; all eight passed in a static in-memory assertion check. This is not execution of the Node test runner.
 - This was a static in-memory source assertion check, **not** execution of the Node test runner.
 - Native `npm test`, `npm run check` and `npm run verify` remain pending because there is no connected repository shell/checkout in this workflow.
 - No GitHub Actions workflow was run and no Actions minutes were consumed.
