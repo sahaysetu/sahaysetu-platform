@@ -53,6 +53,11 @@ test("Clinic OPD session edit and deactivation are appointment-conflict guarded 
   assert.match(adminUi, /\/api\/v1\/admin\/clinic-sessions\/deactivate/);
 });
 
+test("Creating a clinic closure or Doctor exception refreshes the saved-record list", () => {
+  assert.match(adminUi, /clinic-closures'[^;]*form\.reset\(\);await load\(\);\$\('#dashboardStatus'\)\.textContent='Clinic closure saved/);
+  assert.match(adminUi, /doctor-exceptions'[^;]*form\.reset\(\);await load\(\);\$\('#dashboardStatus'\)\.textContent='Doctor exception saved/);
+});
+
 test("Clinic closure edit and removal are protected, appointment-conflict guarded and audited", () => {
   const update = route('if(p==="/api/v1/admin/clinic-closures/update"', 'if(p==="/api/v1/admin/clinic-closures/deactivate"');
   const remove = route('if(p==="/api/v1/admin/clinic-closures/deactivate"', 'if(p==="/api/v1/admin/doctor-exceptions"&&m==="GET")');
