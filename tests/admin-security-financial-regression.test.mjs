@@ -389,3 +389,41 @@ test("Doctor leave and blocked exceptions cannot silently invalidate existing in
   assert.match(route, /doctor_opd_exception_created/);
   assert.match(route, /WHERE changes\(\)=1/);
 });
+
+
+test("clinic closure update and removal are Admin-gated, audited and appointment-safe", () => {
+  const updateStart = worker.indexOf('if(p==="/api/v1/admin/clinic-closures/update"&&m==="POST")');
+  const removeStart = worker.indexOf('if(p==="/api/v1/admin/clinic-closures/deactivate"&&m==="POST")');
+  const doctorGet = worker.indexOf('if(p==="/api/v1/admin/doctor-exceptions"&&m==="GET")', removeStart);
+  const update = worker.slice(updateStart, removeStart);
+  const remove = worker.slice(removeStart, doctorGet);
+  assert.ok(updateStart >= 0 && removeStart > updateStart && doctorGet > removeStart);
+  assert.match(update, /await requireAdmin\(true\)/);
+  assert.match(update, /UPDATE clinic_closures SET/);
+  assert.match(update, /NOT EXISTS\(SELECT 1 FROM service_requests b/);
+  assert.match(update, /clinic_opd_closure_updated/);
+  assert.match(remove, /DELETE FROM clinic_closures WHERE id=\?/);
+  assert.match(remove, /clinic_opd_closure_removed/);
+  assert.match(remove, /WHERE changes\(\)=1/);
+  assert.match(adminUi, /data-closure-edit=/);
+  assert.match(adminUi, /data-closure-remove=/);
+});
+
+test("Doctor exception update and removal are Admin-gated and protect existing appointments", () => {
+  const updateStart = worker.indexOf('if(p==="/api/v1/admin/doctor-exceptions/update"&&m==="POST")');
+  const removeStart = worker.indexOf('if(p==="/api/v1/admin/doctor-exceptions/deactivate"&&m==="POST")');
+  const clinicGet = worker.indexOf('if(p==="/api/v1/admin/clinics"&&m==="GET")', removeStart);
+  const update = worker.slice(updateStart, removeStart);
+  const remove = worker.slice(removeStart, clinicGet);
+  assert.ok(updateStart >= 0 && removeStart > updateStart && clinicGet > removeStart);
+  assert.match(update, /await requireAdmin\(true\)/);
+  assert.match(update, /UPDATE doctor_schedule_exceptions SET/);
+  assert.match(update, /NOT EXISTS\(SELECT 1 FROM service_requests b/);
+  assert.match(update, /doctor_opd_exception_updated/);
+  assert.match(remove, /DELETE FROM doctor_schedule_exceptions WHERE id=\?/);
+  assert.match(remove, /exception_type<>'extra_session'/);
+  assert.match(remove, /doctor_opd_exception_removed/);
+  assert.match(remove, /WHERE changes\(\)=1/);
+  assert.match(adminUi, /data-exception-edit=/);
+  assert.match(adminUi, /data-exception-remove=/);
+});
