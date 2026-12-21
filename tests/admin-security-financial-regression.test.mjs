@@ -495,3 +495,13 @@ test("Admin home-collection cancellation reconciles diagnostic tracking when the
   assert.match(route, /INSERT INTO audit_logs[\s\S]*?WHERE EXISTS\(SELECT 1 FROM service_requests WHERE reference=\? AND status=\?\)/);
   assert.ok(route.includes('bind(actor.id,"request_"+st'));
 });
+
+
+test("collection-agent milestone batch guards both sides of the transition against stale tracking state", () => {
+  const start = worker.indexOf('if(p==="/api/v1/agent/job/update"');
+  const end = worker.indexOf('if(p==="/api/v1/diagnostics/cash-payment/confirm"', start);
+  const route = worker.slice(start, end);
+  assert.match(route, /UPDATE collection_jobs SET[\s\S]*?EXISTS \(SELECT 1 FROM diagnostic_orders WHERE request_ref=\? AND tracking_status=\?\)/);
+  assert.match(route, /UPDATE diagnostic_orders SET tracking_status=\?[\s\S]*?EXISTS \(SELECT 1 FROM collection_jobs WHERE request_ref=\? AND status=\?\) AND changes\(\)=1/);
+  assert.match(route, /if\(!\(results\[0\]\?\.meta\?\.changes>0\)\|\|!\(results\[1\]\?\.meta\?\.changes>0\)\)return json/);
+});
