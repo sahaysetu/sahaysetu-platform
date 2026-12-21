@@ -1,0 +1,79 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
+const app = readFileSync(new URL("../public/app.js", import.meta.url), "utf8");
+const adminCentre = readFileSync(new URL("../public/admin-centre.js", import.meta.url), "utf8");
+const journey = readFileSync(new URL("../public/journey-track.js", import.meta.url), "utf8");
+const css = readFileSync(new URL("../public/styles.css", import.meta.url), "utf8");
+const worker = readFileSync(new URL("../src/worker.js", import.meta.url), "utf8");
+
+function route(startMarker, endMarker) {
+  const start = worker.indexOf(startMarker);
+  assert.notEqual(start, -1, "missing Worker route " + startMarker);
+  const end = worker.indexOf(endMarker, start);
+  assert.notEqual(end, -1, "missing Worker route boundary " + endMarker);
+  return worker.slice(start, end);
+}
+
+test("homepage exposes separate Collection Agent application, sign-in and recovery forms", () => {
+  for (const id of ["agentApplyForm", "agentLoginForm", "agentForgotForm"]) {
+    assert.ok(html.includes('id="' + id + '"'), "missing Collection Agent form " + id);
+  }
+  assert.match(html, /Create collection-agent account/);
+  assert.match(html, /href="#agentApplyForm">Create an account/);
+  assert.match(html, /id="showAgentForgot"/);
+  assert.match(html, /src="\/app\.js/);
+  assert.match(css, /#agent-portal/);
+  assert.match(css, /#agent-portal #agentLoginForm/);
+  assert.match(css, /#agent-portal #agentForgotForm/);
+});
+
+test("Collection Agent application, sign-in and forgot-password controls reach matching Worker routes", () => {
+  assert.match(app, /#agentApplyForm['"]\)\.addEventListener\('submit'/);
+  assert.match(app, /\/api\/v1\/agent\/apply/);
+  assert.match(app, /#agentLoginForm['"]\)\.addEventListener\('submit'/);
+  assert.match(app, /\/api\/v1\/staff\/login/);
+  assert.match(app, /#agentForgotForm['"]\)\.addEventListener\('submit'/);
+  assert.match(app, /\/api\/v1\/staff\/forgot-password/);
+  assert.match(worker, /if\(p==="\/api\/v1\/agent\/apply"&&m==="POST"\)/);
+  assert.match(worker, /if\(p==="\/api\/v1\/staff\/login"&&m==="POST"\)/);
+  assert.match(worker, /if\(p==="\/api\/v1\/staff\/forgot-password"&&m==="POST"\)/);
+});
+
+test("Agent sign-in revokes a newly issued staff session when the account role is wrong", () => {
+  const loginHandler = app.slice(
+    app.indexOf("$('#agentLoginForm').addEventListener('submit'"),
+    app.indexOf("$('#agentOrderSearch')", app.indexOf("$('#agentLoginForm').addEventListener('submit'"))
+  );
+  assert.match(loginHandler, /if\(d\.role!=='collection_agent'\)/);
+  assert.match(loginHandler, /\/api\/v1\/staff\/logout/);
+  assert.match(loginHandler, /Authorization:'Bearer '\+d\.token/);
+});
+
+test("Collection journey maps a rejected agent assignment to awaiting reassignment", () => {
+  assert.match(journey, /agent_assignment_rejected:'agent_assigned'/);
+  assert.match(journey, /agent_assignment_rejected:'Agent declined assignment — awaiting reassignment'/);
+  assert.match(journey, /titleForStatus\[e\.status\]/);
+});
+
+test("Admin cash reconciliation is read-only and connected to the Worker analytics GET route", () => {
+  assert.match(adminCentre, /cashAnalytics:'\/api\/v1\/admin\/diagnostic-cash-analytics/);
+  assert.match(adminCentre, /Cash analytics & reconciliation/);
+  for (const key of ["missing_receipts", "amount_mismatches", "actor_mismatches", "orphan_receipts", "duplicate_receipt_orders"]) {
+    assert.ok(adminCentre.includes(key), "missing reconciliation field " + key);
+  }
+  const analytics = route('if(p==="/api/v1/admin/diagnostic-cash-analytics"', 'if(p==="/api/v1/admin/');
+  assert.match(analytics, /m==="GET"/);
+  assert.match(analytics, /duplicate_receipt_orders/);
+});
+
+test("Admin availability writes use the revision-checked V2 publisher, not the retired legacy form", () => {
+  assert.doesNotMatch(html, /id="availabilityForm"/);
+  assert.doesNotMatch(app, /adminForm\('#availabilityForm','\/api\/v1\/admin\/availability'/);
+  assert.match(adminCentre, /\/api\/v1\/admin\/availability\/bulk/);
+  assert.match(adminCentre, /expectedVersion/);
+  const legacy = route('if(p==="/api/v1/admin/availability"&&m==="POST")', 'if(p==="/api/v1/admin/availability/');
+  assert.match(legacy, /AVAILABILITY_V2_REQUIRED/);
+});
