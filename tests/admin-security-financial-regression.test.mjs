@@ -483,3 +483,14 @@ test("collection-agent approval and rejection are conditional on the pending app
   assert.match(route, /agent_application_rejected/);
   assert.match(route, /WHERE changes\\(\\)=1/);
 });
+
+
+test("Admin home-collection cancellation reconciles diagnostic tracking when the optional job row is missing", () => {
+  const start = worker.indexOf('if(p==="/api/v1/admin/requests/status"');
+  const end = worker.indexOf('if(p==="/api/v1/admin/clinic-closures"', start);
+  const route = worker.slice(start, end);
+  assert.match(route, /UPDATE collection_jobs SET status='cancelled'/);
+  assert.match(route, /UPDATE diagnostic_orders SET tracking_status='cancelled'[\\s\\S]*?AND NOT EXISTS\\(SELECT 1 FROM collection_jobs WHERE request_ref=\\? AND status NOT IN \\('cancelled'\\)\\)/);
+  assert.match(route, /\.bind\\(rr,rr,st,rr\\)/);
+  assert.match(route, /if\(!\(saved\?\.meta\?\.changes>0\)\)return json/);
+});
