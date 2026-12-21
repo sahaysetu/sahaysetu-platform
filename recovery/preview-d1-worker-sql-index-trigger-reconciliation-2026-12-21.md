@@ -113,3 +113,19 @@ Still open:
 - Migration-by-migration reconstruction of original SQL 0001–0047 from original evidence.
 
 No migrations or deployments should be considered authorized by this report. Keep all further verification read-only until the recovery phase is complete.
+
+
+## Follow-up SQL compilation and query-shape checks
+
+A further read-only pass was performed against the same Preview D1 and current `main` Worker source.
+
+- Re-enumerated 509 direct double-quoted `.prepare("...")` calls, representing 373 distinct literal SQL strings. One dynamic prepared statement remains: the Admin appointment-operations query assembled from five optional filters.
+- Enumerated all 32 combinations of those five optional filters. In every generated branch, the number of SQL placeholders equals the number of values appended to the bind array. This validates the source's branch-construction logic; it is not a runtime test of every branch.
+- Read-only SQLite `EXPLAIN QUERY PLAN` compilation succeeded for seven representative joined SELECTs: Admin appointment operations (unfiltered and all five filters), diagnostic cart, diagnostic order detail, Doctor appointment list, laboratory order list, provider-clinic listing, and Doctor exception listing.
+- Read-only SQLite `EXPLAIN` compilation succeeded for six representative DML statements: clinic session update, clinic closure update, Doctor exception update, guarded availability insert, diagnostic cash-ledger insert, and guarded service-request status update.
+- The joined-query unqualified-column heuristic surfaced candidates, but manual triage found no confirmed ambiguous-column failure in the sampled statements. Most candidates were unqualified columns belonging to the outer DML target or to the single source table in an INSERT…SELECT. This heuristic is not a substitute for a complete parser/prepare pass.
+- All above SQL checks were read-only; no statement was executed as a write.
+
+## Updated remaining limitation
+
+The representative EXPLAIN checks do not cover every one of the 373 distinct SQL literals, all bind expressions, or all 54 total `.batch(` call sites. The direct literal scan sees 33 batch calls with inline array literals; additional batch calls use prebuilt arrays or other expressions. A complete statement-by-statement compile and bind audit remains open. No claim is made that all Worker SQL has been compiled or executed.
