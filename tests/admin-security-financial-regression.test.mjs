@@ -40,6 +40,18 @@ test("provider document reviewer and audit rows retain the authenticated actor",
   assert.match(route, /bind\(actor\.id,"provider_document_"\+status/);
 });
 
+test("cash payment ledger, history and audit are conditional on the unpaid-to-paid transition", () => {
+  const start = worker.indexOf('if(p==="/api/v1/diagnostics/cash-payment/confirm"');
+  const end = worker.indexOf('if(p==="/api/v1/admin/diagnostic-cash-analytics"', start);
+  const route = worker.slice(start, end);
+  assert.match(route, /UPDATE diagnostic_orders SET cash_payment_status='paid'[\s\S]*?cash_payment_status='unpaid'/);
+  assert.match(route, /INSERT INTO diagnostic_cash_ledger[\s\S]*?AND changes\(\)=1/);
+  assert.match(route, /INSERT INTO diagnostic_status_history[\s\S]*?WHERE changes\(\)=1/);
+  assert.match(route, /INSERT INTO audit_logs[\s\S]*?WHERE changes\(\)=1/);
+  assert.match(route, /results\[0\]\?\.meta\?\.changes>0/);
+  assert.match(route, /results\[1\]\?\.meta\?\.changes>0/);
+});
+
 test("cash analytics validates dates, counts distinct orders and exposes duplicate receipt anomalies", () => {
   const start = worker.indexOf('if(p==="/api/v1/admin/diagnostic-cash-analytics"');
   const end = worker.indexOf('if(p==="/api/v1/admin/diagnostic-cash-payments"', start);
