@@ -1,0 +1,35 @@
+name: One-time repository verification
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/one-time-verification.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: one-time-repository-verification
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Syntax checks and Node test suite
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out authorized commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run complete verification once
+        run: npm run verify
