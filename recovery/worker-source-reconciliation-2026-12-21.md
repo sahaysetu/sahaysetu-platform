@@ -105,6 +105,26 @@ The connected GitHub read for that commit and PR #236 returned HTTP 404. Cloudfl
 
 Cloudflare reports 112 historical versions. The latest annotated versions include source commit metadata, but the version-list/detail endpoints do not return their historical source bodies. This makes the version history valuable for locating original commits and deployment chronology, but it is not itself a historical source archive.
 
+## Route-dispatch signature inventory
+
+A focused static comparison extracted literal path/method route conditions from the deployed and repair-branch Worker modules:
+
+- Deployed version 112: **113** route-dispatch signatures detected.
+- Repair branch: **120** signatures detected.
+- Deployed-only signatures: **0**.
+- Repair-branch-only signatures: **7**.
+
+Repair-branch-only signatures:
+- `PATCH /api/v1/admin/clinic-sessions`
+- `POST /api/v1/admin/clinic-sessions/deactivate`
+- `POST /api/v1/admin/clinic-closures/deactivate`
+- `POST /api/v1/admin/clinic-closures/update`
+- `POST /api/v1/admin/doctor-exceptions/deactivate`
+- `POST /api/v1/admin/doctor-exceptions/update`
+- `POST /api/v1/account/provider/config`
+
+The final route is a retirement guard returning `AVAILABILITY_V2_REQUIRED`, not a new writable configuration feature. The other six signatures correspond to additional clinic-session, closure and Doctor-exception operations. This inventory is based on literal route-dispatch pattern extraction; it is not a proof of complete API equivalence or reachability for dynamically constructed routes.
+
 ## Reconciliation decision
 
 **Do not overwrite repository modules with deployed version 112. Do not deploy the current repair branch yet either.**
