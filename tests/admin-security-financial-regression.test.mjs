@@ -195,3 +195,25 @@ test("staff deactivation, session revocation and audit are one conditional batch
   assert.match(route, /DELETE FROM staff_sessions WHERE staff_id=\? AND changes\(\)=1/);
   assert.match(route, /INSERT INTO audit_logs[\s\S]*?WHERE changes\(\)=1/);
 });
+
+
+test("diagnostic package update and audit are conditional in one batch", () => {
+  const start = worker.indexOf('if(p==="/api/v1/admin/lab-packages/update"');
+  const end = worker.indexOf('if(p==="/api/v1/admin/appointment-operations"', start);
+  const route = worker.slice(start, end);
+  assert.match(route, /UPDATE lab_packages SET price_paise/);
+  assert.match(route, /await env\.DB\.batch\(\[/);
+  assert.match(route, /INSERT INTO audit_logs[\s\S]*?WHERE changes\(\)=1/);
+  assert.match(route, /results\[0\]\?\.meta\?\.changes>0/);
+});
+
+test("appointment clinic reassignment is conditional on the previous clinic and atomically audited", () => {
+  const start = worker.indexOf('if(p==="/api/v1/admin/appointment-operations/clinic"');
+  const end = worker.indexOf('if(p==="/api/v1/admin/clinic-sessions"', start);
+  const route = worker.slice(start, end);
+  assert.match(route, /SELECT reference,provider_id,care_type,preferred_date,preferred_time,status,clinic_id/);
+  assert.match(route, /WHERE reference=\? AND clinic_id IS \? AND status IN/);
+  assert.match(route, /await env\.DB\.batch\(\[/);
+  assert.match(route, /appointment_clinic_assigned/);
+  assert.match(route, /WHERE changes\(\)=1/);
+});
