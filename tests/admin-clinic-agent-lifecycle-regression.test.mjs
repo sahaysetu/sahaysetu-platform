@@ -87,7 +87,7 @@ test("Collection Agent application is separate from sign-in and requires Admin a
   assert.match(html, /id="agentLoginForm"/);
   assert.match(app, /#agentApplyForm['"]\)\.addEventListener\('submit'/);
   assert.match(app, /\/api\/v1\/agent\/apply/);
-  const apply = route('if(p==="/api/v1/agent/apply"&&m==="POST")', 'if(p==="/api/v1/agent-applications"');
+  const apply = route('if(p==="/api/v1/agent/apply"&&m==="POST")', 'if(p==="/api/v1/admin/agent-applications"');
   assert.match(apply, /INSERT INTO collection_agent_applications/);
   assert.match(apply, /status:"pending"/);
   const login = route('if(p==="/api/v1/staff/login"&&m==="POST")', 'if(p==="/api/v1/staff/logout"');
