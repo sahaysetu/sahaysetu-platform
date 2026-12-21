@@ -9,12 +9,12 @@ const securityTests = readFileSync(new URL("./admin-security-financial-regressio
 const feeTests = readFileSync(new URL("./fee-application-diagnostic-route-reconciliation.test.mjs", import.meta.url), "utf8");
 
 function routeKeys(source) {
-  const pattern = /if\\s*\\(\\s*p\\s*={1,3}\\s*["']([^"']+)["']\\s*&&\\s*m\\s*={1,3}\\s*["']([^"']+)["']/g;
+  const pattern = /if\s*\(\s*p\s*={1,3}\s*["']([^"']+)["']\s*&&\s*m\s*={1,3}\s*["']([^"']+)["']/g;
   return new Set([...source.matchAll(pattern)].map((match) => match[2] + " " + match[1]));
 }
 
 function allTestTitles(source) {
-  return [...source.matchAll(/test\\(["'`]([^"'`]+)["'`]/g)].map((match) => match[1]);
+  return [...source.matchAll(/test\(["'`]([^"'`]+)["'`]/g)].map((match) => match[1]);
 }
 
 const baselineRoutes = routeKeys(deployedV112);
