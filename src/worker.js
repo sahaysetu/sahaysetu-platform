@@ -682,21 +682,19 @@ if(p==="/api/v1/admin/account-recovery-requests/issue"&&m==="POST"){
   return json({ok:false,message:"No active account matches this recovery request. It has been closed."},404);
  }
  const token=tokenNew(),tokenHash=await sha256(token),tokenId=(isStaff?"SPRT-":"PRT-")+crypto.randomUUID();
- const claimed=await env.DB.prepare("UPDATE account_recovery_requests SET status='issued',reviewed_by=?,reviewed_at=datetime('now'),reset_token_id=? WHERE id=? AND status='pending'").bind(actor.id,isStaff?null:tokenId,id).run();
- if(!(claimed.meta?.changes>0))return json({ok:false,message:"This recovery request has already been handled. Refresh the queue."},409);
+ const statements=[env.DB.prepare("UPDATE account_recovery_requests SET status='issued',reviewed_by=?,reviewed_at=datetime('now'),reset_token_id=? WHERE id=? AND status='pending'").bind(actor.id,isStaff?null:tokenId,id)];
  if(isStaff){
-  await env.DB.batch([
-   env.DB.prepare("UPDATE staff_password_reset_tokens SET used_at=datetime('now') WHERE staff_id=? AND used_at IS NULL").bind(account.id),
-   env.DB.prepare("INSERT INTO staff_password_reset_tokens(id,staff_id,token_hash,expires_at) VALUES(?,?,?,datetime('now','+30 minutes'))").bind(tokenId,account.id,tokenHash),
-   env.DB.prepare("INSERT INTO audit_logs(actor,action,entity_ref,details) VALUES(?,?,?,?)").bind(actor.id,"staff_account_recovery_reset_link_issued",id,"Super Admin issued a single-use 30-minute staff password reset link after independent identity verification")
-  ]);
+  statements.push(env.DB.prepare("UPDATE staff_password_reset_tokens SET used_at=datetime('now') WHERE staff_id=? AND used_at IS NULL AND changes()=1").bind(account.id));
+  statements.push(env.DB.prepare("INSERT INTO staff_password_reset_tokens(id,staff_id,token_hash,expires_at) SELECT ?,?,?,datetime('now','+30 minutes') WHERE changes()=1").bind(tokenId,account.id,tokenHash));
+  statements.push(env.DB.prepare("INSERT INTO audit_logs(actor,action,entity_ref,details) SELECT ?,?,?,? WHERE changes()=1").bind(actor.id,"staff_account_recovery_reset_link_issued",id,"Super Admin issued a single-use 30-minute staff password reset link after independent identity verification"));
  }else{
-  await env.DB.batch([
-   env.DB.prepare("UPDATE password_reset_tokens SET used_at=datetime('now') WHERE user_id=? AND used_at IS NULL").bind(account.id),
-   env.DB.prepare("INSERT INTO password_reset_tokens(id,user_id,token_hash,expires_at) VALUES(?,?,?,datetime('now','+30 minutes'))").bind(tokenId,account.id,tokenHash),
-   env.DB.prepare("INSERT INTO audit_logs(actor,action,entity_ref,details) VALUES(?,?,?,?)").bind(actor.id,"account_recovery_reset_link_issued",id,"Super Admin issued a single-use 30-minute password reset link after independent identity verification")
-  ]);
+  statements.push(env.DB.prepare("UPDATE password_reset_tokens SET used_at=datetime('now') WHERE user_id=? AND used_at IS NULL AND changes()=1").bind(account.id));
+  statements.push(env.DB.prepare("INSERT INTO password_reset_tokens(id,user_id,token_hash,expires_at) SELECT ?,?,?,datetime('now','+30 minutes') WHERE changes()=1").bind(tokenId,account.id,tokenHash));
+  statements.push(env.DB.prepare("INSERT INTO audit_logs(actor,action,entity_ref,details) SELECT ?,?,?,? WHERE changes()=1").bind(actor.id,"account_recovery_reset_link_issued",id,"Super Admin issued a single-use 30-minute password reset link after independent identity verification"));
  }
+ let issued;
+ try{const results=await env.DB.batch(statements);issued=results[0]}catch(error){console.error("account_recovery_issue_failed",error);return json({ok:false,message:"The recovery request and reset token could not be issued atomically. Refresh the queue before retrying."},500)}
+ if(!(issued?.meta?.changes>0))return json({ok:false,message:"This recovery request has already been handled. Refresh the queue."},409);
  const resetUrl=u.origin+"/?"+(isStaff?"staffResetToken":"resetToken")+"="+encodeURIComponent(token)+"#account";
  return json({ok:true,resetUrl,expiresInMinutes:30,message:"One-time reset link created. Share it only through the independently verified contact channel. It expires in 30 minutes."},201);
 }
