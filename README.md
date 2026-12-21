@@ -37,3 +37,10 @@ The existing Worker and D1 database were not modified during this recovery check
 ## Source provenance
 
 The deployed Worker metadata identified the source as a Preview candidate associated with the previous repository `sahaysetu2/sahaysetu-platform`, PR #236. This is provenance information, not proof that the previous repository is fully recoverable from the deployed bundle.
+
+
+## Reconstructed local checks (not yet executed)
+
+A minimal `package.json` and `wrangler.jsonc` have been reconstructed from the recovered JavaScript source and observed Preview runtime metadata. They are recovery candidates, not recovered original files. The package manifest adds Node syntax-check and built-in test-runner scripts without third-party dependencies. The Wrangler configuration targets the Preview Worker name and observed Preview D1 binding; it is not permission to deploy.
+
+Run `npm run verify` only in a Node environment after reviewing the recovered source. The repository is still incomplete: original migrations and binary static assets (including the original logo) remain outstanding. No deployment or D1 migration has been performed.
