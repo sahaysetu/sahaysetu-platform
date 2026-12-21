@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 
 const worker = readFileSync(new URL("../src/worker.js", import.meta.url), "utf8");
 const adminUi = readFileSync(new URL("../public/admin-centre.js", import.meta.url), "utf8");
+const doctorUi = readFileSync(new URL("../public/doctor-clinic-workspace.js", import.meta.url), "utf8");
 
 test("privacy request list and review require Super Admin at the API boundary", () => {
   const list = worker.match(/if\(p==="\/api\/v1\/admin\/privacy-requests"&&m==="GET"\)\{([^}]+)/)?.[1] ?? "";
@@ -272,6 +273,6 @@ test("legacy availability mutation routes cannot bypass shared V2 revision contr
 });
 
 test("active Doctor and Admin availability UIs publish through the versioned V2 routes", () => {
-  assert.match(doctorWorkspace, /\/api\/v1\/account\/provider\/availability\/publish/);
-  assert.match(adminWorkspace, /\/api\/v1\/admin\/availability\/bulk/);
+  assert.match(doctorUi, /\/api\/v1\/account\/provider\/availability\/publish/);
+  assert.match(adminUi, /\/api\/v1\/admin\/availability\/bulk/);
 });
