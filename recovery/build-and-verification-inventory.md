@@ -1,49 +1,55 @@
 # Recovered project build and verification inventory
 
-## Verified repository contents (main)
+## Verified repository contents
 
-- `src/worker.js`
-- `src/clinic-availability.js`
-- `README.md`
-- `recovery/backend-route-asset-inventory.md`
-- `recovery/preview-d1-migration-ledger.md`
-- `recovery/preview-d1-schema-snapshot.sql`
-- `recovery/preview-runtime-config.md`
+- Worker source: `src/worker.js`, `src/clinic-availability.js`.
+- Recovered static text assets under `public/`: HTML, CSS and JavaScript files recorded in the frontend recovery inventory.
+- Source-level regression file: `tests/admin-security-financial-regression.test.mjs`.
+- `package.json`: reconstructed minimal Node scripts; not recovered from the original repository.
+- `wrangler.jsonc`: reconstructed Preview Worker configuration from observed Cloudflare runtime metadata; not an original config.
+- D1 evidence: schema snapshot and 47-entry migration ledger in `recovery/`.
 
-## Build/runtime facts recovered from Cloudflare
+## Verified Cloudflare Preview runtime facts
 
-- Worker script: `sahaysetu-platform-preview`
-- Entry module: `worker.js`
+- Worker: `sahaysetu-platform-preview`
+- Main module: `src/worker.js` in this recovery tree (deployed module name: `worker.js`)
 - Imported module: `clinic-availability.js`
 - Compatibility date: `2026-11-23`
 - Usage model: `standard`
-- Static asset binding: `ASSETS`
-- D1 binding: `DB` (Preview database only)
-- Asset not-found handling: SPA fallback
-- Direct asset serving: enabled
-- Base path: `/`
-- Version 112 asset runtime did not expose a static-routing map in its metadata.
-- Worker code delegates unmatched requests to `env.ASSETS.fetch(req)`.
+- Static assets binding: `ASSETS`
+- Static asset directory in reconstructed config: `./public`
+- SPA fallback: enabled
+- D1 binding: `DB`, database `sahaysetu-platform-preview-db`
+- Secret binding: `ADMIN_SECRET`; value is intentionally not retrieved or stored.
+- Observed deployed version: `02bc40a4-1852-460a-a63d-e102a9dbed55` (version 112).
+- Deployed script settings and bindings were read only. No Worker update or deployment was performed.
 
-## Not recovered; do not invent
+## Reconstructed build/check approach
 
-- Original `package.json`, lockfile, npm scripts or dependency versions.
-- Original build tool and bundler configuration.
-- Original source frontend files and static asset manifest.
-- Original migration SQL files.
-- Original test suite, fixtures and CI configuration.
+The recovered Worker and frontend source use native JavaScript and the Worker entry module imports only the local `clinic-availability.js` module. The existing regression file uses Node's built-in `node:test`, `node:assert/strict` and `node:fs` APIs.
+
+Accordingly, a minimal dependency-free package manifest was added with:
+- `npm run check:worker`: Node syntax checks for both Worker modules.
+- `npm run check:frontend`: Node syntax checks for every `public/*.js` file.
+- `npm test`: runs `tests/*.test.mjs` with Node's built-in test runner.
+- `npm run verify`: runs syntax checks followed by tests.
+
+No third-party dependencies or version claims were added because none are evidenced in the recovered source. No lockfile was generated.
+
+The reconstructed `wrangler.jsonc` maps the Worker to the Preview Worker name, the observed compatibility date, `public/` assets, the observed D1 database and the existing binding names. It does not include a secret value or migration directory. This is a recovery configuration candidate, not proof of the original deployment pipeline.
+
+## Not recovered / remaining
+
+- Original package manifest, lockfile, dependency versions, scripts and build tool configuration.
+- Original CI workflow and deployment pipeline.
+- Complete original migration SQL files.
+- Original binary asset bytes, including the original `/sahaysetu-logo.png`.
+- Complete original static asset manifest.
+- Runtime integration fixtures and signed-in role workflow tests.
+- A verified local Node/Wrangler execution environment for this repository.
 
 ## Verification status
 
-No project build, type check, migration test, API test or role-based workflow test has been run from this repository. The current repository does not yet contain the required package manifest, test suite, frontend asset tree or migration directory. Creating placeholder tests or a guessed package manifest would create false confidence and is intentionally avoided.
+The manifest and configuration files have been reconstructed and committed, but **the commands have not yet been executed**. The source-level regression suite currently contains 40 test cases; those are not evidence of passing runtime tests.
 
-## Next recovery gates
-
-1. Obtain the publicly served Preview HTML and follow its exact asset URLs.
-2. Save every successfully retrieved asset at its original path; log inaccessible paths separately.
-3. Compare discovered frontend API calls and role entry points against the recovered Worker.
-4. Recover or reconstruct a reproducible build configuration from the actual frontend files.
-5. Reconcile each applied migration with the schema snapshot and D1 metadata before creating any migration files.
-6. Run the complete test/build suite only after the source tree and test harness are present.
-
-This inventory is evidence tracking only. It does not authorize deployment, D1 writes, migrations, or Production changes.
+No deployment, D1 writes, migrations, secret reads or Production changes were performed. Do not deploy until the missing assets and migrations are reconciled, the reconstructed configuration is reviewed, and syntax/tests/build checks have actually passed.
