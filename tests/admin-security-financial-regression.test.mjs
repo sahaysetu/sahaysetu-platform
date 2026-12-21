@@ -429,13 +429,16 @@ test("Doctor exception update and removal are Admin-gated and protect existing a
 });
 
 
-test("account recovery inserts a fresh token on first issuance and binds it to the exact pending request transition", () => {
+test("account recovery inserts a fresh token only after the pending request transition", () => {
   const start = worker.indexOf('if(p==="/api/v1/admin/account-recovery-requests/issue"');
   const end = worker.indexOf('if(p==="/api/v1/admin/agent-applications"', start);
   const route = worker.slice(start, end);
-  assert.match(route, /reset_token_id=\? WHERE id=\? AND status='pending'/);
-  assert.match(route, /INSERT INTO staff_password_reset_tokens[\s\S]*?WHERE EXISTS\(SELECT 1 FROM account_recovery_requests WHERE id=\? AND status='issued' AND reviewed_by=\? AND reset_token_id=\?\)/);
-  assert.match(route, /INSERT INTO password_reset_tokens[\s\S]*?WHERE EXISTS\(SELECT 1 FROM account_recovery_requests WHERE id=\? AND status='issued' AND reviewed_by=\? AND reset_token_id=\?\)/);
+  assert.match(route, /status='issued',reviewed_by=\?,reviewed_at=datetime\('now'\) WHERE id=\? AND status='pending'/);
+  assert.match(route, /INSERT INTO staff_password_reset_tokens[\\s\\S]*?WHERE changes\(\)=1/);
+  assert.match(route, /INSERT INTO password_reset_tokens[\\s\\S]*?WHERE changes\(\)=1/);
+  assert.match(route, /UPDATE password_reset_tokens SET used_at=datetime\('now'\) WHERE user_id=\? AND id<>\?/);
+  assert.match(route, /UPDATE staff_password_reset_tokens SET used_at=datetime\('now'\) WHERE staff_id=\? AND id<>\?/);
+  assert.match(route, /UPDATE account_recovery_requests SET reset_token_id=\? WHERE id=\? AND status='issued'/);
   assert.match(route, /WHERE EXISTS\(SELECT 1 FROM staff_password_reset_tokens WHERE id=\?\)/);
   assert.match(route, /WHERE EXISTS\(SELECT 1 FROM password_reset_tokens WHERE id=\?\)/);
   assert.match(route, /const resetUrl=/);
