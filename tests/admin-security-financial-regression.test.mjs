@@ -599,3 +599,13 @@ test("user and staff session expiry uses parsed timestamps rather than lexicogra
   assert.doesNotMatch(userHelper, /s\.expires_at>datetime\('now'\)/);
   assert.doesNotMatch(staffHelper, /s\.expires_at>datetime\('now'\)/);
 });
+
+test("video booking fee snapshot is revalidated atomically against the effective fee row", () => {
+  const start = worker.indexOf('const requestRef=ref();');
+  const end = worker.indexOf('try{\n const results=await env.DB.batch(statements);', start);
+  const booking = worker.slice(start, end);
+  assert.match(booking, /INSERT INTO service_requests[\s\S]*?SELECT[\s\S]*?WHERE \?<>\"video\" OR/);
+  assert.match(booking, /consultation_fee_paise IS \? AND \(effective_from IS NULL OR effective_from<=\?\) AND \(effective_to IS NULL OR effective_to>=\?\)/);
+  assert.match(booking, /INSERT INTO appointment_coordination\(request_ref\) SELECT \? WHERE EXISTS\(SELECT 1 FROM service_requests WHERE reference=\?\)/);
+  assert.match(booking, /INSERT INTO telemedicine_consents\(request_ref,consent_version,consented\) SELECT \?,/);
+});
