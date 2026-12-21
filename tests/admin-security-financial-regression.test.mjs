@@ -217,3 +217,23 @@ test("appointment clinic reassignment is conditional on the previous clinic and 
   assert.match(route, /appointment_clinic_assigned/);
   assert.match(route, /WHERE changes\(\)=1/);
 });
+
+
+test("diagnostic test offer creation inserts catalogue, offer and actor audit in one D1 batch", () => {
+  const route = worker.split("\n").find(line => line.startsWith('if(p==="/api/v1/admin/lab-tests"&&m==="POST")')) ?? "";
+  assert.match(route, /INSERT OR IGNORE INTO diagnostic_test_catalogue/);
+  assert.match(route, /INSERT INTO lab_tests[\s\S]*?SELECT[\s\S]*?WHERE EXISTS\(SELECT 1 FROM diagnostic_test_catalogue/);
+  assert.match(route, /INSERT INTO audit_logs[\s\S]*?SELECT \?,\?,\?,\? WHERE changes\(\)=1/);
+  assert.match(route, /await env\.DB\.batch\(\[/);
+  assert.match(route, /results\[1\]\?\.meta\?\.changes>0/);
+});
+
+test("diagnostic package creation validates distinct active same-lab tests and commits all links with audit", () => {
+  const route = worker.split("\n").find(line => line.startsWith('if(p==="/api/v1/admin/lab-packages"&&m==="POST")')) ?? "";
+  assert.match(route, /rawTestIds\.length!==testIds\.length/);
+  assert.match(route, /lab_id=\? AND is_active=1/);
+  assert.match(route, /INSERT INTO lab_package_tests SELECT \?,\? WHERE EXISTS/);
+  assert.match(route, /DELETE FROM lab_packages WHERE id=\? AND \(SELECT COUNT\(\*\) FROM lab_package_tests/);
+  assert.match(route, /lab_package_created/);
+  assert.match(route, /await env\.DB\.batch\(statements\)/);
+});
