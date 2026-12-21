@@ -25,35 +25,35 @@ Git blob SHA-1 values and sizes are taken from the current Git tree. `EXACT` mea
 
 ### HTML entry pages
 
-| Captured file | Candidate file | Reference bytes | Candidate bytes | Result |
-|---|---|---:|---:|---|
-| `pages/index.html` | `public/index.html` | 78,089 | 77,246 | CHANGED |
-| `pages/admin.html` | `public/admin.html` | 3,531 | 3,531 | EXACT |
-| `pages/admin-centre.html` | `public/admin-centre.html` | 3,531 | 3,531 | EXACT |
-| `pages/prescription.html` | `public/prescription.html` | 4,482 | 4,482 | EXACT |
+| Captured file | Candidate file | Ref bytes / Git blob | Candidate bytes / Git blob | Result |
+|---|---|---|---|---|
+| `pages/index.html` | `public/index.html` | 78,089 / `1d9711e81669a0c75405626eba1aae4da09140a3` | 77,246 / `9ee7f24c4b487cabf5cc790b8f184bd57a756135` | CHANGED |
+| `pages/admin.html` | `public/admin.html` | 3,531 / `4fea759f5d7b0d1985f3e45702cb95a2aeb883fa` | 3,531 / `4fea759f5d7b0d1985f3e45702cb95a2aeb883fa` | EXACT |
+| `pages/admin-centre.html` | `public/admin-centre.html` | 3,531 / `4fea759f5d7b0d1985f3e45702cb95a2aeb883fa` | 3,531 / `4fea759f5d7b0d1985f3e45702cb95a2aeb883fa` | EXACT |
+| `pages/prescription.html` | `public/prescription.html` | 4,482 / `5d337a234b47cad834da20a398dc72ba4321a98f` | 4,482 / `5d337a234b47cad834da20a398dc72ba4321a98f` | EXACT |
 
 HTML result: **3/4 exact**. The main patient page has intentional UI/workflow changes, including removal of the retired Doctor single-session schedule form and newer account/Agent flows. Preserve the captured original separately.
 
 ### JavaScript and CSS resources
 
-| Captured file | Candidate file | Reference bytes | Candidate bytes | Result |
-|---|---|---:|---:|---|
-| `assets/diagnostics.js` | `public/diagnostics.js` | 789 | 789 | EXACT |
-| `assets/journey-track.js` | `public/journey-track.js` | 6,219 | 6,344 | CHANGED |
-| `assets/admin-login.js` | `public/admin-login.js` | 2,194 | 2,194 | EXACT |
-| `assets/doctor-clinic-workspace.js` | `public/doctor-clinic-workspace.js` | 13,602 | 13,602 | EXACT |
-| `assets/app.js` | `public/app.js` | 190,246 | 190,433 | CHANGED |
-| `assets/telemedicine-catalogue.js` | `public/telemedicine-catalogue.js` | 3,174 | 3,174 | EXACT |
-| `assets/telemedicine.js` | `public/telemedicine.js` | 27,114 | 27,114 | EXACT |
-| `assets/booking-option-b.js` | `public/booking-option-b.js` | 8,836 | 8,836 | EXACT |
-| `assets/consumer-booking.js` | `public/consumer-booking.js` | 21,256 | 21,256 | EXACT |
-| `assets/doctor-workspace.js` | `public/doctor-workspace.js` | 13,939 | 13,939 | EXACT |
-| `assets/doctor-role-router.js` | `public/doctor-role-router.js` | 4,555 | 4,555 | EXACT |
-| `assets/styles.css` | `public/styles.css` | 131,415 | 133,354 | CHANGED |
-| `assets/profile-photo-upload.js` | `public/profile-photo-upload.js` | 4,871 | 4,871 | EXACT |
-| `assets/admin-centre.css` | `public/admin-centre.css` | 19,200 | 19,200 | EXACT |
-| `assets/admin-centre.js` | `public/admin-centre.js` | 85,006 | 90,988 | CHANGED |
-| `assets/prescription.js` | `public/prescription.js` | 6,128 | 6,128 | EXACT |
+| Captured file | Candidate file | Ref bytes / Git blob | Candidate bytes / Git blob | Result |
+|---|---|---|---|---|
+| `assets/diagnostics.js` | `public/diagnostics.js` | 789 / `3fbad2aadad800040763e85314caedfab0797ee5` | 789 / `3fbad2aadad800040763e85314caedfab0797ee5` | EXACT |
+| `assets/journey-track.js` | `public/journey-track.js` | 6,219 / `8d1de1ad5c2284fad92948be58d4d9a9c4efe216` | 6,344 / `bdc6f5ceaaccb0bc0c88f131e82d7aa9e40e5dc2` | CHANGED |
+| `assets/admin-login.js` | `public/admin-login.js` | 2,194 / `e49c0ef6aacf0195845f984ff0e6dd25a181693c` | 2,194 / `e49c0ef6aacf0195845f984ff0e6dd25a181693c` | EXACT |
+| `assets/doctor-clinic-workspace.js` | `public/doctor-clinic-workspace.js` | 13,602 / `ffd7e896385b6ae379159e4124eb69511eaa1287` | 13,602 / `ffd7e896385b6ae379159e4124eb69511eaa1287` | EXACT |
+| `assets/app.js` | `public/app.js` | 190,246 / `3656bc660d875d491bab4ed958c861fa8b283ed8` | 190,433 / `1689eae3daa8011a411cfd7d9b3300d52fc6d5e2` | CHANGED |
+| `assets/telemedicine-catalogue.js` | `public/telemedicine-catalogue.js` | 3,174 / `5f458b0426448cb1041d07a56fb2b25d5af41bbe` | 3,174 / `5f458b0426448cb1041d07a56fb2b25d5af41bbe` | EXACT |
+| `assets/telemedicine.js` | `public/telemedicine.js` | 27,114 / `a855c97a67849f7827c011b1d2a1b4ead00b2781` | 27,114 / `a855c97a67849f7827c011b1d2a1b4ead00b2781` | EXACT |
+| `assets/booking-option-b.js` | `public/booking-option-b.js` | 8,836 / `cd80e4f14f7932610d409f186095288777126ba6` | 8,836 / `cd80e4f14f7932610d409f186095288777126ba6` | EXACT |
+| `assets/consumer-booking.js` | `public/consumer-booking.js` | 21,256 / `0f80bc8a8ad15b4a4d15f26931563214bbdf06de` | 21,256 / `0f80bc8a8ad15b4a4d15f26931563214bbdf06de` | EXACT |
+| `assets/doctor-workspace.js` | `public/doctor-workspace.js` | 13,939 / `c210c6ea34e9694f7fb55d23793d1a6d6c09c60c` | 13,939 / `c210c6ea34e9694f7fb55d23793d1a6d6c09c60c` | EXACT |
+| `assets/doctor-role-router.js` | `public/doctor-role-router.js` | 4,555 / `1cac94380e70a48b09902d0fcdabbfa80bd89814` | 4,555 / `1cac94380e70a48b09902d0fcdabbfa80bd89814` | EXACT |
+| `assets/styles.css` | `public/styles.css` | 131,415 / `892592b8071ea9e780fbd65d36d4a4000e49ba75` | 133,354 / `f9872725146b47fd97c744f1bad6183104e9545c` | CHANGED |
+| `assets/profile-photo-upload.js` | `public/profile-photo-upload.js` | 4,871 / `d7a417dcd74533f9c5b32c7f97449e799a20d3ae` | 4,871 / `d7a417dcd74533f9c5b32c7f97449e799a20d3ae` | EXACT |
+| `assets/admin-centre.css` | `public/admin-centre.css` | 19,200 / `dbbe618d010c2d962ccf21d4869232d87439a9be` | 19,200 / `dbbe618d010c2d962ccf21d4869232d87439a9be` | EXACT |
+| `assets/admin-centre.js` | `public/admin-centre.js` | 85,006 / `7922d867b5af20293ea3ce45481a7e4ae5299d50` | 90,988 / `76d822c7fc60ab43af3a4f7fb23c915c783b4f8d` | CHANGED |
+| `assets/prescription.js` | `public/prescription.js` | 6,128 / `9b0477a0ee91e50d9e11ead0cad369240293df72` | 6,128 / `9b0477a0ee91e50d9e11ead0cad369240293df72` | EXACT |
 
 JavaScript/CSS result: **12/16 exact**. Four candidate resources differ: JourneyTrack, app, shared styles and Admin centre JS. These contain later UI/lifecycle repairs; each difference must remain traceable to a specific change and regression evidence. The captured originals remain available under the reference directory.
 
