@@ -459,7 +459,7 @@ test("provider home-collection cancellation reconciles the diagnostic order even
   assert.match(route, /UPDATE collection_jobs SET status='cancelled'/);
   assert.match(route, /UPDATE diagnostic_orders SET tracking_status='cancelled'[\s\S]*?AND NOT EXISTS\(SELECT 1 FROM collection_jobs WHERE request_ref=\? AND status NOT IN \('cancelled'\)\)/);
   assert.match(route, /\.bind\(rr,rr,status,rr\)/);
-  assert.match(route, /provider_request_"\+status[\s\S]*?WHERE EXISTS\(SELECT 1 FROM service_requests WHERE reference=\? AND status=\?\)/);
+  assert.match(route, /INSERT INTO audit_logs[\s\S]*?WHERE EXISTS\(SELECT 1 FROM service_requests WHERE reference=\? AND status=\?\)\)\.bind\(user\.id,"provider_request_"\+status/);
 });
 
 test("Admin collection-plan writes cannot change a job without its linked active service request", () => {
@@ -491,5 +491,5 @@ test("Admin home-collection cancellation reconciles diagnostic tracking when the
   assert.match(route, /UPDATE collection_jobs SET status='cancelled'/);
   assert.match(route, /UPDATE diagnostic_orders SET tracking_status='cancelled'[\s\S]*?AND NOT EXISTS\(SELECT 1 FROM collection_jobs WHERE request_ref=\? AND status NOT IN \('cancelled'\)\)/);
   assert.match(route, /\.bind\(rr,rr,st,rr\)/);
-  assert.match(route, /bind\(actor\.id,"request_"\+st[\s\S]*?WHERE EXISTS\(SELECT 1 FROM service_requests WHERE reference=\? AND status=\?\)/);
+  assert.match(route, /INSERT INTO audit_logs[\s\S]*?WHERE EXISTS\(SELECT 1 FROM service_requests WHERE reference=\? AND status=\?\)\)\.bind\(actor\.id,"request_"\+st/);
 });
