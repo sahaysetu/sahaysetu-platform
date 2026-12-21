@@ -33,3 +33,5 @@ jobs:
 
       - name: Run complete verification once
         run: npm run verify
+
+# Trigger the single authorized verification run.
