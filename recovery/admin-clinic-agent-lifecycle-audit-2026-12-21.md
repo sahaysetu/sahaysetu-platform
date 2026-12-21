@@ -209,7 +209,7 @@ The source changes and regression test file are committed. Assertions have been 
 
 - Laboratory tracking updates remain restricted to authenticated Laboratory roles, a verified active Laboratory profile, and an order whose diagnostic_orders.lab_id matches that profile.
 - Found a role/profile boundary gap in POST /api/v1/account/provider/request-status: after rejecting Doctor users, the provider lookup did not constrain provider_type. A Laboratory-role session linked to an inconsistent Doctor provider row could have targeted that Doctor provider's requests. The lookup now explicitly requires provider_type='laboratory' and a verified active profile before any order is read or changed.
-- Order status updates continue to require service_requests.provider_id ownership. Home-collection cancellation/rejection checks that collection has not started, conditionally updates the request, cancels any eligible job, reconciles diagnostic tracking even when the optional collection-job row is absent, and writes the audit/history in the same D1 batch.
+- Order status updates continue to require service_requests.provider_id ownership. Home-collection cancellation/rejection checks that collection has not started, conditionally updates the request, cancels any eligible job, records the collection-job history transition when a job row exists, reconciles diagnostic tracking even when the optional collection-job row is absent, and writes the audit/history in the same D1 batch.
 
 ### Collection Agent assignment, rejection and reassignment
 
@@ -227,6 +227,6 @@ Updated tests/caller-worker-contract-regression.test.mjs to **11 test cases**. T
 4. Agent/Admin rejection history and atomic Admin decisions.
 5. Eligible Agent reassignment and pending-response reset.
 
-A fresh static source-to-source check passed **13/13 targeted assertions** across the current Worker, Patient/Agent UI callers, Doctor V2 availability caller, saved-address/cart contracts, Lab status route and JourneyTrack. This is a static in-memory check only. The Node test runner and the complete consolidated suite have **not** been executed in this workflow; do not treat these checks as runtime verification.
+A fresh static source-to-source check passed **15/15 targeted assertions** across the current Worker, Patient/Agent UI callers, Doctor V2 availability caller, saved-address/cart contracts, Lab status route and JourneyTrack. This is a static in-memory check only. The Node test runner and the complete consolidated suite have **not** been executed in this workflow; do not treat these checks as runtime verification.
 
 No GitHub Actions workflow was run. No Preview deployment, D1 write, migration or Production change was made.
