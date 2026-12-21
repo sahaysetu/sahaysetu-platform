@@ -126,6 +126,7 @@ test("Laboratory cancellation remains scoped to its verified provider and reconc
   const route = worker.slice(start, end);
   assert.match(route, /user\.role!=="laboratory"/);
   assert.match(route, /WHERE user_id=\? AND provider_type='laboratory'/);
+  assert.match(route, /WHERE user_id=\? AND provider_type='laboratory'/);
   assert.match(route, /WHERE sr\.reference=\? AND sr\.provider_id=\?/);
   assert.match(route, /d\.collection_method='home'/);
   assert.match(route, /NOT EXISTS\(SELECT 1 FROM collection_jobs/);
