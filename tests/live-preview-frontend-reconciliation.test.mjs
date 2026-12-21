@@ -52,10 +52,15 @@ test("Agent sign-in revokes a newly issued staff session when the account role i
   assert.match(loginHandler, /Authorization:'Bearer '\+d\.token/);
 });
 
-test("Collection journey maps a rejected agent assignment to awaiting reassignment", () => {
+test("rejected agent assignment is recorded by the Worker and rendered as awaiting reassignment", () => {
   assert.match(journey, /agent_assignment_rejected:'agent_assigned'/);
   assert.match(journey, /agent_assignment_rejected:'Agent declined assignment — awaiting reassignment'/);
   assert.match(journey, /titleForStatus\[e\.status\]/);
+  const response = route('if(p==="/api/v1/agent/job/respond"&&m==="POST")', 'if(p==="/api/v1/admin/staff"&&m==="POST")');
+  assert.match(response, /UPDATE collection_jobs SET status='unassigned'/);
+  assert.match(response, /agent_assignment_rejected/);
+  assert.match(response, /INSERT INTO diagnostic_status_history/);
+  assert.match(response, /await env\.DB\.batch\(statements\)/);
 });
 
 test("Admin cash reconciliation is read-only and connected to the Worker analytics GET route", () => {
