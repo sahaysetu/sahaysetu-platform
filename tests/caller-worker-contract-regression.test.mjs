@@ -29,7 +29,7 @@ test("Collection Agent can accept or reject a pending assigned job through the g
   const route = worker.slice(start, end);
   assert.match(route, /actor\.role!=="collection_agent"/);
   assert.match(route, /j\.agent_staff_id=\?/) ;
-  assert.match(route, /j\.status!=="assigned"\|\|\(job\.assignment_response\|\|"pending"\)!=="pending"/);
+  assert.match(route, /job\.status!=="assigned"\|\|\(job\.assignment_response\|\|"pending"\)!=="pending"/);
   assert.match(route, /assignment_response='accepted'/);
   assert.match(route, /assignment_response='rejected'/);
   assert.match(route, /agent_assignment_accepted/);
