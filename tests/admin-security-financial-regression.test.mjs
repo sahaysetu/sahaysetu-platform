@@ -90,3 +90,41 @@ test("Staff Admin clinic UI hides Super Admin-only mutation forms", () => {
     assert.ok(adminUi.includes('id="'+id+'"'), "missing expected protected form "+id);
   }
 });
+
+
+test("diagnostic cancellation history records the authenticated Admin actor and role", () => {
+  const start = worker.indexOf('if(p==="/api/v1/admin/requests/status"&&m==="POST")');
+  const end = worker.indexOf('if(p==="/api/v1/admin/clinic-closures"', start);
+  const route = worker.slice(start, end);
+  assert.match(route, /diagnostic_status_history[\s\S]*SELECT \?,\?,\?,\?,\?,'Home collection booking cancellation by Admin'/);
+  assert.match(route, /bind\("DSH-"\+crypto\.randomUUID\(\),rr,"cancelled",actor\.id,actor\.role\)/);
+  assert.doesNotMatch(route, /'cancelled','admin','admin'/);
+});
+
+test("provider document decision and audit are atomic and conditional on pending status", () => {
+  const start = worker.indexOf('if(p==="/api/v1/admin/provider-documents/review"');
+  const end = worker.indexOf('if(p.startsWith("/api/v1/admin/provider-documents/")', start);
+  const route = worker.slice(start, end);
+  assert.match(route, /const statements=\[env\.DB\.prepare\("UPDATE provider_documents/);
+  assert.match(route, /INSERT INTO audit_logs\(actor,action,entity_ref,details\) SELECT \?,\?,\?,\? WHERE changes\(\)=1/);
+  assert.match(route, /await env\.DB\.batch\(statements\)/);
+});
+
+test("clinic OPD session creation and actor audit are one atomic batch", () => {
+  const start = worker.indexOf('if(p==="/api/v1/admin/clinic-sessions"&&m==="POST")');
+  const end = worker.indexOf('if(p==="/api/v1/admin/clinic-closures"&&m==="GET")', start);
+  const route = worker.slice(start, end);
+  assert.match(route, /await env\.DB\.batch\(\[env\.DB\.prepare\("INSERT INTO clinic_sessions/);
+  assert.match(route, /clinic_opd_session_created/);
+  assert.match(route, /actor_role:actor\.role/);
+});
+
+test("closing an invalid recovery request and recording its audit are atomic", () => {
+  const start = worker.indexOf('if(p==="/api/v1/admin/account-recovery-requests/issue"');
+  const end = worker.indexOf('if(p==="/api/v1/admin/agent-applications"', start);
+  const route = worker.slice(start, end);
+  assert.match(route, /const closed=await env\.DB\.batch\(\[/);
+  assert.match(route, /account_recovery_closed/);
+  assert.match(route, /WHERE changes\(\)=1/);
+  assert.match(route, /closed\[0\]\?\.meta\?\.changes>0/);
+});
