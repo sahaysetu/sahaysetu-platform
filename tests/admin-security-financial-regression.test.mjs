@@ -256,3 +256,22 @@ test("Admin single-session availability mutations are location-scoped, condition
   assert.match(route, /await env\.DB\.batch\(\[/);
   assert.doesNotMatch(route, /await env\.DB\.prepare\("INSERT INTO audit_logs[\s\S]*?\.run\(\)/);
 });
+
+
+test("legacy availability mutation routes cannot bypass shared V2 revision control", () => {
+  const configGuard = worker.indexOf('if(p==="/api/v1/account/provider/config"&&m==="POST")return json');
+  const configRoute = worker.indexOf('if(p==="/api/v1/account/provider/config"&&(m==="GET"||m==="POST"))');
+  const adminGuard = worker.indexOf('if(p==="/api/v1/admin/availability"&&m==="POST")return json');
+  const adminLegacyMutation = worker.indexOf('if(p==="/api/v1/admin/availability"&&m==="POST"){');
+  assert.ok(configGuard >= 0 && configRoute > configGuard, "Doctor direct fee-write guard must run before the legacy config handler");
+  assert.ok(adminGuard >= 0 && adminLegacyMutation > adminGuard, "Admin single-session guard must run before the legacy mutation handler");
+  assert.match(worker.slice(configGuard, configRoute), /AVAILABILITY_V2_REQUIRED/);
+  assert.match(worker.slice(adminGuard, adminLegacyMutation), /AVAILABILITY_V2_REQUIRED/);
+  assert.match(worker, /if\(\(p==="\/api\/v1\/account\/provider\/availability\/publish"\|\|p==="\/api\/v1\/account\/provider\/availability"\)&&m==="POST"\)/);
+  assert.match(worker, /if\(p==="\/api\/v1\/admin\/availability\/bulk"&&m==="POST"\|\|p==="\/api\/v1\/account\/provider\/availability\/bulk"&&m==="POST"\)/);
+});
+
+test("active Doctor and Admin availability UIs publish through the versioned V2 routes", () => {
+  assert.match(doctorWorkspace, /\/api\/v1\/account\/provider\/availability\/publish/);
+  assert.match(adminWorkspace, /\/api\/v1\/admin\/availability\/bulk/);
+});
