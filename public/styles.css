@@ -1152,3 +1152,47 @@ button.doctor-clinic-book:hover,button.doctor-clinic-book:focus-visible{backgrou
 @media(max-width:700px){.doctor-discovery-head{align-items:flex-start}.doctor-directory-link{font-size:12px;padding-top:4px}.doctor-discovery-tools{margin:16px 0 12px;align-items:flex-start}.doctor-search-field{width:100%}.doctor-scroll-hint{margin-left:2px;font-size:10px}#doctorList.doctor-carousel{gap:12px;padding-bottom:14px}.doctor-carousel-card{flex-basis:min(78vw,285px);width:min(78vw,285px)}.doctor-carousel-arrow{display:none}.doctor-card-profile{padding:16px}.doctor-card-photo{width:72px;height:72px}}
 @media(max-width:380px){.doctor-card-trust{gap:4px}.doctor-card-verified,.doctor-card-video{font-size:9px}.doctor-card-name{font-size:15px}}
 @media(prefers-reduced-motion:reduce){#doctorList.doctor-carousel{scroll-behavior:auto}.doctor-carousel-card{transition:none}}
+
+
+/* Collection-agent access: aligned, responsive sign-in card */
+#agent-portal{
+  grid-column:1/-1;
+  justify-self:center;
+  width:min(100%,640px);
+  max-width:640px;
+  margin:24px auto 0;
+  padding:clamp(22px,3.2vw,34px);
+  border:1px solid #dce7e8;
+  border-radius:20px;
+  background:#fff;
+  box-shadow:0 14px 38px rgba(23,61,80,.07);
+}
+#agent-portal #agentLoginForm,
+#agent-portal #agentForgotForm{
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:15px;
+  width:100%;
+  margin:0;
+}
+#agent-portal #agentLoginForm h3,
+#agent-portal #agentForgotForm h3{
+  margin:0;
+  color:#173d50;
+  font-size:clamp(23px,2.4vw,29px);
+  line-height:1.2;
+}
+#agent-portal .agent-auth-eyebrow{margin:0 0 -8px;color:#16877f;font-size:11px;font-weight:800;letter-spacing:.14em}
+#agent-portal .agent-auth-intro{margin:-5px 0 3px;line-height:1.6}
+#agent-portal label{display:grid;gap:8px;min-width:0;color:#294653;font-size:14px;font-weight:700}
+#agent-portal input:not([type=checkbox]){box-sizing:border-box;width:100%;min-width:0;min-height:50px;margin:0;padding:12px 14px;border:1px solid #cbdadd;border-radius:11px;background:#fbfdfd;color:#173d50;font:inherit;font-size:16px;transition:border-color .18s,box-shadow .18s}
+#agent-portal input:not([type=checkbox]):focus{outline:0;border-color:#16877f;box-shadow:0 0 0 3px rgba(22,135,127,.13)}
+#agent-portal .wide{grid-column:auto;min-width:0}
+#agent-portal .wide>.btn{width:100%;min-height:50px;justify-content:center}
+#agent-portal .auth-shortcuts{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:17px;padding-top:17px;border-top:1px solid #e7eeee;font-size:13px}
+#agent-portal .auth-link{font:inherit;font-weight:750}
+#agent-portal :focus-visible{outline:3px solid rgba(22,135,127,.35);outline-offset:3px}
+@media(max-width:760px){
+  #agent-portal{width:100%;max-width:100%;margin-top:18px;padding:22px 18px;border-radius:16px}
+  #agent-portal .auth-shortcuts{gap:10px}
+}
