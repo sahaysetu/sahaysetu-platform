@@ -269,7 +269,7 @@ test("provider-clinic affiliation validates real calendar dates and atomically a
 test("Admin single-session availability mutations are retired in favour of the revision-checked V2 publisher", () => {
   const guard = worker.indexOf('if(p==="/api/v1/admin/availability"&&m==="POST")return');
   const legacy = worker.indexOf('if(p==="/api/v1/admin/availability"&&m==="POST"){');
-  const v2 = worker.indexOf('if(p==="/api/v1/admin/availability/bulk"&&m==="POST")');
+  const v2 = worker.indexOf('if(p==="/api/v1/admin/availability/bulk"&&m==="POST"');
   assert.ok(guard >= 0, "single-session route must be retired");
   assert.ok(legacy > guard, "retirement guard must run before the legacy handler");
   assert.ok(v2 > guard, "versioned bulk publisher must remain available");
