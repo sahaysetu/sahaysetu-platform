@@ -1,0 +1,36 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>SAHAYSETU | Prescription</title>
+<style>
+:root{color-scheme:light;--navy:#173d50;--teal:#159c9a;--ink:#202a30;--muted:#65737a;--line:#d9e0e3}
+*{box-sizing:border-box}body{margin:0;background:#f1f4f5;color:var(--ink);font:14px/1.5 Arial,Helvetica,sans-serif}
+.toolbar{max-width:900px;margin:18px auto;display:flex;gap:10px;justify-content:flex-end;padding:0 16px}
+button{border:0;border-radius:8px;background:var(--navy);color:white;padding:11px 16px;font-weight:700;cursor:pointer}
+.sheet{max-width:900px;margin:0 auto 28px;background:#fff;padding:20px 34px;box-shadow:0 8px 30px #102a3815}
+.header{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;border-bottom:2px solid var(--teal);padding-bottom:10px}
+.brand{display:flex;align-items:center;gap:12px;color:var(--navy);font-weight:800;font-size:22px}.brand img{width:132px;max-height:62px;object-fit:contain;object-position:left center}
+.doctor{text-align:right;max-width:55%;color:var(--navy)}.doctor h2{margin:0;font-size:19px}.doctor p{margin:2px 0;color:var(--muted)}
+h1{font-size:18px;letter-spacing:1.2px;text-align:center;margin:12px 0 14px;color:var(--navy)}
+.patient{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px;background:#f5f8f8;padding:10px 12px;border-radius:8px}
+.field small{display:block;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.5px}.field strong{display:block;margin-top:2px}
+section{margin-top:14px}section h3{font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--navy);border-bottom:1px solid var(--line);padding-bottom:5px;margin:0 0 8px}
+p{margin:5px 0;white-space:pre-wrap}.rx{font-size:28px;font-family:Georgia,serif;font-style:italic;color:var(--teal)}
+table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:left;vertical-align:top;border:1px solid var(--line);padding:7px}th{background:#f5f8f8;color:var(--navy)}.medicine-print-name{color:#000!important}
+.follow{background:#f5f8f8;padding:12px;border-radius:8px}.emergency{margin-top:20px;padding:12px 14px;border-left:4px solid #c47a24;background:#fff8ed;font-size:12px}
+.signature{margin:28px 0 12px auto;width:260px;text-align:right}.signature strong{display:block;color:var(--navy)}.signature small{display:block;color:var(--muted)}
+.footer{border-top:1px solid var(--line);padding-top:10px;margin-top:22px;text-align:center;color:var(--muted);font-size:10px}
+.loading,.error{max-width:900px;margin:24px auto;padding:24px;background:white;border-radius:10px}
+@media(max-width:640px){.sheet{padding:22px 16px;margin:0}.header{gap:10px}.brand img{width:105px}.doctor h2{font-size:15px}.patient{grid-template-columns:1fr 1fr}.patient .field:first-child{grid-column:1/-1}}
+@media print{html,body{background:#fff!important;font-size:10pt!important;line-height:1.35!important;margin:0!important;padding:0!important}.medicine-print-name{color:#000!important;-webkit-print-color-adjust:economy;print-color-adjust:economy}.toolbar{display:none!important}.sheet{width:100%!important;max-width:none!important;margin:0!important;padding:10mm 12mm!important;box-shadow:none!important;zoom:var(--print-scale,1)}.header{padding-bottom:8px;gap:16px}.brand img{width:115px;max-height:50px}.doctor h2{font-size:15pt}.doctor p{font-size:9pt;margin:1px 0}.patient{gap:7px;padding:8px 10px}.field small{font-size:8pt}.field strong{font-size:10pt;margin-top:1px}h1{font-size:15pt;margin:9px 0 10px}section{margin-top:10px}section h3{font-size:9.5pt;padding-bottom:3px;margin-bottom:5px}p{margin:3px 0}.rx{font-size:22pt}table{font-size:9pt}th,td{padding:5px 6px}.follow{padding:8px}.emergency{margin-top:12px;padding:8px 10px;font-size:9pt}.signature{margin:14px 0 7px auto;font-size:9pt}.footer{margin-top:10px;padding-top:5px;font-size:8pt}section,table,.emergency,.signature,.patient{break-inside:avoid;page-break-inside:avoid}@page{size:A4 portrait;margin:0}}
+</style>
+</head>
+<body>
+<div class="toolbar"><button id="printPrescription" type="button">Print / Save as PDF</button></div>
+<div id="prescriptionState" class="error">A valid secure prescription link is required.</div>
+<main id="prescriptionContent" class="sheet" hidden=""></main>
+<script src="/prescription.js?v=prescription-revamp-1" defer=""></script>
+
+</body></html>
