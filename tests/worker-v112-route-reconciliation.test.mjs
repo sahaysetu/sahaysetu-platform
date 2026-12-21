@@ -81,3 +81,14 @@ test("fee route reconciliation tests cover the version-checked Doctor and Admin 
   assert.ok(titles.includes("legacy Doctor and Admin fee-write endpoints are retired before their old handlers"));
   assert.ok(titles.includes("legacy Admin affiliation form links Doctors without submitting fee values"));
 });
+
+test("remaining v112 semantic route deltas map to dedicated regression coverage", () => {
+  const titles = allTestTitles(securityTests);
+  assert.ok(titles.includes("clinic-wide Doctor exceptions apply to every affiliated clinic and are loaded by both slot paths"));
+  assert.ok(titles.includes("telemedicine stale version rejection cannot revoke the previously valid prescription link"));
+  assert.ok(titles.includes("provider home-collection cancellation reconciles the diagnostic order even without a collection-job row"));
+  assert.ok(titles.includes("Admin home-collection cancellation reconciles diagnostic tracking when the optional job row is missing"));
+  assert.ok(worker.includes("AND (clinic_id=? OR clinic_id IS NULL)"));
+  assert.ok(worker.includes("AND EXISTS(SELECT 1 FROM telemedicine_record_versions WHERE request_ref=? AND version=? AND doctor_user_id=?)"));
+  assert.ok(worker.includes("AND NOT EXISTS(SELECT 1 FROM collection_jobs WHERE request_ref=? AND status NOT IN ('cancelled'))"));
+});
