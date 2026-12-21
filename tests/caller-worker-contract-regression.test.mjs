@@ -131,6 +131,7 @@ test("Laboratory cancellation remains scoped to its verified provider and reconc
   assert.match(route, /WHERE sr\.reference=\? AND sr\.provider_id=\?/);
   assert.match(route, /d\.collection_method='home'/);
   assert.match(route, /NOT EXISTS\(SELECT 1 FROM collection_jobs/);
+  assert.match(route, /collection_job_history\(request_ref,actor_id,old_status,new_status,note\)/);
   assert.match(route, /diagnostic_status_history/);
   assert.match(route, /await env\.DB\.batch\(statements\)/);
   const status = worker.slice(worker.indexOf('if(p==="/api/v1/account/provider/diagnostic-status"&&m==="POST")'), worker.indexOf('// Admin login is handled'));
