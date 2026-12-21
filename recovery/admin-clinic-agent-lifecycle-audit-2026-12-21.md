@@ -111,3 +111,40 @@ The new/updated tests are committed as source, but the Node test runner has not 
 - Latest commits in this repair sequence: `10b4d6a5` (retire legacy direct clinic fee writes), `9794ad3e` (remove legacy form fee input), `30b0fef1` (remove legacy fee payload), `5eca481e` (fee-boundary regression), `ca85f6ae` (Doctor/Admin fee route regression suite), `0a00c2a4` (correct regression route extraction), `b276729b` (this report update).
 - Latest PR #1 head: `b276729bab6ec5d3a98ffbe7923ce22a2b656c88`; PR remains open, draft, unmerged, and reported `mergeable: false`.
 - No native test runner, GitHub Actions workflow, Preview deployment, D1 write/migration, or Production change was performed.
+
+
+## Remaining Worker route-family reconciliation against deployed v112
+
+Compared `src/worker.js` with the preserved `recovery/deployed-worker-v112/worker.js` using explicit route/method conditions.
+
+- Deployed v112 baseline: **113 distinct explicit route/method conditions**.
+- Candidate Worker: **120 distinct explicit route/method conditions**.
+- All 113 baseline conditions remain represented in the candidate; no explicit v112 route/method condition was dropped.
+- Seven candidate-only conditions are accounted for by the versioned fee guard and the added clinic-session, clinic-closure and Doctor-exception update/deactivation lifecycle endpoints.
+- The route inventory and expected additions are now guarded by `tests/worker-v112-route-reconciliation.test.mjs`.
+
+### Confirmed route deltas and regression mapping
+
+| Route family | Confirmed candidate difference | Regression evidence |
+|---|---|---|
+| Admin appointment clinic reassignment | Conditional previous-clinic update and audit in one D1 batch; rejects stale reassignment | `appointment clinic reassignment is conditional on the previous clinic and atomically audited` |
+| Clinic master and verification | Conditional update/verification results and audit only when the clinic row changes | `clinic update checks the conditional write and only audits a changed clinic`; `clinic verification and audit are atomic and only record a new verification` |
+| Provider documents | Stores the authenticated reviewer ID and batches the pending-only decision with actor audit | `provider document decision and audit are atomic and conditional on pending status` |
+| Staff accounts | Creation and audit are batched; deactivation conditionally changes active state, audits, and revokes sessions in one batch | `staff account creation and audit are atomic`; `staff deactivation, session revocation and audit are one conditional batch`; `staff deactivation audit is recorded even when there are no active sessions` |
+| Provider applications | Review is conditional on pending status, links the provider/documents as part of the approval transaction and records the authenticated reviewer | `provider application approval and rejection are atomic, conditional and actor-attributed`; `provider application review safely links pre-created laboratory drafts and documents only after approval` |
+| Collection Agent applications | Approval/rejection is conditional on pending status; account/profile creation and actor audit are committed together; Super Admin gate is enforced | `collection-agent approval and rejection are conditional on the pending application transition` |
+| Privacy requests | List and review are Super Admin-only; patient anonymisation, request completion, retention event and audit are committed atomically | `privacy request list and review require Super Admin at the API boundary`; `patient anonymisation, request completion and audit are committed in one D1 batch` |
+| Diagnostic test offers | Catalogue and offer creation are committed with conditional audit; duplicate/normalized catalogue linking is handled in the transaction | `diagnostic test offer creation inserts catalogue, offer and actor audit in one D1 batch`; `lab offer update audit is conditional on the offer row changing` |
+| Diagnostic packages | Rejects duplicate IDs, requires active same-lab offers, inserts package/test links and audit in one batch; update audit is conditional | `diagnostic package creation validates distinct active same-lab tests and commits all links with audit`; `diagnostic package update and audit are conditional in one batch` |
+| Shared availability and fee routes | Retires legacy single-session and direct fee writers; Doctor/Admin fees use the version-checked weekly availability batch | `legacy Admin single-session availability mutations are retired in favour of the revision-checked V2 publisher`; fee-route reconciliation tests listed above |
+| Clinic sessions, closures and Doctor exceptions | Adds update/deactivation routes, appointment-conflict guards, audit batching and Super Admin-only UI controls where required | `tests/admin-clinic-agent-lifecycle-regression.test.mjs` and the named lifecycle assertions in `tests/admin-security-financial-regression.test.mjs` |
+
+### Static reconciliation check
+
+A source-to-source check against the fetched branch files confirmed:
+- 113/113 baseline route/method conditions retained.
+- Exactly the seven documented candidate-only conditions.
+- All 28 named regression-test titles referenced by the route-reconciliation test are present in the existing test files.
+- The new route inventory test contains checks for baseline retention, exact candidate-only routes, and route-family regression mapping.
+
+These are source assertions only. The native Node test runner and `npm run verify` remain unexecuted in this workflow. No GitHub Actions run/minutes, Preview deployment, D1 write/migration, or Production change was made.
