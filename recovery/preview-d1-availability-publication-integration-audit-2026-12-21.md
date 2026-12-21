@@ -40,11 +40,13 @@ The four publication records include:
 
 The current revision table has one clinic scope at version 1. Current legacy availability has two active rows (one telemedicine and one clinic session); the other five are inactive. These datasets do not establish a reliable one-to-one correspondence between the current revision token, current legacy availability rows, and publication records.
 
-## Interpretation
+## Source-history cross-check and interpretation
 
-This is not simply a missing index or a trigger mismatch. It is an architecture integration gap or intentional compatibility split that must be resolved from migration history and source history before changing anything.
+The current repository's recent V2 route-integrity commits describe V2 as a **revision-token-controlled shared availability write flow**. The commit that retired older direct-write routes confirms that the intended active endpoints are the Doctor publication endpoint and Admin bulk endpoint, both of which delegate to the shared publisher. That publisher writes the legacy `provider_availability` rows under a compare-and-swap revision token. Thus, the word “V2” in the current Worker does not, by itself, mean that the separate publication tables are expected to be the active runtime source.
 
-The Worker is internally consistent with the trigger's legacy fallback in the sense that booking discovery and booking insertion both operate without a publication ID. But it does not implement the publication-ID workflow represented by the schema and trigger design. The endpoint's response text describing a shared Patient/Doctor/Admin schedule must not be read as proof that the publication tables are the active source of truth.
+The current repository tree contains no original migration SQL, and the available source-file commit history does not establish when or why the publication tables and their legacy backfill records were introduced. The strongest conclusion supported by evidence is therefore narrower: current Worker discovery, publishing, and booking all use `provider_availability` plus `provider_availability_revisions`; the separate publication tables are not used by the current Worker; and the historical reason for retaining them is unproven. This may be an intentional later architecture simplification or an incomplete migration. It must not be labelled a confirmed runtime defect until original migration/source history is recovered.
+
+The Worker is internally consistent with the trigger's legacy fallback because booking discovery and booking insertion both operate without a publication ID. The response text describing a shared Patient/Doctor/Admin schedule is accurate for the shared legacy table and revision-token flow, but does not establish that publication-table records are current.
 
 ## Required next recovery checks
 
