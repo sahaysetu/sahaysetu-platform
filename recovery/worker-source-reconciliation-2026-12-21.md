@@ -1,0 +1,114 @@
+# Worker source reconciliation — 2026-12-21
+
+## Scope and safety
+
+Read-only comparison of the complete deployed Worker version 112 source modules against repository `main` and `repair/conditional-batch-integrity`.
+
+No Worker upload/deployment, binding change, D1 write/migration, Production operation, merge, or GitHub Actions run was performed.
+
+## Baseline
+
+- Account: `sahaysetu`
+- Account ID: `13c08b52728508bc993b47ad8e352d4c`
+- Worker: `sahaysetu-platform-preview`
+- Deployed version: 112
+- Version ID: `02bc40a4-1852-460a-a63d-e102a9dbed55`
+- Deployment source annotation: `sahaysetu2/sahaysetu-platform`, commit `e98152b7a03af9d04d34f45640a2d80af5bfa7b2`, PR #236.
+- Repository branch at comparison: `repair/conditional-batch-integrity`.
+
+## Complete module content comparison
+
+The Cloudflare Worker Script Content v2 endpoint returned a complete 263,113-character multipart body. Both JavaScript module parts were extracted from that response and hashed as UTF-8 content with SHA-256.
+
+| Module | Deployed bytes | Deployed SHA-256 | Repair branch bytes | Repair branch Git blob | Byte-identical? |
+|---|---:|---|---:|---|---|
+| `worker.js` | 258,570 | `7ac2a4d59f2c433f15c3cbbe989ebda11f4bb22493bc85513e6c4ca38cd6cf4f` | 279,909 | `a53dd12caea698e48cc02eb88591f369af36f210` | No |
+| `clinic-availability.js` | 4,103 | `edba705bc7b088a67680c096ecd2e347927eafd8b7314e6acdc9ea133beb0db1` | 5,051 | `9d219d4b9da8d7b91a5224fd9a7b6e55686555e7` | No |
+
+The same repository files were compared against `main`; neither deployed module is byte-identical to `main` either.
+
+For reference, repository Git blob IDs:
+- `src/worker.js` on main: `ed27f4a7a97ed0aa94e7bff63b70785558a9c25c`
+- `src/clinic-availability.js` on main: `9d219d4b9da8d7b91a5224fd9a7b6e55686555e7`
+
+## Structural comparison
+
+Line counts after CRLF-to-LF normalization:
+
+| Module | Deployed | Repair branch |
+|---|---:|---:|
+| `worker.js` | 938 | 1,004 |
+| `clinic-availability.js` | 56 | 69 |
+
+The line/set comparison is a structural diagnostic, not a complete semantic diff. It reports unique nonblank lines, not exact changed-line counts; minified and long single-line handlers make ordinary line-count comparisons misleading.
+
+## Confirmed behavioural/code deltas requiring review
+
+### 1. Doctor and clinic availability
+
+The deployed `clinic-availability.js`:
+- Filters date exceptions to the selected clinic only.
+- Filters active clinic sessions by clinic and weekday, without the repository's additional start/end-time validation.
+- Adds Doctor schedule windows directly.
+- Uses the Doctor schedule capacity as the slot capacity.
+- Adds extra-session templates without intersecting them against clinic session windows.
+
+The repository implementation:
+- Includes provider-wide exceptions (null/empty clinic scope) as well as clinic-specific exceptions.
+- Validates clinic session time boundaries.
+- Intersects Doctor availability with active clinic sessions.
+- Applies the lower of Doctor and clinic slot capacities.
+- Intersects extra sessions with clinic sessions.
+
+**Interpretation:** the repository contains more restrictive clinic-aware scheduling logic. Do not replace it with the deployed implementation without proving the required booking semantics. Verify this logic against the existing clinic/Doctor acceptance requirements and live database constraints.
+
+### 2. Worker atomicity and audit behaviour
+
+The deployed `worker.js` contains older direct-write patterns in several flows, including:
+- Direct staff-account create/deactivate handler paths.
+- Account-recovery close/issue flows that perform sequential writes.
+- Password-reset token updates/inserts and audit writes that are not all guarded by the same conditional transaction sequence.
+- Provider status and diagnostic side effects with less restrictive conditions in the compared sections.
+
+The repository candidate contains later protections, including:
+- Retired direct fee and single-session availability routes returning `AVAILABILITY_V2_REQUIRED`.
+- Conditional audit inserts tied to successful primary mutations.
+- Additional state/ownership conditions on sensitive record updates.
+- Grouped/batched writes for account recovery and reset-token issuance, with dependent operations guarded by `changes()` or existence predicates.
+- More restrictive conditions around diagnostic status side effects and financial reporting.
+
+**Interpretation:** these are not cosmetic differences. They may represent important later security, concurrency, and financial-integrity repairs. Preserve them as candidate improvements, but verify each against source tests and Preview runtime before any future deployment.
+
+### 3. Shared availability route retirement
+
+The repair branch explicitly retires the legacy Admin single-session availability mutation and direct provider-fee mutation in favour of revision-checked shared availability publication. The deployed source does not contain those same route guards in the compared source section.
+
+**Interpretation:** deploying the old Worker source wholesale could reintroduce paths that bypass shared availability revision control. Do not regress these protections merely to make source match the old deployment.
+
+## Historical source recovery limitation
+
+The deployed version metadata records original source commit `e98152b7a03af9d04d34f45640a2d80af5bfa7b2` and original repository `sahaysetu2/sahaysetu-platform`.
+
+The connected GitHub read for that commit and PR #236 returned HTTP 404. Cloudflare's documented GET Worker Version endpoint returns version metadata/resources (including script ETag, bindings and runtime settings), not the historical module source. The documented Worker Script Content v2 GET returns the current script content and does not expose a version selector.
+
+Cloudflare reports 112 historical versions. The latest annotated versions include source commit metadata, but the version-list/detail endpoints do not return their historical source bodies. This makes the version history valuable for locating original commits and deployment chronology, but it is not itself a historical source archive.
+
+## Reconciliation decision
+
+**Do not overwrite repository modules with deployed version 112. Do not deploy the current repair branch yet either.**
+
+The correct target is a reconciled source tree that:
+1. Recovers the original historical implementation wherever possible.
+2. Retains later correctness/security/atomicity improvements that are supported by tests and acceptance requirements.
+3. Explains every material difference between the deployed baseline and the candidate.
+4. Has native automated-test and Preview runtime evidence before a new deployment is considered.
+
+## Next actions
+
+1. Locate an accessible archive/clone/export of `sahaysetu2/sahaysetu-platform` or its commit `e98152b7a03af9d04d34f45640a2d80af5bfa7b2`.
+2. Preserve the complete deployed version 112 module source as an immutable reference artifact if a byte-preserving export path is available.
+3. Produce focused function/route-level diffs for the Worker, especially authentication, account recovery, availability, diagnostic booking, cash/receipt, report delivery and audit transactions.
+4. Validate every repository-only protection against the acceptance specification and tests.
+5. Continue frontend content reconciliation separately; do not treat Worker source comparison as completion of the website baseline.
+
+**Status:** deployed source retrieved and compared; semantic reconciliation remains open.
