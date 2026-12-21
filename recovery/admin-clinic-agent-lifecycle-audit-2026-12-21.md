@@ -14,7 +14,7 @@ The archived reference files were not modified.
 
 ### Authentication and Collection Agent access
 
-- Patient registration, sign-in and password recovery remain connected to the patient account APIs in `public/app.js`.
+- Patient registration, sign-in, forgot-password and reset-password forms are present in the homepage; `public/app.js` binds each form to its corresponding Worker route. A dedicated regression now protects all four links.
 - The candidate removes the obsolete legacy Admin availability form writer; the V2 Admin Control Centre remains the schedule writer.
 - The candidate's Collection Agent login handler now revokes a just-issued staff token if the returned role is not `collection_agent`, avoiding an orphaned wrong-role session.
 - The homepage contains a separate Collection Agent application form and sign-in form. The application posts to `POST /api/v1/agent/apply`; the backend stores a pending `collection_agent_applications` row. Staff login authenticates only active `staff_accounts`, and the Admin approval workflow is separate. This is intentionally approval-gated, not instant activation.
@@ -44,13 +44,13 @@ Coverage includes:
 4. Clinic closure update/removal authorization, conflict checks and audit batching.
 5. Doctor exception update/removal authorization, conflict checks and audit batching.
 6. Refresh of saved closure/exception lists after creation.
-7. Collection Agent application, pending state and approval-gated staff login.
+7. Patient create-account, sign-in, forgot-password and reset-password wiring from HTML through frontend handlers to Worker routes.\n8. Collection Agent application, pending state and approval-gated staff login.
 
 Additional UI correction: `public/admin-centre.js` hides the Super Admin-only closure/exception buttons from Staff Admin and refreshes closure/exception lists after creation.
 
 ## Verification status
 
-- Seven targeted source-to-source regression assertions were checked against the current fetched branch files; all seven passed.
+- Seven initial targeted source-to-source assertions passed; patient authentication wiring was then added as an eighth regression area. The combined static check is being rechecked after that addition.
 - This was a static in-memory source assertion check, **not** execution of the Node test runner.
 - Native `npm test`, `npm run check` and `npm run verify` remain pending because there is no connected repository shell/checkout in this workflow.
 - No GitHub Actions workflow was run and no Actions minutes were consumed.
