@@ -54,9 +54,12 @@ The current source includes these additional replay/concurrency guards:
 6. **Collection-agent milestones:** collection history and audit inserts now depend on the status-history row inserted by the current successful transition, not on an older matching event key.
 7. **Laboratory diagnostic status:** the audit row is conditional on the current status-history insert.
 8. **Provider and Admin booking status:** audit inserts now immediately follow and depend on the winning conditional service-request status update, before subsequent collection-job mutations.
-9. **Self-service patient deletion:** the account-disable write requires an active account; the retention event follows only a successful disable, and the endpoint checks the affected-row result.\n10. **Admin cash-payment history:** the 300-order page now fetches status history in 100-reference chunks to stay within D1's SQL-variable limit.
+9. **Self-service patient deletion:** the account-disable write requires an active account; the retention event follows only a successful disable, and the endpoint checks the affected-row result.
+10. **Admin cash-payment history:** the 300-order page now fetches status history in 100-reference chunks to stay within D1's SQL-variable limit.
 
-The Admin cash-payment history page can return 300 orders. Its original single `IN (...)` history lookup exceeded Preview D1's SQL-variable limit at 300 references. It now processes references in chunks of 100; the 100-reference query passes read-only `EXPLAIN`. The 300-reference failure was reproduced before the repair.\n\nThe 54 batch call sites were inventoried. All 32 inline arrays (71 statements) have matching static placeholder/bind counts. The 22 dynamically assembled arrays were reviewed for their state-transition gates, audit ordering, and post-batch affected-row checks. The repairs above close the stale replay gaps identified in that review.
+The Admin cash-payment history page can return 300 orders. Its original single `IN (...)` history lookup exceeded Preview D1's SQL-variable limit at 300 references. It now processes references in chunks of 100; the 100-reference query passes read-only `EXPLAIN`. The 300-reference failure was reproduced before the repair.
+
+The 54 batch call sites were inventoried. All 32 inline arrays (71 statements) have matching static placeholder/bind counts. The 22 dynamically assembled arrays were reviewed for their state-transition gates, audit ordering, and post-batch affected-row checks. The repairs above close the stale replay gaps identified in that review.
 
 ### Regression coverage and execution status
 
