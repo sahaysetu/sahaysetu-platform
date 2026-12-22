@@ -78,7 +78,7 @@ test("fee route reconciliation tests cover the version-checked Doctor and Admin 
   const titles = allTestTitles(feeTests);
   assert.ok(titles.includes("Doctor fee changes are published with the Doctor's revision-checked weekly availability"));
   assert.ok(titles.includes("Admin telemedicine and clinic fees share the version-checked availability batch and audit"));
-  assert.ok(titles.includes("legacy Doctor and Admin fee-write endpoints are retired before their old handlers"));
+  assert.ok(titles.includes("legacy Doctor fee writes are guarded and the Admin fee-write handler is fully retired"));
   assert.ok(titles.includes("legacy Admin affiliation form links Doctors without submitting fee values"));
 });
 
@@ -89,6 +89,6 @@ test("remaining v112 semantic route deltas map to dedicated regression coverage"
   assert.ok(titles.includes("provider home-collection cancellation reconciles the diagnostic order even without a collection-job row"));
   assert.ok(titles.includes("Admin home-collection cancellation reconciles diagnostic tracking when the optional job row is missing"));
   assert.ok(worker.includes("AND (clinic_id=? OR clinic_id IS NULL)"));
-  assert.ok(worker.includes("AND EXISTS(SELECT 1 FROM telemedicine_record_versions WHERE request_ref=? AND version=? AND doctor_user_id=?)"));
+  assert.ok(worker.includes("UPDATE telemedicine_record_versions SET revoked_at=COALESCE(revoked_at,datetime('now')) WHERE request_ref IN (SELECT reference FROM service_requests WHERE patient_user_id=?)"));
   assert.ok(worker.includes("AND NOT EXISTS(SELECT 1 FROM collection_jobs WHERE request_ref=? AND status NOT IN ('cancelled'))"));
 });
