@@ -788,3 +788,35 @@ test("provider document download is Super Admin-only", () => {
   assert.ok(start >= 0, "provider document download route exists");
   assert.match(worker.slice(start, start + 300), /actor\.role!==?"super_admin"/);
 });
+
+test("Admin operational read endpoints remain behind the Super Admin or Staff Admin namespace gate", () => {
+  const dispatcher = worker.indexOf('if(p.startsWith("/api/v1/admin/"))');
+  assert.ok(dispatcher >= 0, "shared Admin dispatcher exists");
+  for (const marker of [
+    'if(p==="/api/v1/admin/collection-agents"&&m==="GET")',
+    'if(p==="/api/v1/admin/collection-history"&&m==="GET")',
+    'if(p==="/api/v1/admin/collection-report"&&m==="GET")',
+    'if(p==="/api/v1/admin/diagnostic-cash-analytics"&&m==="GET")',
+    'if(p==="/api/v1/admin/diagnostic-cash-payments"&&m==="GET")',
+    'if(p==="/api/v1/admin/collection-jobs"&&m==="GET")',
+    'if(p==="/api/v1/admin/requests"&&m==="GET")'
+  ]) {
+    const start = worker.indexOf(marker);
+    assert.ok(start > dispatcher, marker + " is inside authenticated Admin namespace");
+  }
+  const boundary = worker.slice(dispatcher, worker.indexOf('if(p==="/api/v1/admin/account-recovery-requests"', dispatcher));
+  assert.match(boundary, /!\["super_admin","staff_admin"\]\.includes\(actor\.role\)/);
+});
+
+test("Staff Admin retains collection assignment and decision access without widening agent access", () => {
+  for (const marker of [
+    'if(p==="/api/v1/admin/collection-jobs/update"&&m==="POST")',
+    'if(p==="/api/v1/admin/collection-jobs/decision"&&m==="POST")'
+  ]) {
+    const start = worker.indexOf(marker);
+    assert.ok(start >= 0, marker + " route exists");
+    assert.match(worker.slice(start, start + 500), /!\["super_admin","staff_admin"\]\.includes\(actor\.role\)/);
+  }
+  const dispatcher = worker.slice(worker.indexOf('if(p.startsWith("/api/v1/admin/"))'), worker.indexOf('if(p.startsWith("/api/v1/agent/")'));
+  assert.match(dispatcher, /!\["super_admin","staff_admin"\]\.includes\(actor\.role\)/);
+});
