@@ -713,3 +713,17 @@ test("Super Admin privacy deletion revokes prescription links before anonymising
   assert.match(route, /WHERE request_ref IN \(SELECT reference FROM service_requests WHERE patient_user_id=\?\)/);
   assert.match(route, /results\[deletion\?5:0\]/);
 });
+
+test("every Admin API route rejects collection-agent staff sessions before route dispatch", () => {
+  const dispatcher = worker.indexOf('if(p.startsWith("/api/v1/admin/"))');
+  const firstRoute = worker.indexOf('if(p==="/api/v1/admin/account-recovery-requests"', dispatcher);
+  assert.ok(dispatcher >= 0 && firstRoute > dispatcher, "Admin dispatcher and first route must exist");
+  const boundary = worker.slice(dispatcher, firstRoute);
+  assert.match(boundary, /if\(!\["super_admin","staff_admin"\]\.includes\(actor\.role\)\)return json\(\{ok:false,message:"Admin staff permission required\."\},403\)/);
+});
+
+test("Admin namespace permits only Super Admin and Staff Admin; Collection Agent uses its isolated API", () => {
+  const dispatcher = worker.slice(worker.indexOf('if(p.startsWith("/api/v1/admin/"))'), worker.indexOf('if(p.startsWith("/api/v1/agent/")'));
+  assert.match(dispatcher, /!\["super_admin","staff_admin"\]\.includes\(actor\.role\)/);
+  assert.ok(worker.includes('if(p==="/api/v1/agent/dashboard"'));
+});
