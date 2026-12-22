@@ -1019,3 +1019,30 @@ test("patient account centre recognises report_ready even when the legacy report
   assert.match(route, /r\.report_completed_at\|\|r\.tracking_status==='report_ready'/);
   assert.match(route, /Report prepared/);
 });
+
+test("Admin centre-visit diagnostic cancellation records a terminal tracking event only before sampling", () => {
+  const start = worker.indexOf('if(p==="/api/v1/admin/requests/status"');
+  const end = worker.indexOf('if(p==="/api/v1/admin/clinic-closures"', start);
+  const route = worker.slice(start, end);
+  assert.match(route, /const isCentreVisit=current\.care_type==="diagnostic"&&current\.collection_method==="visit"/);
+  assert.match(route, /isCentreVisit&&\["rejected","cancelled"\]\.includes\(st\)&&current\.tracking_status!=="requested"&&current\.tracking_status!=="cancelled"/);
+  assert.match(route, /UPDATE diagnostic_orders SET tracking_status='cancelled'[\s\S]*?collection_method='visit'[\s\S]*?tracking_status='requested'[\s\S]*?EXISTS\(SELECT 1 FROM service_requests WHERE reference=\? AND status=\?\)/);
+  assert.match(route, /Centre visit booking \+st\+ by Admin/);
+  assert.match(route, /INSERT INTO diagnostic_status_history[\s\S]*?WHERE changes\(\)=1/);
+});
+
+test("diagnostic completion remains gated by report readiness and patient views expose the completed booking state", () => {
+  const start = worker.indexOf('if(p==="/api/v1/admin/requests/status"');
+  const end = worker.indexOf('if(p==="/api/v1/admin/clinic-closures"', start);
+  const route = worker.slice(start, end);
+  assert.match(route, /st==="completed"&&current\.collection_method&&current\.tracking_status!=="report_ready"/);
+  assert.match(route, /UPDATE service_requests SET status=\?,updated_at=datetime\('now'\)/);
+  const accountStart = worker.indexOf('if(p==="/api/v1/account/requests"&&m==="GET")');
+  const accountEnd = worker.indexOf('if(p==="/api/v1/account/applications"', accountStart);
+  assert.match(worker.slice(accountStart, accountEnd), /sr\.status/);
+  const publicStart = worker.indexOf('if(p==="/api/v1/track"&&m==="POST")');
+  const publicEnd = worker.indexOf('if(p==="/api/v1/account/provider/document"', publicStart);
+  assert.match(worker.slice(publicStart, publicEnd), /sr\.status/);
+  assert.match(app, /esc\(\(r\.status\|\|''\)\.toUpperCase\(\)\)/);
+  assert.match(app, /esc\(item\.status\.toUpperCase\(\)\)/);
+});
