@@ -79,10 +79,6 @@ test("Admin availability writes use the revision-checked V2 publisher, not the r
   assert.doesNotMatch(app, /adminForm\('#availabilityForm','\/api\/v1\/admin\/availability'/);
   assert.match(adminCentre, /\/api\/v1\/admin\/availability\/bulk/);
   assert.match(adminCentre, /expectedVersion/);
-  const legacyStart = worker.indexOf('if(p==="/api/v1/admin/availability"&&m==="POST")');
-  assert.notEqual(legacyStart, -1);
-  const legacyEnd = worker.indexOf("\\n// Doctor weekly publication", legacyStart);
-  assert.notEqual(legacyEnd, -1);
-  const legacy = worker.slice(legacyStart, legacyEnd);
-  assert.match(legacy, /AVAILABILITY_V2_REQUIRED/);
+  assert.match(worker, /if\(p==="\/api\/v1\/admin\/availability"&&m==="POST"\)return json\(\{ok:false,code:"AVAILABILITY_V2_REQUIRED"/);
+  assert.doesNotMatch(worker, /if\(p==="\/api\/v1\/admin\/availability"&&m==="POST"\)\{/);
 });
