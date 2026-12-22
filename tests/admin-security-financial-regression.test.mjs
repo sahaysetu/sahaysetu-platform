@@ -862,3 +862,24 @@ test("clinic and Doctor scheduling mutation APIs are Super Admin-only with no di
   assert.match(worker.slice(directFeeGuard, directFeeGuard + 260), /AVAILABILITY_V2_REQUIRED/);
   assert.match(worker.slice(directAdminGuard, directAdminGuard + 300), /AVAILABILITY_V2_REQUIRED/);
 });
+
+
+test("public header keeps patient navigation separate from professional access and exposes an accessible mobile menu", () => {
+  const homepage = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
+  const styles = readFileSync(new URL("../public/styles.css", import.meta.url), "utf8");
+  const navigation = readFileSync(new URL("../public/mobile-navigation.js", import.meta.url), "utf8");
+  assert.match(homepage, /id="mobileNavToggle"[^>]*aria-expanded="false"[^>]*aria-controls="siteNavigation"/);
+  assert.match(homepage, /id="siteNavigation" class="site-navigation" aria-label="Main navigation"/);
+  assert.match(homepage, /href="#account"[^>]*aria-haspopup="dialog"/);
+  assert.match(homepage, /id="openMyCart"/);
+  assert.match(homepage, /class="professional-nav-group"/);
+  assert.match(homepage, /href="#join"/);
+  assert.match(homepage, /href="#agent-portal"/);
+  assert.match(homepage, /href="\/admin-centre.html"/);
+  assert.match(styles, /@media\(max-width:1050px\)[\s\S]*?\.site-navigation\{display:none/);
+  assert.match(styles, /\.site-navigation\.is-open\{display:flex\}/);
+  assert.match(navigation, /aria-expanded','true'/);
+  assert.match(navigation, /event\.target\.closest\('button'\)/);
+  assert.match(navigation, /event\.key==='Escape'/);
+  assert.match(navigation, /window\.matchMedia\('\(min-width: 1051px\)'\)/);
+});
