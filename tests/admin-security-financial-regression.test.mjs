@@ -952,3 +952,12 @@ test("public tracking exposes diagnostic status events but not internal staff no
   assert.match(route, /SELECT status,created_at FROM diagnostic_status_history/);
   assert.doesNotMatch(route, /SELECT status,actor_role,note,created_at FROM diagnostic_status_history/);
 });
+
+
+test("public tracking does not return private service or home-collection address snapshots", () => {
+  const start = worker.indexOf('if(p==="/api/v1/track"&&m==="POST")');
+  const end = worker.indexOf('if(p==="/api/v1/account/provider/document"&&m==="POST")', start);
+  const route = worker.slice(start, end);
+  assert.doesNotMatch(route, /service_address_snapshot|collection_address/);
+  assert.match(route, /WHERE sr\.reference=\? AND sr\.patient_phone=\?/);
+});
