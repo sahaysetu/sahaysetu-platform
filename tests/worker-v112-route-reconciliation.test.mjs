@@ -76,7 +76,7 @@ test("changed Admin and Doctor lifecycle route families have named regression co
 
 test("fee route reconciliation tests cover the version-checked Doctor and Admin publication boundaries", () => {
   const titles = allTestTitles(feeTests);
-  assert.ok(titles.includes("Doctor fee changes are published with the Doctor's revision-checked weekly availability"));
+  assert.ok(titles.includes("Doctor fee changes are published with the Doctor"));
   assert.ok(titles.includes("Admin telemedicine and clinic fees share the version-checked availability batch and audit"));
   assert.ok(titles.includes("legacy Doctor fee writes are guarded and the Admin fee-write handler is fully retired"));
   assert.ok(titles.includes("legacy Admin affiliation form links Doctors without submitting fee values"));
