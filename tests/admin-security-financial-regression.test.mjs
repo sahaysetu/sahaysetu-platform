@@ -46,6 +46,8 @@ test("cash payment ledger, history and audit are conditional on the unpaid-to-pa
   const end = worker.indexOf('if(p==="/api/v1/admin/diagnostic-cash-analytics"', start);
   const route = worker.slice(start, end);
   assert.match(route, /UPDATE diagnostic_orders SET cash_payment_status='paid'[\s\S]*?cash_payment_status='unpaid'/);
+  assert.match(route, /EXISTS\(SELECT 1 FROM service_requests WHERE reference=\? AND status IN \('accepted','confirmed'\)\)/);
+  assert.match(route, /EXISTS\(SELECT 1 FROM collection_jobs WHERE request_ref=\? AND agent_staff_id=\? AND assignment_response='accepted' AND status IN \('arrived','collected'\)\)/);
   assert.match(route, /INSERT INTO diagnostic_cash_ledger[\s\S]*?AND changes\(\)=1/);
   assert.match(route, /INSERT INTO diagnostic_status_history[\s\S]*?WHERE changes\(\)=1/);
   assert.match(route, /INSERT INTO audit_logs[\s\S]*?WHERE changes\(\)=1/);
