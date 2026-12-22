@@ -875,6 +875,7 @@ test("public header keeps patient navigation separate from professional access a
   const homepage = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
   const styles = readFileSync(new URL("../public/styles.css", import.meta.url), "utf8");
   const navigation = readFileSync(new URL("../public/mobile-navigation.js", import.meta.url), "utf8");
+  const app = readFileSync(new URL("../public/app.js", import.meta.url), "utf8");
   assert.match(homepage, /id="mobileNavToggle"[^>]*aria-expanded="false"[^>]*aria-controls="siteNavigation"/);
   assert.match(homepage, /id="siteNavigation" class="site-navigation" aria-label="Main navigation"/);
   assert.match(homepage, /href="#account"[^>]*aria-haspopup="dialog"/);
