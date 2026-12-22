@@ -703,3 +703,15 @@ test("patient account deletion revokes every retained prescription link before a
   const linkRoute = worker.slice(linkStart, linkEnd);
   assert.match(linkRoute, /sr\.patient_user_id IS NOT NULL/);
 });
+
+test("Super Admin privacy deletion revokes prescription links before anonymising the patient", () => {
+  const start = worker.indexOf('if(p==="/api/v1/admin/privacy-requests/review"&&m==="POST")');
+  const end = worker.indexOf('if(p==="/api/v1/admin/telemedicine/session"', start);
+  const route = worker.slice(start, end);
+  const revoke = route.indexOf("UPDATE telemedicine_record_versions SET revoked_at=COALESCE");
+  const anonymise = route.indexOf("UPDATE users SET email=");
+  const unlink = route.indexOf("UPDATE service_requests SET patient_name=");
+  assert.ok(revoke >= 0 && anonymise > revoke && unlink > anonymise);
+  assert.match(route, /WHERE request_ref IN \(SELECT reference FROM service_requests WHERE patient_user_id=\?\)/);
+  assert.match(route, /results\[deletion\?5:0\]/);
+});
