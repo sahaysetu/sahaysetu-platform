@@ -86,7 +86,7 @@ test("self-service patient deletion disables one active account and records rete
   const route = worker.slice(start, end);
   assert.match(route, /UPDATE users SET email=[\s\S]*?WHERE id=\? AND is_active=1/);
   assert.match(route, /INSERT INTO retention_events[\s\S]*?SELECT 'self_service','account_deleted',[\s\S]*?WHERE changes\(\)=1/);
-  assert.match(route, /results\[12\]\?\.meta\?\.changes>0/);
+  assert.match(route, /results\[13\]\?\.meta\?\.changes>0/);
 });
 
 test("Admin cash-payment history chunks the 300-order page into bounded D1 bind lists", () => {
@@ -685,4 +685,21 @@ test("video booking fee snapshot is revalidated atomically against the effective
   assert.match(booking, /consultation_fee_paise IS \? AND \(effective_from IS NULL OR effective_from<=\?\) AND \(effective_to IS NULL OR effective_to>=\?\)/);
   assert.match(booking, /INSERT INTO appointment_coordination\(request_ref\) SELECT \? WHERE EXISTS\(SELECT 1 FROM service_requests WHERE reference=\?\)/);
   assert.match(booking, /INSERT INTO telemedicine_consents\(request_ref,consent_version,consented\) SELECT \?,/);
+});
+
+test("patient account deletion revokes every retained prescription link before anonymising bookings", () => {
+  const start = worker.indexOf('if(p==="/api/v1/account/delete"&&m==="POST")');
+  const end = worker.indexOf('if(p==="/api/v1/account/provider/closure-request"', start);
+  const route = worker.slice(start, end);
+  const revoke = route.indexOf("UPDATE telemedicine_record_versions SET revoked_at=COALESCE");
+  const anonymise = route.indexOf("UPDATE service_requests SET patient_user_id=NULL");
+  const disable = route.indexOf("UPDATE users SET email=");
+  assert.ok(revoke >= 0 && anonymise > revoke && disable > anonymise);
+  assert.match(route, /WHERE request_ref IN \(SELECT reference FROM service_requests WHERE patient_user_id=\?\)/);
+  assert.match(route, /results\[13\]\?\.meta\?\.changes>0/);
+
+  const linkStart = worker.indexOf('if(p==="\/api\/v1\/account\/provider\/prescription-link"&&m==="POST")');
+  const linkEnd = worker.indexOf('if(p==="/api/v1/account/prescription"', linkStart);
+  const linkRoute = worker.slice(linkStart, linkEnd);
+  assert.match(linkRoute, /sr\.patient_user_id IS NOT NULL/);
 });
