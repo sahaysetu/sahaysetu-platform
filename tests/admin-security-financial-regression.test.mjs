@@ -155,7 +155,7 @@ test("clinic master and provider configuration writes include their audit insert
   assert.match(clinicRoute, /INSERT INTO audit_logs\(actor,action,entity_ref,details\) SELECT \?,\?,\?,\? WHERE changes\(\)=1/);
   assert.match(clinicRoute, /results\[0\]\?\.meta\?\.changes>0/);
 
-  const feeStart = worker.indexOf('if(p==="/api/v1/admin/availability/bulk"&&m==="POST")');
+  const feeStart = worker.indexOf('if(p==="/api/v1/admin/availability/bulk"&&m==="POST"||');
   const feeEnd = worker.indexOf('if(p==="/api/v1/account/provider/availability"', feeStart);
   const feeRoute = worker.slice(feeStart, feeEnd);
   assert.ok(feeStart >= 0 && feeEnd > feeStart);
