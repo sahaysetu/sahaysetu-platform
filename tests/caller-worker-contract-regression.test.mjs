@@ -42,7 +42,7 @@ test("Collection Agent progress UI is gated on accepted assignment and matches W
   const start = worker.indexOf('if(p==="/api/v1/agent/job/update"&&m==="POST")');
   const end = worker.indexOf('if(p==="/api/v1/diagnostics/cash-payment/confirm"', start);
   const route = worker.slice(start, end);
-  assert.match(route, /actor\.role!=="collection_agent"/);
+  assert.match(route, /a\.role!=="collection_agent"/);
   assert.match(route, /job\.assignment_response!=="accepted"/);
   assert.match(route, /en_route:"assigned",arrived:"en_route",collected:"arrived"/);
   assert.match(route, /"sample_collected"/);
@@ -51,7 +51,7 @@ test("Collection Agent progress UI is gated on accepted assignment and matches W
 test("Patient saved-address callers match patient-only, owner-scoped Worker methods", () => {
   assert.match(app, /api\('\/api\/v1\/account\/addresses',\{method:'POST'/);
   assert.match(app, /api\('\/api\/v1\/account\/addresses'/);
-  assert.match(bookingOption, /api\("\/api\/v1\/account\/addresses"\)/);
+  assert.match(bookingOption, /api\("\/api\/v1\/account\/addresses",\{headers:auth\(\)\}\)/);
   assert.match(bookingOption, /api\("\/api\/v1\/account\/addresses\/item",\{method:"DELETE"/);
   const start = worker.indexOf('if(p==="/api/v1/account/addresses"');
   const end = worker.indexOf('if(p==="/api/v1/account/provider/profile-photo"', start);
@@ -149,11 +149,11 @@ test("Agent and Admin assignment rejection clear ownership, record patient-visib
   const adminEnd = worker.indexOf('if(p==="/api/v1/admin/provider-documents"', adminStart);
   const admin = worker.slice(adminStart, adminEnd);
   assert.match(admin, /await env\.DB\.batch\(statements\)/);
-  assert.match(admin, /admin_agent_assignment_\+decision/);
+  assert.match(admin, /"admin_agent_assignment_"\+decision/);
   assert.match(admin, /agent_assignment_rejected/);
   assert.match(admin, /WHERE request_ref=\? AND status='assigned' AND agent_staff_id=\?/);
-  assert.match(journey, /agent_assignment_rejected:'agent_assigned'/);
-  assert.match(journey, /Agent declined assignment — awaiting reassignment/);
+  assert.match(app, /agent_assignment_rejected:'agent_assigned'/);
+  assert.match(app, /Agent declined assignment — awaiting reassignment/);
 });
 
 test("Collection Agent reassignment requires the current assigned identity and resets the new response to pending", () => {
