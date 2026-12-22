@@ -939,6 +939,8 @@ if(p==="/api/v1/admin/requests/status"&&m==="POST"){
  const isHomeCollection=current.care_type==="diagnostic"&&current.collection_method==="home";
  if(st==="completed"&&current.collection_method&&current.tracking_status!=="report_ready")return json({ok:false,message:"A diagnostic booking can be completed only after its report is ready."},409);
  if(isHomeCollection&&["rejected","cancelled"].includes(st)&&((current.collection_status&&!["unassigned","scheduled","assigned","cancelled"].includes(current.collection_status))||(current.tracking_status&&!["requested","accepted","cancelled"].includes(current.tracking_status))))return json({ok:false,message:"Collection has already started. Resolve the active collection before cancelling this booking."},409);
+ const isCentreVisit=current.care_type==="diagnostic"&&current.collection_method==="visit";
+ if(isCentreVisit&&["rejected","cancelled"].includes(st)&&current.tracking_status!=="requested"&&current.tracking_status!=="cancelled")return json({ok:false,message:"Laboratory sampling has already started. The booking cannot be cancelled or rejected from this control."},409);
  const agentAssignment=isHomeCollection&&st==="confirmed"?"manual_required":"not_required";
  const statements=[env.DB.prepare("UPDATE service_requests SET status=?,updated_at=datetime('now') WHERE reference=? AND status=? AND (? NOT IN ('rejected','cancelled') OR NOT EXISTS(SELECT 1 FROM collection_jobs cj JOIN diagnostic_orders d ON d.request_ref=cj.request_ref WHERE cj.request_ref=service_requests.reference AND d.collection_method='home' AND (cj.status NOT IN ('unassigned','scheduled','assigned','cancelled') OR d.tracking_status NOT IN ('requested','accepted','cancelled'))))").bind(st,rr,current.status,st)];
  statements.push(env.DB.prepare("INSERT INTO audit_logs(actor,action,entity_ref,details) SELECT ?,?,?,? WHERE changes()=1").bind(actor.id,"request_"+st,rr,JSON.stringify({previous_status:current.status,status:st,agent_assignment:agentAssignment,assignment_mode:isHomeCollection?"admin_manual":"not_applicable",actor_role:actor.role})));
@@ -946,6 +948,10 @@ if(p==="/api/v1/admin/requests/status"&&m==="POST"){
   statements.push(env.DB.prepare("UPDATE collection_jobs SET status='cancelled',agent_staff_id=NULL,assigned_agent=NULL,agent_phone=NULL,assignment_note='Booking "+st+" by Admin',accepted_at=NULL,updated_by=?,updated_at=datetime('now') WHERE request_ref=? AND status IN ('unassigned','scheduled','assigned') AND changes()=1 AND EXISTS(SELECT 1 FROM service_requests WHERE reference=? AND status=?)").bind(actor.id,rr,rr,st));
   statements.push(env.DB.prepare("UPDATE diagnostic_orders SET tracking_status='cancelled',updated_at=datetime('now') WHERE request_ref=? AND collection_method='home' AND tracking_status IN ('requested','accepted') AND EXISTS(SELECT 1 FROM service_requests WHERE reference=? AND status=?) AND NOT EXISTS(SELECT 1 FROM collection_jobs WHERE request_ref=? AND status NOT IN ('cancelled'))").bind(rr,rr,st,rr));
   statements.push(env.DB.prepare("INSERT INTO diagnostic_status_history(id,request_ref,status,actor_id,actor_role,note) SELECT ?,?,?,?,?,'Home collection booking cancellation by Admin' WHERE changes()=1").bind("DSH-"+crypto.randomUUID(),rr,"cancelled",actor.id,actor.role));
+ }
+ if(isCentreVisit&&["rejected","cancelled"].includes(st)){
+  statements.push(env.DB.prepare("UPDATE diagnostic_orders SET tracking_status='cancelled',updated_at=datetime('now') WHERE request_ref=? AND collection_method='visit' AND tracking_status='requested' AND changes()=1 AND EXISTS(SELECT 1 FROM service_requests WHERE reference=? AND status=?)").bind(rr,rr,st));
+  statements.push(env.DB.prepare("INSERT INTO diagnostic_status_history(id,request_ref,status,actor_id,actor_role,note) SELECT ?,?,?,?,?,'Centre visit booking "+st+" by Admin' WHERE changes()=1").bind("DSH-"+crypto.randomUUID(),rr,"cancelled",actor.id,actor.role));
  }
  
  let saved;
