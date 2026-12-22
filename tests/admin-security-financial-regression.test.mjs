@@ -943,3 +943,12 @@ test("selecting a diagnostic package clears the previous persisted and account t
   assert.match(handler, /syncDiagnosticCartToAccount\(\)\.catch/);
   assert.match(handler, /diagnosticPackageHome=pkg\.dataset\.home==='1'/);
 });
+
+
+test("public tracking exposes diagnostic status events but not internal staff notes or actor metadata", () => {
+  const start = worker.indexOf('if(p==="/api/v1/track"&&m==="POST")');
+  const end = worker.indexOf('if(p==="/api/v1/account/provider/document"&&m==="POST")', start);
+  const route = worker.slice(start, end);
+  assert.match(route, /SELECT status,created_at FROM diagnostic_status_history/);
+  assert.doesNotMatch(route, /SELECT status,actor_role,note,created_at FROM diagnostic_status_history/);
+});
