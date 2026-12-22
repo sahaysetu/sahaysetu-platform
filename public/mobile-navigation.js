@@ -17,7 +17,7 @@
  toggle.addEventListener('click',()=>toggle.getAttribute('aria-expanded')==='true'?close():open());
  nav.addEventListener('click',event=>{
   const link=event.target.closest('a');
-  if(link)close();
+  if(link||event.target.closest('button'))close();
  });
  document.addEventListener('click',event=>{
   if(toggle.getAttribute('aria-expanded')!=='true')return;
