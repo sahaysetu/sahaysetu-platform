@@ -27,7 +27,7 @@ test("patient anonymisation, request completion and audit are committed in one D
   assert.match(route, /UPDATE privacy_requests SET status=.*WHERE id=\? AND status='pending' AND EXISTS\(SELECT 1 FROM users WHERE id=\? AND email=\? AND is_active=0\)/);
   assert.match(route, /INSERT INTO audit_logs\(actor,action,entity_ref,details\) SELECT \?,\?,\?,\? WHERE changes\(\)=1/);
   assert.match(route, /await env\.DB\.batch\(statements\)/);
-  assert.match(route, /results\[deletion\?4:0\]/);
+  assert.match(route, /results\[deletion\?5:0\]/);
   assert.match(route, /results\[0\]\?\.meta\?\.changes>0/);
 });
 test("provider document reviewer and audit rows retain the authenticated actor", () => {
@@ -110,7 +110,7 @@ test("cash analytics validates dates, counts distinct orders and exposes duplica
   assert.match(route, /COUNT\(DISTINCT CASE WHEN l\.request_ref IS NULL THEN d\.request_ref END\) missing_receipts/);
   assert.match(route, /GROUP BY request_ref HAVING COUNT\(\*\)>1/);
   assert.match(route, /duplicate_receipt_orders/);
-  assert.match(route, /SELECT COUNT\(DISTINCT request_ref\) orders FROM diagnostic_cash_ledger l WHERE date\(l\.collected_at/);
+  assert.match(route, /SELECT COUNT\(DISTINCT request_ref\) orders FROM diagnostic_cash_ledger l WHERE date\(l\.collected_at,'\+5 hours','\+30 minutes'\)/);
   assert.match(route, /\.bind\(from,to\)\.first\(\)/);
   assert.match(route, /const count=Number\(paid\?\.orders\|\|0\)/);
   assert.match(adminUi, /Orders with duplicate receipts/);
@@ -155,11 +155,13 @@ test("clinic master and provider configuration writes include their audit insert
   assert.match(clinicRoute, /INSERT INTO audit_logs\(actor,action,entity_ref,details\) SELECT \?,\?,\?,\? WHERE changes\(\)=1/);
   assert.match(clinicRoute, /results\[0\]\?\.meta\?\.changes>0/);
 
-  const feeStart = worker.indexOf('if(p==="/api/v1/admin/provider-telemedicine-fee"');
-  const feeEnd = worker.indexOf('if(p==="/api/v1/admin/provider-clinics"&&m==="GET")', feeStart);
+  const feeStart = worker.indexOf('if(p==="/api/v1/admin/availability/bulk"&&m==="POST")');
+  const feeEnd = worker.indexOf('if(p==="/api/v1/account/provider/availability"', feeStart);
   const feeRoute = worker.slice(feeStart, feeEnd);
+  assert.ok(feeStart >= 0 && feeEnd > feeStart);
   assert.match(feeRoute, /await env\.DB\.batch\(statements\)/);
-  assert.match(feeRoute, /SELECT \?,\?,\?,\? WHERE changes\(\)=1/);
+  assert.match(feeRoute, /admin_telemedicine_fee_published/);
+  assert.match(feeRoute, /admin_clinic_fee_published/);
 
   const affiliationStart = worker.indexOf('if(p==="/api/v1/admin/provider-clinics"&&m==="POST")');
   const affiliationEnd = worker.indexOf('\nif(p==', affiliationStart);
@@ -557,7 +559,7 @@ test("provider home-collection cancellation reconciles the diagnostic order even
   assert.match(route, /UPDATE collection_jobs SET status='cancelled'/);
   assert.match(route, /UPDATE diagnostic_orders SET tracking_status='cancelled'[\s\S]*?AND NOT EXISTS\(SELECT 1 FROM collection_jobs WHERE request_ref=\? AND status NOT IN \('cancelled'\)\)/);
   assert.match(route, /\.bind\(rr,rr,status,rr\)/);
-  assert.match(route, /INSERT INTO audit_logs[\s\S]*?WHERE EXISTS\(SELECT 1 FROM service_requests WHERE reference=\? AND status=\?\)/);
+  assert.match(route, /INSERT INTO audit_logs\(actor,action,entity_ref,details\) SELECT \?,\?,\?,\? WHERE changes\(\)=1/);
   assert.ok(route.includes('bind(user.id,"provider_request_"+status'));
 });
 
@@ -590,7 +592,7 @@ test("Admin home-collection cancellation reconciles diagnostic tracking when the
   assert.match(route, /UPDATE collection_jobs SET status='cancelled'/);
   assert.match(route, /UPDATE diagnostic_orders SET tracking_status='cancelled'[\s\S]*?AND NOT EXISTS\(SELECT 1 FROM collection_jobs WHERE request_ref=\? AND status NOT IN \('cancelled'\)\)/);
   assert.match(route, /\.bind\(rr,rr,st,rr\)/);
-  assert.match(route, /INSERT INTO audit_logs[\s\S]*?WHERE EXISTS\(SELECT 1 FROM service_requests WHERE reference=\? AND status=\?\)/);
+  assert.match(route, /INSERT INTO audit_logs\(actor,action,entity_ref,details\) SELECT \?,\?,\?,\? WHERE changes\(\)=1/);
   assert.ok(route.includes('bind(actor.id,"request_"+st'));
 });
 
