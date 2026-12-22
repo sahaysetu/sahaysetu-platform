@@ -727,3 +727,22 @@ test("Admin namespace permits only Super Admin and Staff Admin; Collection Agent
   assert.match(dispatcher, /!\["super_admin","staff_admin"\]\.includes\(actor\.role\)/);
   assert.ok(worker.includes('if(p==="/api/v1/agent/dashboard"'));
 });
+
+test("provider document review is restricted to Super Admin at the API boundary", () => {
+  const start = worker.indexOf('if(p==="/api/v1/admin/provider-documents/review"&&m==="POST")');
+  const route = worker.slice(start, start + 500);
+  assert.match(route, /actor\.role!=="super_admin"/);
+});
+
+test("laboratory and diagnostic catalogue mutations require Super Admin", () => {
+  for (const marker of [
+    'if(p==="/api/v1/admin/laboratories"&&m==="POST")',
+    'if(p==="/api/v1/admin/lab-tests"&&m==="POST")',
+    'if(p==="/api/v1/admin/lab-packages"&&m==="POST")',
+    'if(p==="/api/v1/admin/lab-packages/update"&&m==="POST")'
+  ]) {
+    const start = worker.indexOf(marker);
+    assert.ok(start >= 0, marker + " route exists");
+    assert.match(worker.slice(start, start + 500), /actor\.role!=="super_admin"/, marker + " requires Super Admin");
+  }
+});
