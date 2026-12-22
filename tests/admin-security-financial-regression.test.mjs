@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 const worker = readFileSync(new URL("../src/worker.js", import.meta.url), "utf8");
 const adminUi = readFileSync(new URL("../public/admin-centre.js", import.meta.url), "utf8");
 const doctorUi = readFileSync(new URL("../public/doctor-clinic-workspace.js", import.meta.url), "utf8");
+const app = readFileSync(new URL("../public/app.js", import.meta.url), "utf8");
 
 test("privacy request list and review require Super Admin at the API boundary", () => {
   const list = worker.match(/if\(p==="\/api\/v1\/admin\/privacy-requests"&&m==="GET"\)\{([^}]+)/)?.[1] ?? "";
