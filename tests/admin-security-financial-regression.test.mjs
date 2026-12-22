@@ -834,3 +834,31 @@ test("clinic OPD session create, update and deactivate are Super Admin-only", ()
   assert.match(adminUi, /x=>role!=='super_admin'\?'Super Admin only':Number\(x\.is_active\)===1/);
   assert.match(adminUi, /Only Super Admin can change clinic OPD sessions/);
 });
+
+
+test("clinic and Doctor scheduling mutation APIs are Super Admin-only with no direct availability bypass", () => {
+  for (const marker of [
+    'if(p==="/api/v1/admin/availability/bulk"&&m==="POST"||',
+    'if(p==="/api/v1/admin/clinic-closures"&&m==="POST")',
+    'if(p==="/api/v1/admin/clinic-closures/update"&&m==="POST")',
+    'if(p==="/api/v1/admin/clinic-closures/deactivate"&&m==="POST")',
+    'if(p==="/api/v1/admin/doctor-exceptions"&&m==="POST")',
+    'if(p==="/api/v1/admin/doctor-exceptions/update"&&m==="POST")',
+    'if(p==="/api/v1/admin/doctor-exceptions/deactivate"&&m==="POST")'
+  ]) {
+    const start = worker.indexOf(marker);
+    assert.ok(start >= 0, marker + " route exists");
+    assert.match(worker.slice(start, start + 320), /requireAdmin\(true\)/, marker + " requires Super Admin");
+  }
+
+  const doctorPublish = worker.indexOf('if((p==="/api/v1/account/provider/availability/publish"||p==="/api/v1/account/provider/availability")&&m==="POST")');
+  assert.ok(doctorPublish >= 0, "Doctor publication route exists");
+  assert.match(worker.slice(doctorPublish, doctorPublish + 700), /userFrom\(req\)/);
+  assert.match(worker.slice(doctorPublish, doctorPublish + 900), /actor\.role!=="doctor"/);
+
+  const directFeeGuard = worker.indexOf('if(p==="/api/v1/account/provider/config"&&m==="POST")return json');
+  const directAdminGuard = worker.indexOf('if(p==="/api/v1/admin/availability"&&m==="POST")return json');
+  assert.ok(directFeeGuard >= 0 && directAdminGuard >= 0, "legacy direct-write guards exist");
+  assert.match(worker.slice(directFeeGuard, directFeeGuard + 260), /AVAILABILITY_V2_REQUIRED/);
+  assert.match(worker.slice(directAdminGuard, directAdminGuard + 300), /AVAILABILITY_V2_REQUIRED/);
+});
