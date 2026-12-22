@@ -917,3 +917,18 @@ test("homepage presents two patient journeys and preserves diagnostic cart fulfi
   assert.match(app, /diagnosticCartLab&&diagnosticCartLab!==add\.dataset\.lab/, "cart remains restricted to one laboratory");
   assert.match(app, /Both Centre Visit and Home Collection are available for this selection/);
 });
+
+
+test("diagnostic cart restoration rejects mixed-centre or mismatched persisted carts", () => {
+  assert.match(app, /const labs=\[\.\.\.new Set\(items\.map\(x=>x\.lab\)\)\]/);
+  assert.match(app, /if\(labs\.length>1\)return \{items:\[\],lab:null\}/);
+  assert.match(app, /if\(saved\.lab&&lab&&saved\.lab!==lab\)return \{items:\[\],lab:null\}/);
+  assert.match(app, /const lab=labs\[0\]||null/);
+});
+
+test("booking idempotency remains retry-safe when session storage is unavailable", () => {
+  assert.match(app, /let bookingRetryFallback=null/);
+  assert.match(app, /bookingRetryFallback\?\.fingerprint===fingerprint/);
+  assert.match(app, /try\{sessionStorage\.setItem\(bookingRetryStorageKey/);
+  assert.match(app, /try\{sessionStorage\.removeItem\(bookingRetryStorageKey\)\}catch\{\}bookingRetryFallback=null/);
+});
