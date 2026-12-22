@@ -226,6 +226,17 @@ test("collection assignment history records the actual Admin role", () => {
   assert.match(worker, /bind\("DSH-"\+crypto\.randomUUID\(\),rr,actor\.id,actor\.role,"Collection Agent assigned:/);
 });
 
+test("agent and Admin assignment decisions reject bookings that are no longer active", () => {
+  const agentStart = worker.indexOf('if(p==="/api/v1/agent/job/respond"');
+  const agentEnd = worker.indexOf('if(p==="/api/v1/admin/staff"', agentStart);
+  const agentRoute = worker.slice(agentStart, agentEnd);
+  assert.equal((agentRoute.match(/EXISTS\(SELECT 1 FROM service_requests WHERE reference=\? AND status IN \('accepted','confirmed'\)\)/g)||[]).length, 2);
+  const adminStart = worker.indexOf('if(p==="/api/v1/admin/collection-jobs/decision"');
+  const adminEnd = worker.indexOf('if(p==="/api/v1/admin/provider-documents"&&m==="GET"', adminStart);
+  const adminRoute = worker.slice(adminStart, adminEnd);
+  assert.equal((adminRoute.match(/EXISTS\(SELECT 1 FROM service_requests WHERE reference=\? AND status IN \('accepted','confirmed'\)\)/g)||[]).length, 2);
+});
+
 test("provider application review audit records the authenticated Super Admin", () => {
   const start = worker.indexOf('if(p==="/api/v1/admin/applications/review"');
   const end = worker.indexOf('if(p==="/api/v1/admin/appointment-coordination"', start);
