@@ -988,8 +988,9 @@ test("patient account tracking omits internal diagnostic staff notes while retai
 });
 
 
-test("patient diagnostic journey follows the latest recorded event rather than the furthest named stage", () => {
-  assert.match(app, /const latestEvent=normalized\[normalized\.length-1\];\s*const latestIndex=diagnosticJourneyStages\.findIndex\(stage=>stage\.status===latestEvent\?\.status\)/);
+test("patient diagnostic journey follows the latest known milestone and ignores terminal non-milestone events", () => {
+  assert.match(app, /const latestKnownEvent=\[\.\.\.normalized\]\.reverse\(\)\.find\(event=>diagnosticJourneyStages\.some\(stage=>stage\.status===event\.status\)\)/);
+  assert.match(app, /const latestIndex=diagnosticJourneyStages\.findIndex\(stage=>stage\.status===latestKnownEvent\?\.status\)/);
   assert.doesNotMatch(app, /const latestIndex=Math\.max\(-1,\.\.\.diagnosticJourneyStages/);
 });
 
