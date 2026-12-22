@@ -883,3 +883,25 @@ test("public header keeps patient navigation separate from professional access a
   assert.match(navigation, /event\.key==='Escape'/);
   assert.match(navigation, /window\.matchMedia\('\(min-width: 1051px\)'\)/);
 });
+
+
+test("homepage presents two patient journeys and preserves diagnostic cart fulfilment rules", () => {
+  const homepage = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
+  const styles = readFileSync(new URL("../public/styles.css", import.meta.url), "utf8");
+  const app = readFileSync(new URL("../public/app.js", import.meta.url), "utf8");
+
+  assert.match(homepage, /Find a Doctor/);
+  assert.match(homepage, /Search Tests/);
+  assert.doesNotMatch(homepage.match(/<div class="actions" aria-label="Start a patient journey">([\s\S]*?)<\/div>/)?.[1] || "", /Request a service/);
+  const discovery = homepage.match(/<section class="service-discovery"[\s\S]*?<\/section>/)?.[0] || "";
+  assert.equal((discovery.match(/class="service-tile"/g) || []).length, 2, "only the two primary patient journeys are promoted");
+  assert.match(styles, /\.hero \.actions\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(styles, /\.professional-nav-group\{[^}]*background:#f5f9f8/);
+  assert.match(homepage, /id="collectionMethodWrap" class="diagnostic-fulfilment"/);
+  assert.match(homepage, /Centre Visit — I will visit the selected laboratory/);
+  assert.match(homepage, /Home Collection — request sample pickup/);
+  assert.match(app, /diagnosticCart\.every\(x=>x\.home\)/, "home collection requires every cart item to support it");
+  assert.match(app, /collectionAddress\.required=home/, "home collection requires a complete address");
+  assert.match(app, /diagnosticCartLab&&diagnosticCartLab!==add\.dataset\.lab/, "cart remains restricted to one laboratory");
+  assert.match(app, /Both Centre Visit and Home Collection are available for this selection/);
+});
