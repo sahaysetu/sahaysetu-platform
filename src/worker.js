@@ -563,8 +563,9 @@ if(p==="/api/v1/account/provider/diagnostic-status"&&m==="POST"){
  if(!provider)return json({ok:false,message:"Your laboratory is not yet verified."},403);
  const rr=clean(b.reference,30),st=clean(b.status,30),note=clean(b.note,300);
  if(!rr||!["sample_received","sampling_done","processing","test_done","report_ready"].includes(st))return json({ok:false,message:"Choose a valid laboratory tracking update."},400);
- const order=await env.DB.prepare("SELECT request_ref,collection_method,tracking_status,cash_payment_status FROM diagnostic_orders WHERE request_ref=? AND lab_id=?").bind(rr,provider.id).first();
+ const order=await env.DB.prepare("SELECT d.request_ref,d.collection_method,d.tracking_status,d.cash_payment_status,sr.status request_status FROM diagnostic_orders d JOIN service_requests sr ON sr.reference=d.request_ref WHERE d.request_ref=? AND d.lab_id=?").bind(rr,provider.id).first();
  if(!order)return json({ok:false,message:"This diagnostic order does not belong to your laboratory."},404);
+ if(!["accepted","confirmed"].includes(order.request_status))return json({ok:false,message:"This booking is no longer active. Refresh the order."},409);
  const current=order.tracking_status||"requested";
  let allowed=false;
  if(order.collection_method==="home"){
@@ -577,7 +578,7 @@ if(p==="/api/v1/account/provider/diagnostic-status"&&m==="POST"){
  const legacySampleStatus=st==="test_done"?"processing":(st==="sample_received"||st==="sampling_done")?"sample_collected":st;
  const eventKey="laboratory_"+st;
  const statements=[
-  env.DB.prepare("UPDATE diagnostic_orders SET tracking_status=?,sample_status=?,report_completed_at=CASE WHEN ?='report_ready' THEN datetime('now') ELSE report_completed_at END,report_completed_by=CASE WHEN ?='report_ready' THEN ? ELSE report_completed_by END,report_delivery_message=CASE WHEN ?='report_ready' THEN 'Your laboratory has marked the report prepared. The laboratory will deliver the physical report directly to you.' ELSE report_delivery_message END,updated_at=datetime('now') WHERE request_ref=? AND lab_id=? AND tracking_status=?").bind(st,legacySampleStatus,st,st,user.id,st,rr,provider.id,current),
+  env.DB.prepare("UPDATE diagnostic_orders SET tracking_status=?,sample_status=?,report_completed_at=CASE WHEN ?='report_ready' THEN datetime('now') ELSE report_completed_at END,report_completed_by=CASE WHEN ?='report_ready' THEN ? ELSE report_completed_by END,report_delivery_message=CASE WHEN ?='report_ready' THEN 'Your laboratory has marked the report prepared. The laboratory will deliver the physical report directly to you.' ELSE report_delivery_message END,updated_at=datetime('now') WHERE request_ref=? AND lab_id=? AND tracking_status=? AND EXISTS(SELECT 1 FROM service_requests WHERE reference=? AND status IN ('accepted','confirmed'))").bind(st,legacySampleStatus,st,st,user.id,st,rr,provider.id,current,rr),
   env.DB.prepare("INSERT INTO diagnostic_status_history(id,request_ref,status,actor_id,actor_role,note,event_key) SELECT ?,?,?,?,?,?,? WHERE changes()=1").bind("DSH-"+crypto.randomUUID(),rr,st,user.id,"laboratory",note||null,eventKey),
   env.DB.prepare("INSERT INTO audit_logs(actor,action,entity_ref,details) SELECT ?,?,?,? WHERE changes()=1").bind(user.id,"diagnostic_"+st,rr,JSON.stringify({collection_method:order.collection_method}))
  ];
