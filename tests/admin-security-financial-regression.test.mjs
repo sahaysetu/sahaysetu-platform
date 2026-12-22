@@ -1027,7 +1027,7 @@ test("Admin centre-visit diagnostic cancellation records a terminal tracking eve
   assert.match(route, /const isCentreVisit=current\.care_type==="diagnostic"&&current\.collection_method==="visit"/);
   assert.match(route, /isCentreVisit&&\["rejected","cancelled"\]\.includes\(st\)&&current\.tracking_status!=="requested"&&current\.tracking_status!=="cancelled"/);
   assert.match(route, /UPDATE diagnostic_orders SET tracking_status='cancelled'[\s\S]*?collection_method='visit'[\s\S]*?tracking_status='requested'[\s\S]*?EXISTS\(SELECT 1 FROM service_requests WHERE reference=\? AND status=\?\)/);
-  assert.match(route, /Centre visit booking \+st\+ by Admin/);
+  assert.ok(route.includes('Centre visit booking "+st+" by Admin'));
   assert.match(route, /INSERT INTO diagnostic_status_history[\s\S]*?WHERE changes\(\)=1/);
 });
 
