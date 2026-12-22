@@ -1234,3 +1234,57 @@ body.patient-account-active{overflow:hidden}
 }
 @media(max-width:420px){.site-header{padding:9px 12px}.site-header .brand-logo{width:138px}.professional-nav-group{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.site-navigation{scroll-behavior:auto}}
+
+
+/* Homepage patient-first hierarchy and mobile publishing layout. */
+.hero{position:relative;isolation:isolate;overflow:hidden;gap:clamp(24px,4vw,58px)}
+.hero .actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-width:490px;gap:12px}
+.hero .actions .btn{min-height:52px;padding:14px 18px;font-size:14px;gap:9px}
+.service-discovery{grid-template-columns:repeat(2,minmax(0,1fr));max-width:1040px;gap:16px;margin:-10px auto 0}
+.service-tile{min-height:112px;padding:20px 22px}
+.service-tile b{font-size:16px}
+.service-tile small{font-size:12px;line-height:1.55}
+.professional-nav-group{padding:8px 12px;border:1px solid #dce9e7;border-radius:12px;background:#f5f9f8}
+.professional-nav-group>span{font-size:10px;letter-spacing:.06em;text-transform:uppercase}
+.diagnostic-fulfilment{padding:14px;border:1px solid #d6e7e3;border-radius:12px;background:#f5faf8}
+.diagnostic-fulfilment select{min-height:48px;font-weight:650}
+.diagnostic-fulfilment small{font-size:12px;line-height:1.5;color:var(--muted);font-weight:450}
+@media(max-width:760px){
+ .hero{padding:34px 20px 28px;gap:2px}
+ .hero-copy{width:100%;max-width:620px}
+ .hero h1{font-size:clamp(33px,8.2vw,44px);line-height:1.08}
+ .hero .lead{font-size:14px;line-height:1.6;max-width:560px}
+ .hero .actions{width:100%;max-width:none;gap:9px}
+ .hero .actions .btn{min-height:52px;padding:12px 10px;font-size:13px}
+ .hero-art{height:205px;max-width:460px;margin:0 auto}
+ .hero-orbit-one{width:190px;height:190px}
+ .hero-orbit-two{width:148px;height:148px}
+ .hero-medical-mark{width:116px;height:116px;font-size:66px}
+ .hero-floating-card{min-width:0;max-width:46%;padding:8px 9px;gap:7px}
+ .hero-floating-card>span{width:29px;height:29px;flex-basis:29px;font-size:16px}
+ .hero-floating-card b{font-size:11px}
+ .hero-floating-card small{font-size:9px}
+ .hero-card-doctor{top:0;right:0}
+ .hero-card-lab{top:78px;left:0}
+ .hero-card-home{right:0;bottom:12px}
+ .service-discovery{margin:0 auto;padding:10px 16px 0;gap:10px}
+ .service-tile{min-height:104px;padding:14px;gap:10px}
+ .service-tile b{font-size:14px}
+ .service-tile small{font-size:11px}
+ .professional-nav-group{margin-top:10px}
+}
+@media(max-width:520px){
+ .hero{padding:30px 17px 22px}
+ .hero .actions{grid-template-columns:1fr 1fr}
+ .hero .actions .btn{font-size:12px;line-height:1.25}
+ .hero-art{height:184px}
+ .hero-card-lab{top:68px}
+ .service-discovery{grid-template-columns:1fr;padding:10px 17px 0}
+ .service-tile{min-height:86px;padding:13px 15px}
+}
+@media(max-width:360px){
+ .hero .actions{grid-template-columns:1fr}
+ .hero .actions .btn{width:100%}
+ .hero-floating-card{max-width:48%;padding:7px}
+ .hero-floating-card small{display:none}
+}
