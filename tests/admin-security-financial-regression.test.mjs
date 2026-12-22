@@ -820,3 +820,17 @@ test("Staff Admin retains collection assignment and decision access without wide
   const dispatcher = worker.slice(worker.indexOf('if(p.startsWith("/api/v1/admin/"))'), worker.indexOf('if(p.startsWith("/api/v1/agent/")'));
   assert.match(dispatcher, /!\["super_admin","staff_admin"\]\.includes\(actor\.role\)/);
 });
+
+test("clinic OPD session create, update and deactivate are Super Admin-only", () => {
+  for (const marker of [
+    'if(p==="/api/v1/admin/clinic-sessions"&&m==="POST")',
+    'if(p==="/api/v1/admin/clinic-sessions"&&m==="PATCH")',
+    'if(p==="/api/v1/admin/clinic-sessions/deactivate"&&m==="POST")'
+  ]) {
+    const start = worker.indexOf(marker);
+    assert.ok(start >= 0, marker + " route exists");
+    assert.match(worker.slice(start, start + 180), /requireAdmin\(true\)/, marker + " requires Super Admin");
+  }
+  assert.match(adminUi, /x=>role!=='super_admin'\?'Super Admin only':Number\(x\.is_active\)===1/);
+  assert.match(adminUi, /Only Super Admin can change clinic OPD sessions/);
+});
