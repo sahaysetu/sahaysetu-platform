@@ -163,7 +163,7 @@ test("clinic master and provider configuration writes include their audit insert
   assert.match(feeRoute, /admin_telemedicine_fee_published/);
   assert.match(feeRoute, /admin_clinic_fee_published/);
 
-  assert.ok(worker.includes('if(p==="/api/v1/admin/provider-clinics"&&m==="POST")return json({ok:false,code:"AVAILABILITY_V2_REQUIRED"'));
+  assert.match(worker, /if\(feeSupplied\|\|followupSupplied\|\|datesSupplied\)return json\(\{ok:false,code:"AVAILABILITY_V2_REQUIRED"/);
 });
 
 test("Staff Admin clinic UI hides Super Admin-only mutation forms", () => {
