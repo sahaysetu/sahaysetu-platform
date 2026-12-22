@@ -769,3 +769,15 @@ test("Staff Admin cannot use Super Admin-only clinic edit and reassignment contr
   assert.match(adminUi, /x=>role!=='super_admin'\?'<span class="muted">Read-only<\/span>':'<button data-clinic-edit=/);
   assert.match(adminUi, /Clinic reassignment is restricted to Super Admin/);
 });
+
+test("provider application list and review are Super Admin-only", () => {
+  for (const marker of [
+    'if(p==="/api/v1/admin/applications"&&m==="GET")',
+    'if(p==="/api/v1/admin/applications/review"&&m==="POST")'
+  ]) {
+    const start = worker.indexOf(marker);
+    assert.ok(start >= 0, marker + " route exists");
+    assert.match(worker.slice(start, start + 500), /actor\.role!==?"super_admin"/, marker + " requires Super Admin");
+  }
+  assert.match(adminUi, /Provider applications and applicant contact details are restricted to Super Admin/);
+});
