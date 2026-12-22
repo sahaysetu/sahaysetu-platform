@@ -933,3 +933,13 @@ test("booking idempotency remains retry-safe when session storage is unavailable
   assert.match(app, /try\{sessionStorage\.setItem\(bookingRetryStorageKey/);
   assert.match(app, /try\{sessionStorage\.removeItem\(bookingRetryStorageKey\)\}catch\{\}bookingRetryFallback=null/);
 });
+
+
+test("selecting a diagnostic package clears the previous persisted and account test cart", () => {
+  const start = app.indexOf("const pkg=e.target.closest('[data-select-package]')");
+  const end = app.indexOf("const b=e.target.closest('[data-book]')", start);
+  const handler = app.slice(start, end);
+  assert.match(handler, /diagnosticCart=\[\];diagnosticCartLab=null;persistDiagnosticCart\(\)/);
+  assert.match(handler, /syncDiagnosticCartToAccount\(\)\.catch/);
+  assert.match(handler, /diagnosticPackageHome=pkg\.dataset\.home==='1'/);
+});
