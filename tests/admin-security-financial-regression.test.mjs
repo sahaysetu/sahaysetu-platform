@@ -110,7 +110,7 @@ test("cash analytics validates dates, counts distinct orders and exposes duplica
   assert.match(route, /COUNT\(DISTINCT CASE WHEN l\.request_ref IS NULL THEN d\.request_ref END\) missing_receipts/);
   assert.match(route, /GROUP BY request_ref HAVING COUNT\(\*\)>1/);
   assert.match(route, /duplicate_receipt_orders/);
-  assert.match(route, /SELECT COUNT\(DISTINCT request_ref\) orders FROM diagnostic_cash_ledger l WHERE date\(l\.collected_at,'\+5 hours','\+30 minutes'\)/);
+  assert.ok(route.includes('const range="date(l.collected_at,\'+5 hours\',\'+30 minutes\') BETWEEN ? AND ?"'));
   assert.match(route, /\.bind\(from,to\)\.first\(\)/);
   assert.match(route, /const count=Number\(paid\?\.orders\|\|0\)/);
   assert.match(adminUi, /Orders with duplicate receipts/);
