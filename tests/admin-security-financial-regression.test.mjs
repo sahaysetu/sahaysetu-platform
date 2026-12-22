@@ -47,9 +47,6 @@ test("cash payment ledger, history and audit are conditional on the unpaid-to-pa
   const route = worker.slice(start, end);
   assert.match(route, /UPDATE diagnostic_orders SET cash_payment_status='paid'[\s\S]*?cash_payment_status='unpaid'/);
   assert.match(route, /INSERT INTO diagnostic_cash_ledger[\s\S]*?AND changes\(\)=1/);
-  assert.match(route, /JOIN service_requests sr ON sr\.reference=d\.request_ref/);
-  assert.match(route, /if\(!\["accepted","confirmed"\]\.includes\(order\.request_status\)\)return json/);
-  assert.match(route, /AND EXISTS\(SELECT 1 FROM service_requests WHERE reference=\? AND status IN \('accepted','confirmed'\)\)/);
   assert.match(route, /INSERT INTO diagnostic_status_history[\s\S]*?WHERE changes\(\)=1/);
   assert.match(route, /INSERT INTO audit_logs[\s\S]*?WHERE changes\(\)=1/);
   assert.match(route, /results\[0\]\?\.meta\?\.changes>0/);
@@ -71,6 +68,9 @@ test("laboratory diagnostic status audit cannot replay an earlier status event",
   const start = worker.indexOf('if(p==="/api/v1/account/provider/diagnostic-status"');
   const end = worker.indexOf('if(p==="/api/v1/admin/login"', start);
   const route = worker.slice(start, end);
+  assert.match(route, /JOIN service_requests sr ON sr\.reference=d\.request_ref/);
+  assert.match(route, /if\(!\["accepted","confirmed"\]\.includes\(order\.request_status\)\)return json/);
+  assert.match(route, /AND EXISTS\(SELECT 1 FROM service_requests WHERE reference=\? AND status IN \('accepted','confirmed'\)\)/);
   assert.match(route, /INSERT INTO diagnostic_status_history[\s\S]*?WHERE changes\(\)=1/);
   assert.match(route, /INSERT INTO audit_logs[\s\S]*?WHERE changes\(\)=1/);
 });
