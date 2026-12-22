@@ -117,12 +117,15 @@ test("cash analytics validates dates, counts distinct orders and exposes duplica
 });
 
 
-test("Staff Admin retains package maintenance and OPD session creation; sensitive clinic master changes remain Super Admin-only", () => {
-  const packageRoute = worker.slice(worker.indexOf('if(p==="/api/v1/admin/lab-packages/update"'), worker.indexOf('if(p==="/api/v1/admin/appointment-operations"', worker.indexOf('if(p==="/api/v1/admin/lab-packages/update"')));
-  const sessionRoute = worker.slice(worker.indexOf('if(p==="/api/v1/admin/clinic-sessions"&&m==="POST")'), worker.indexOf('if(p==="/api/v1/admin/clinic-closures"&&m==="GET")'));
-  const clinicCreate = worker.slice(worker.indexOf('if(p==="/api/v1/admin/clinics"&&m==="POST")'), worker.indexOf('if(p==="/api/v1/admin/clinics"&&m==="PATCH")'));
-  assert.doesNotMatch(packageRoute, /requireAdmin\(true\)/);
-  assert.match(sessionRoute, /requireAdmin\(\)/);
+test("diagnostic package, OPD session and clinic master mutations are Super Admin-only", () => {
+  const packageStart = worker.indexOf('if(p==="/api/v1/admin/lab-packages/update"');
+  const packageRoute = worker.slice(packageStart, worker.indexOf('if(p==="/api/v1/admin/appointment-operations"', packageStart));
+  const sessionStart = worker.indexOf('if(p==="/api/v1/admin/clinic-sessions"&&m==="POST")');
+  const sessionRoute = worker.slice(sessionStart, worker.indexOf('if(p==="/api/v1/admin/clinic-closures"&&m==="GET")', sessionStart));
+  const clinicStart = worker.indexOf('if(p==="/api/v1/admin/clinics"&&m==="POST")');
+  const clinicCreate = worker.slice(clinicStart, worker.indexOf('if(p==="/api/v1/admin/clinics"&&m==="PATCH")', clinicStart));
+  assert.match(packageRoute, /actor\.role!=="super_admin"/);
+  assert.match(sessionRoute, /requireAdmin\(true\)/);
   assert.match(clinicCreate, /requireAdmin\(true\)/);
 });
 
@@ -306,7 +309,10 @@ test("appointment clinic reassignment is conditional on the previous clinic and 
 
 
 test("diagnostic test offer creation inserts catalogue, offer and actor audit in one D1 batch", () => {
-  const route = worker.split("\n").find(line => line.startsWith('if(p==="/api/v1/admin/lab-tests"&&m==="POST")')) ?? "";
+  const start = worker.indexOf('if(p==="/api/v1/admin/lab-tests"&&m==="POST")');
+  const end = worker.indexOf('if(p==="/api/v1/admin/lab-packages"&&m==="POST")', start);
+  const route = worker.slice(start, end);
+  assert.ok(start >= 0 && end > start, "diagnostic test creation route exists");
   assert.match(route, /INSERT OR IGNORE INTO diagnostic_test_catalogue/);
   assert.match(route, /INSERT INTO lab_tests[\s\S]*?SELECT[\s\S]*?WHERE EXISTS\(SELECT 1 FROM diagnostic_test_catalogue/);
   assert.match(route, /INSERT INTO audit_logs[\s\S]*?SELECT \?,\?,\?,\? WHERE changes\(\)=1/);
@@ -777,7 +783,8 @@ test("provider application list and review are Super Admin-only", () => {
   ]) {
     const start = worker.indexOf(marker);
     assert.ok(start >= 0, marker + " route exists");
-    assert.match(worker.slice(start, start + 500), /actor\.role!==?"super_admin"/, marker + " requires Super Admin");
+    const route = worker.slice(start, start + 900);
+    assert.ok(/actor\.role!==?"super_admin"|requireAdmin\(true\)/.test(route), marker + " requires Super Admin");
   }
   assert.match(adminUi, /Provider applications and applicant contact details are restricted to Super Admin/);
 });
