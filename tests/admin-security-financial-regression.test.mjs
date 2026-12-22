@@ -163,11 +163,7 @@ test("clinic master and provider configuration writes include their audit insert
   assert.match(feeRoute, /admin_telemedicine_fee_published/);
   assert.match(feeRoute, /admin_clinic_fee_published/);
 
-  const affiliationStart = worker.indexOf('if(p==="/api/v1/admin/provider-clinics"&&m==="POST")');
-  const affiliationEnd = worker.indexOf('\nif(p==', affiliationStart);
-  const affiliationRoute = worker.slice(affiliationStart, affiliationEnd);
-  assert.match(affiliationRoute, /await env\.DB\.batch\(\[env\.DB\.prepare\("INSERT INTO provider_clinics/);
-  assert.match(affiliationRoute, /INSERT INTO audit_logs[\s\S]*?SELECT \?,\?,\?,\? WHERE changes\(\)=1/);
+  assert.match(worker, /if\(p==="\\/api\\/v1\\/admin\\/provider-clinics"&&m==="POST"\)return json\(\{ok:false,code:"AVAILABILITY_V2_REQUIRED"/);
 });
 
 test("Staff Admin clinic UI hides Super Admin-only mutation forms", () => {
