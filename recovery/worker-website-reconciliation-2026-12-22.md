@@ -108,3 +108,53 @@ This closes the captured 20-file text inventory and confirms all current HTML sc
 3. Only after native checks and the migration-baseline decision should isolated Preview deployment and six-role runtime acceptance be considered.
 
 Production remains untouched. Preview D1 has not been written or migrated during this reconciliation.
+
+
+## 4. Follow-up semantic review and executed verification — 2026-12-22
+
+### Five-file review
+
+The preserved reference files were compared directly with the candidate files. Candidate-only and reference-only line counts are:
+
+| File | Reference lines | Candidate lines | Reference-only lines | Candidate-only lines |
+|---|---:|---:|---:|---:|
+| `index.html` | 47 | 47 | 5 | 5 |
+| `admin-centre.js` | 161 | 161 | 6 | 6 |
+| `app.js` | 864 | 862 | 10 | 8 |
+| `journey-track.js` | 54 | 54 | 3 | 3 |
+| `styles.css` | 1,155 | 1,199 | 0 | 36 |
+
+Line counts are informational; several source files contain very long/minified lines. The semantic review confirmed:
+
+- **Homepage:** the candidate changes the Collection Agent sign-in presentation and adds a direct application shortcut. The existing patient account forms and main entry-point structure remain present. The candidate removes the retired Admin single-session availability form.
+- **Admin centre:** cash analytics now includes duplicate-receipt anomaly reporting. Candidate UI adds edit/deactivate controls for clinic OPD sessions and edit/remove controls for clinic closures and Doctor exceptions. The Worker has corresponding routes; session deactivation is Admin-gated and appointment-conflict guarded, while closure and Doctor-exception updates/deactivation require Super Admin.
+- **Shared app:** the candidate removes the legacy Admin single-session availability submitter. Agent sign-in now calls the staff logout endpoint to revoke a just-issued session if the returned role is not `collection_agent`. Agent assignment response controls call `POST /api/v1/agent/job/respond`; the Worker route is present and records rejection/history before reassignment.
+- **Journey tracking:** `agent_assignment_rejected` is mapped to the assigned/reassignment stage and shown as “Agent declined assignment — awaiting reassignment”. This matches the Worker rejection transition and avoids displaying the rejected assignment as an active collection.
+- **Stylesheet:** the candidate adds Agent sign-in and forgot-password layout rules, including flexible form sizing, focus visibility, and a narrow-screen media query. CSS source inspection does not establish actual rendered layout at tablet/mobile widths.
+
+No unexplained semantic defect was confirmed in this five-file source review. The five candidate differences remain intentionally preserved. This is not a browser acceptance result.
+
+### Test coverage and latest run
+
+The existing `tests/live-preview-frontend-reconciliation.test.mjs` contains six source-contract tests covering:
+- Separate Agent application, sign-in and recovery forms.
+- Agent application/login/forgot-password caller-to-Worker route alignment.
+- Revocation of a newly issued wrong-role staff session.
+- Rejected-assignment Worker transition and patient journey rendering.
+- Read-only Admin cash reconciliation and duplicate-receipt reporting.
+- Revision-checked V2 Admin availability publishing and retirement of the legacy writer.
+
+The latest Cloudflare Workers Build for the exact `main` checkpoint ran `npm run verify` and completed successfully:
+- Build ID: `be979a4e-805a-4bb9-804d-df14212c7a1a`
+- Test runner: **101 tests, 101 passed, 0 failed**
+- The `verify` script includes Worker and frontend JavaScript syntax checks followed by `npm test`.
+- The configured deploy command is a no-op verification message; this build did not deploy the Worker.
+
+This is executed verification in Cloudflare Workers Builds, not a local/native run from a developer checkout and not live browser/runtime acceptance.
+
+### Current remaining blockers and safety
+
+1. Browser/runtime acceptance of the five changed frontend resources and six role workspaces remains pending.
+2. A Preview Worker deployment is required to test the candidate against the existing Preview environment. It has not been authorised or performed in this step.
+3. Original migration SQL files 0001–0047 remain unauthenticated/unrecovered. Do not reconstruct them from the current schema snapshot or apply any migration as part of this audit.
+4. Preview D1 remains unchanged; Production remains untouched.
