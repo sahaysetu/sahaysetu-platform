@@ -152,8 +152,9 @@ test("Agent and Admin assignment rejection clear ownership, record patient-visib
   assert.match(admin, /"admin_agent_assignment_"\+decision/);
   assert.match(admin, /agent_assignment_rejected/);
   assert.match(admin, /WHERE request_ref=\? AND status='assigned' AND agent_staff_id=\?/);
-  assert.match(app, /agent_assignment_rejected:'agent_assigned'/);
-  assert.match(app, /Agent declined assignment — awaiting reassignment/);
+  assert.match(app, /Admin: Reject assignment/);
+  assert.match(app, /Admin: Accept assignment/);
+  assert.match(app, /reject it with a reason so Admin can reassign it/);
 });
 
 test("Collection Agent reassignment requires the current assigned identity and resets the new response to pending", () => {
