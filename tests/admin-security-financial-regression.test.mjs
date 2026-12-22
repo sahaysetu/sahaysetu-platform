@@ -626,8 +626,8 @@ test("clinic update checks the conditional write and only audits a changed clini
 });
 
 test("legacy Admin telemedicine fee writes are retired in favour of versioned availability publication", () => {
-  assert.match(worker, /if\(p==="\\/api\\/v1\\/admin\\/provider-telemedicine-fee"&&m==="POST"\)return json\(\{ok:false,code:"AVAILABILITY_V2_REQUIRED"/);
-  assert.doesNotMatch(worker, /if\(p==="\\/api\\/v1\\/admin\\/provider-telemedicine-fee"&&m==="POST"\)\{/);
+  assert.ok(worker.includes('if(p==="/api/v1/admin/provider-telemedicine-fee"&&m==="POST")return json({ok:false,code:"AVAILABILITY_V2_REQUIRED"'));
+  assert.ok(!worker.includes('if(p==="/api/v1/admin/provider-telemedicine-fee"&&m==="POST"){'));
   assert.match(worker, /provider_telemedicine_fees\(provider_id,consultation_fee_paise[\s\S]*?last_token/);
 });
 
