@@ -159,7 +159,7 @@ test("clinic master and provider configuration writes include their audit insert
   const feeEnd = worker.indexOf('if(p==="/api/v1/account/provider/availability"', feeStart);
   const feeRoute = worker.slice(feeStart, feeEnd);
   assert.ok(feeStart >= 0 && feeEnd > feeStart);
-  assert.match(feeRoute, /await env\.DB\.batch\(statements\)/);
+  assert.match(feeRoute, /publishSharedAvailability\(\{provider,clinic,days,normalized,replaceAll,expectedVersion,actorId:actor\.id,action:isAdmin\?"admin_weekly_schedule_published":"doctor_weekly_schedule_published",extraStatements\}\)/);
   assert.match(feeRoute, /admin_telemedicine_fee_published/);
   assert.match(feeRoute, /admin_clinic_fee_published/);
 
