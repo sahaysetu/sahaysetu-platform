@@ -781,3 +781,10 @@ test("provider application list and review are Super Admin-only", () => {
   }
   assert.match(adminUi, /Provider applications and applicant contact details are restricted to Super Admin/);
 });
+
+test("provider document download is Super Admin-only", () => {
+  const marker = 'if(p.startsWith("/api/v1/admin/provider-documents/")&&m==="GET"){';
+  const start = worker.indexOf(marker);
+  assert.ok(start >= 0, "provider document download route exists");
+  assert.match(worker.slice(start, start + 300), /actor\.role!==?"super_admin"/);
+});
