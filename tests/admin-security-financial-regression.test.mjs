@@ -1004,3 +1004,17 @@ test("public and patient-account tracking explicitly explain cancelled and rejec
   assert.match(accountRoute, /\['cancelled','rejected'\]\.includes\(r\.status\)/);
   assert.match(accountRoute, /No further collection or laboratory milestones will be recorded/);
 });
+
+
+test("patient diagnostic journey retains the last valid milestone when cancellation is the terminal event", () => {
+  assert.match(app, /const latestKnownEvent=\[\.\.\.normalized\]\.reverse\(\)\.find\(event=>diagnosticJourneyStages\.some\(stage=>stage\.status===event\.status\)\)/);
+  assert.match(app, /const latestIndex=diagnosticJourneyStages\.findIndex\(stage=>stage\.status===latestKnownEvent\?\.status\)/);
+});
+
+test("patient account centre recognises report_ready even when the legacy report timestamp is absent", () => {
+  const start = app.indexOf("function renderAccountRequests");
+  const end = app.indexOf("function formatSavedAddress", start);
+  const route = app.slice(start, end);
+  assert.match(route, /r\.report_completed_at\|\|r\.tracking_status==='report_ready'/);
+  assert.match(route, /Report prepared/);
+});
