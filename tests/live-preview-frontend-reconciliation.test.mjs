@@ -80,5 +80,6 @@ test("Admin availability writes use the revision-checked V2 publisher, not the r
   assert.match(adminCentre, /\/api\/v1\/admin\/availability\/bulk/);
   assert.match(adminCentre, /expectedVersion/);
   assert.match(worker, /if\(p==="\/api\/v1\/admin\/availability"&&m==="POST"\)return json\(\{ok:false,code:"AVAILABILITY_V2_REQUIRED"/);
-  assert.doesNotMatch(worker, /if\(p==="\/api\/v1\/admin\/availability"&&m==="POST"\)\{/);
+  const retiredHandler = worker.indexOf('if(p==="/api/v1/admin/availability"&&m==="POST"){');
+  assert.equal(retiredHandler, -1, "No direct Admin POST handler may remain after the V2 guard.");
 });
