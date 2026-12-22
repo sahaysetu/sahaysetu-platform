@@ -986,3 +986,21 @@ test("patient account tracking omits internal diagnostic staff notes while retai
   assert.match(route, /SELECT request_ref,status,actor_role,created_at FROM diagnostic_status_history/);
   assert.doesNotMatch(route, /SELECT request_ref,status,actor_role,note,created_at FROM diagnostic_status_history/);
 });
+
+
+test("patient diagnostic journey follows the latest recorded event rather than the furthest named stage", () => {
+  assert.match(app, /const latestEvent=normalized\[normalized\.length-1\];\s*const latestIndex=diagnosticJourneyStages\.findIndex\(stage=>stage\.status===latestEvent\?\.status\)/);
+  assert.doesNotMatch(app, /const latestIndex=Math\.max\(-1,\.\.\.diagnosticJourneyStages/);
+});
+
+test("public and patient-account tracking explicitly explain cancelled and rejected bookings", () => {
+  const publicStart = app.indexOf("$('#trackForm').addEventListener");
+  const publicEnd = app.indexOf("setInterval(()=>{const form=$('#trackForm')", publicStart);
+  const publicRoute = app.slice(publicStart, publicEnd);
+  const accountStart = app.indexOf("function renderAccountRequests");
+  const accountEnd = app.indexOf("function formatSavedAddress", accountStart);
+  const accountRoute = app.slice(accountStart, accountEnd);
+  assert.match(publicRoute, /\['cancelled','rejected'\]\.includes\(item\.status\)/);
+  assert.match(accountRoute, /\['cancelled','rejected'\]\.includes\(r\.status\)/);
+  assert.match(accountRoute, /No further collection or laboratory milestones will be recorded/);
+});
