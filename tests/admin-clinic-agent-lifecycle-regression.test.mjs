@@ -113,3 +113,42 @@ test("Collection Agent application is separate from sign-in and requires Admin a
   assert.match(login, /FROM staff_accounts WHERE email=\? AND is_active=1/);
   assert.match(worker, /if\(p==="\/api\/v1\/admin\/agent-applications\/review"&&m==="POST"\)/);
 });
+
+test("Admin clinic lifecycle UI payloads match the Worker update contracts", () => {
+  const clickHandlers = adminUi.slice(
+    adminUi.indexOf("const closureEdit=e.target.closest('[data-closure-edit]')"),
+    adminUi.indexOf("const photoButton=e.target.closest")
+  );
+  const sessionEdit = clickHandlers.slice(
+    clickHandlers.indexOf("const edit=e.target.closest('[data-session-edit]')"),
+    clickHandlers.indexOf("const photoButton=e.target.closest")
+  );
+  assert.match(sessionEdit, /clinicId:item\.clinic_id/);
+  assert.match(sessionEdit, /weekday:Number\(weekday\)/);
+  assert.match(sessionEdit, /sessionName,startTime,endTime,slotCapacity:Number\(slotCapacity\)/);
+
+  const closureEdit = clickHandlers.slice(
+    clickHandlers.indexOf("const closureEdit=e.target.closest"),
+    clickHandlers.indexOf("const closureRemove=e.target.closest")
+  );
+  assert.match(closureEdit, /clinicId,closureDate,startTime,endTime,note/);
+
+  const exceptionEdit = clickHandlers.slice(
+    clickHandlers.indexOf("const exceptionEdit=e.target.closest"),
+    clickHandlers.indexOf("const exceptionRemove=e.target.closest")
+  );
+  assert.match(exceptionEdit, /providerId,clinicId,exceptionDate,exceptionType,startTime,endTime,note/);
+
+  const sessionRoute = route('if(p==="/api/v1/admin/clinic-sessions"&&m==="PATCH")', 'if(p==="/api/v1/admin/clinic-sessions/deactivate"');
+  const closureRoute = route('if(p==="/api/v1/admin/clinic-closures/update"', 'if(p==="/api/v1/admin/clinic-closures/deactivate"');
+  const exceptionRoute = route('if(p==="/api/v1/admin/doctor-exceptions/update"', 'if(p==="/api/v1/admin/doctor-exceptions/deactivate"');
+  for (const field of ["clinicId", "weekday", "startTime", "endTime", "sessionName", "slotCapacity"]) {
+    assert.ok(sessionRoute.includes("b." + field[0].toLowerCase() + field.slice(1)), "Worker session contract missing " + field);
+  }
+  for (const field of ["clinicId", "closureDate", "startTime", "endTime", "note"]) {
+    assert.ok(closureRoute.includes("b." + field[0].toLowerCase() + field.slice(1)), "Worker closure contract missing " + field);
+  }
+  for (const field of ["providerId", "clinicId", "exceptionDate", "exceptionType", "startTime", "endTime", "note"]) {
+    assert.ok(exceptionRoute.includes("b." + field[0].toLowerCase() + field.slice(1)), "Worker exception contract missing " + field);
+  }
+});
