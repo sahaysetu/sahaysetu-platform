@@ -746,3 +746,14 @@ test("laboratory and diagnostic catalogue mutations require Super Admin", () => 
     assert.match(worker.slice(start, start + 500), /actor\.role!=="super_admin"/, marker + " requires Super Admin");
   }
 });
+
+test("provider verification documents are Super Admin-only for both listing and review", () => {
+  for (const marker of [
+    'if(p==="/api/v1/admin/provider-documents"&&m==="GET")',
+    'if(p==="/api/v1/admin/provider-documents/review"&&m==="POST")'
+  ]) {
+    const start = worker.indexOf(marker);
+    assert.ok(start >= 0, marker + " route exists");
+    assert.match(worker.slice(start, start + 500), /actor\.role!=="super_admin"/, marker + " requires Super Admin");
+  }
+});
