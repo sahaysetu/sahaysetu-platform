@@ -1041,6 +1041,7 @@ if(p==="/api/v1/admin/privacy-requests/review"&&m==="POST"){
   if(!user)return json({ok:false,message:"The account linked to this privacy request no longer exists. Review the request manually."},409);
   if(user.role!=="patient")return json({ok:false,message:"Provider account deletion requires manual provider/document retention review; do not use patient anonymisation for providers."},409);
   const anonEmail="deleted+"+crypto.randomUUID()+"@privacy.invalid",randomSalt=enc(crypto.getRandomValues(new Uint8Array(16))),randomHash=enc(crypto.getRandomValues(new Uint8Array(32)));
+  statements.push(env.DB.prepare("UPDATE telemedicine_record_versions SET revoked_at=COALESCE(revoked_at,datetime('now')) WHERE request_ref IN (SELECT reference FROM service_requests WHERE patient_user_id=?)").bind(user.id));
   statements.push(env.DB.prepare("UPDATE users SET email=?,display_name='Deleted account',phone=NULL,password_hash=?,password_salt=?,is_active=0,updated_at=datetime('now') WHERE id=? AND is_active=1 AND EXISTS(SELECT 1 FROM privacy_requests WHERE id=? AND user_id=? AND request_type='deletion' AND status='pending')").bind(anonEmail,randomHash,randomSalt,user.id,id,user.id));
   statements.push(env.DB.prepare("UPDATE service_requests SET patient_name='Deleted account',patient_phone='0000000000',notes=NULL,patient_user_id=NULL WHERE patient_user_id=? AND EXISTS(SELECT 1 FROM users WHERE id=? AND email=? AND is_active=0)").bind(user.id,user.id,anonEmail));
   statements.push(env.DB.prepare("DELETE FROM auth_sessions WHERE user_id=? AND EXISTS(SELECT 1 FROM users WHERE id=? AND email=? AND is_active=0)").bind(user.id,user.id,anonEmail));
@@ -1053,7 +1054,7 @@ if(p==="/api/v1/admin/privacy-requests/review"&&m==="POST"){
  }
  try{
   const results=await env.DB.batch(statements);
-  const requestResult=results[deletion?4:0];
+  const requestResult=results[deletion?5:0];
   if(!(results[0]?.meta?.changes>0)||!(requestResult?.meta?.changes>0))return json({ok:false,message:"Pending privacy request was already handled or its account state changed. Refresh the queue and verify the account before retrying."},409);
  }catch(error){console.error("privacy_request_review_failed",error);return json({ok:false,message:"The privacy request could not be completed atomically. Refresh the queue and verify its status before retrying."},500)}
  return json({ok:true})
