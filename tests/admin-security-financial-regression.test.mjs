@@ -1046,3 +1046,16 @@ test("diagnostic completion remains gated by report readiness and patient views 
   assert.match(app, /esc\(\(r\.status\|\|''\)\.toUpperCase\(\)\)/);
   assert.match(app, /esc\(item\.status\.toUpperCase\(\)\)/);
 });
+
+test("laboratory report-ready transition records report metadata and history in one guarded batch", () => {
+  const start = worker.indexOf('if(p==="/api/v1/account/provider/diagnostic-status"');
+  const end = worker.indexOf('if(p==="/api/v1/admin/login"', start);
+  const route = worker.slice(start, end);
+  assert.match(route, /st==="report_ready"&&current==="test_done"/);
+  assert.match(route, /report_completed_at=CASE WHEN \?='report_ready' THEN datetime\('now'\)/);
+  assert.match(route, /report_completed_by=CASE WHEN \?='report_ready' THEN \? ELSE report_completed_by END/);
+  assert.match(route, /report_delivery_message=CASE WHEN \?='report_ready'/);
+  assert.match(route, /UPDATE diagnostic_orders SET tracking_status=\?,sample_status=\?/);
+  assert.match(route, /INSERT INTO diagnostic_status_history[\s\S]*?WHERE changes\(\)=1/);
+  assert.match(route, /INSERT INTO audit_logs[\s\S]*?WHERE changes\(\)=1/);
+});
