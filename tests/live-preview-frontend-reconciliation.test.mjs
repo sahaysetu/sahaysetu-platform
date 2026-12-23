@@ -9,7 +9,7 @@ const journey = readFileSync(new URL("../public/journey-track.js", import.meta.u
 const css = readFileSync(new URL("../public/styles.css", import.meta.url), "utf8");
 const mobileNavigation = readFileSync(new URL("../public/mobile-navigation.js", import.meta.url), "utf8");
 const worker = readFileSync(new URL("../src/worker.js", import.meta.url), "utf8");
-const doctorRoleRouter = readFileSync(new URL("../public/doctor-role-router.js", import.meta.url), "utf8");
+const doctorWorkspace = readFileSync(new URL("../public/doctor-workspace.js", import.meta.url), "utf8");
 
 function route(startMarker, endMarker) {
   const start = worker.indexOf(startMarker);
@@ -207,7 +207,7 @@ test("Doctor logout clears the shared role identity and explicitly tears down th
   assert.match(logout, /window\.sahaysetuAccountUser=null/);
   assert.match(logout, /window\.deactivateDoctorPortal\?\.\(\)/);
   assert.ok(logout.indexOf("window.sahaysetuAccountUser=null") < logout.indexOf("window.deactivateDoctorPortal?.()"));
-  assert.match(doctorRoleRouter, /window\.deactivateDoctorPortal=leave/);
+  assert.match(doctorWorkspace, /window\.deactivateDoctorPortal=function\(\)/);
 });
 
 test("A Collection Agent rejected by Staff Admin login has its issued session revoked", () => {
@@ -218,7 +218,17 @@ test("A Collection Agent rejected by Staff Admin login has its issued session re
 });
 
 test("Doctor workspace exposes a visible sign-out action wired to the account logout lifecycle", () => {
-  assert.match(doctorRoleRouter, /doctorWorkspaceLogout/);
-  assert.match(doctorRoleRouter, /Sign out of Doctor workspace/);
-  assert.match(doctorRoleRouter, /document\.querySelector\('#accountLogout'\)\?\.click\(\)/);
+  assert.match(doctorWorkspace, /id="doctorWorkspaceLogout"/);
+  assert.match(doctorWorkspace, /Sign out of Doctor workspace/);
+  assert.match(doctorWorkspace, /document\.querySelector\('#accountLogout'\)\?\.click\(\)/);
+});
+
+
+test("Doctor workspace has one controller for entry, shell ownership and teardown", () => {
+  assert.match(html, /doctor-workspace\\.js\\?v=20261223-single-controller-1/);
+  assert.doesNotMatch(html, /doctor-role-router\\.js/);
+  assert.match(doctorWorkspace, /window\\.activateDoctorPortal=function\\(\\)/);
+  assert.match(doctorWorkspace, /window\\.deactivateDoctorPortal=function\\(\\)/);
+  assert.match(doctorWorkspace, /shell\\.querySelector\\('#doctorWorkspaceLogout'\\)/);
+  assert.match(doctorWorkspace, /body> \\* :not\\(#doctorWorkspaceShell\\)/);
 });
