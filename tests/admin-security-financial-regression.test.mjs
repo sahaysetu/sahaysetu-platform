@@ -1121,3 +1121,20 @@ test("laboratory completed-order state receives mobile-friendly visual treatment
   assert.match(styles, /\.lab-order-state/);
   assert.match(styles, /@media\(max-width:640px\)\{\.lab-order-card>summary/);
 });
+
+
+test("unverified provider sign-ins cannot claim legacy laboratory profiles by email or read patient orders", () => {
+  const start = worker.indexOf('if(p==="/api/v1/account/provider"&&m==="GET")');
+  const end = worker.indexOf('if(p==="/api/v1/lab-packages"', start);
+  const route = worker.slice(start, end);
+  assert.match(route, /WHERE user_id=\?\)\.bind\(user\.id\)\.first\(\)/);
+  assert.doesNotMatch(route, /user_id IS NULL AND lower\(email\)=lower\(\?\)/);
+  assert.doesNotMatch(route, /UPDATE providers SET user_id=\?,updated_at=datetime\('now'\)/);
+  assert.match(route, /if\(provider\.verification_status!=="verified"\|\|!provider\.is_active\)return json\(\{provider,application,requests:\[\],diagnosticOrders:\[\]\}\)/);
+  const reviewStart = worker.indexOf('if(p==="/api/v1/admin/applications/review"');
+  const reviewEnd = worker.indexOf('if(p==="/api/v1/admin/appointment-coordination"', reviewStart);
+  const review = worker.slice(reviewStart, reviewEnd);
+  assert.match(review, /actor=await requireAdmin\(true\)/);
+  assert.match(review, /UPDATE providers SET user_id=\?,phone=COALESCE/);
+  assert.match(review, /verification_status='pending',is_active=0/);
+});
