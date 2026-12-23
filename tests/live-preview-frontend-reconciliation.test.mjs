@@ -122,7 +122,7 @@ test("mobile header provides touch-sized controls and a single-column expandable
 
 
 test("Patient Account opens its isolated account centre without navigating away from the homepage", () => {
-  assert.match(app, /Patient authentication is a separate overlay/);
+  assert.match(app, /Patient authentication is a separate, keyboard-accessible modal/);
   assert.match(app, /a\[href="#account"\]/);
   assert.match(app, /panel\.hidden=false/);
   assert.match(app, /patient-account-open/);
