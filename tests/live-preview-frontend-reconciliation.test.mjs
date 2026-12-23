@@ -116,3 +116,27 @@ test("mobile header provides touch-sized controls and a single-column expandable
   assert.match(css, /\.patient-nav-group>a\{display:flex;align-items:center;min-height:48px/);
   assert.match(css, /\.professional-nav-group\{display:grid;grid-template-columns:1fr 1fr/);
 });
+
+
+test("Patient Account opens its isolated account centre without navigating away from the homepage", () => {
+  assert.match(app, /Patient authentication is a separate overlay/);
+  assert.match(app, /a\[href="#account"\]/);
+  assert.match(app, /panel\.hidden=false/);
+  assert.match(app, /patient-account-open/);
+  assert.match(app, /closePatientAccount/);
+});
+
+test("Doctor and Laboratory header access selects the matching role in the provider registration panel", () => {
+  assert.match(app, /querySelectorAll\('\[data-provider-role\]'\)/);
+  assert.match(app, /role\.value=link\.dataset\.providerRole/);
+  assert.match(app, /register\.hidden=false/);
+  assert.match(app, /providerLoginForm/);
+  assert.match(app, /providerForgotForm/);
+});
+
+test("Header cart opens the shared diagnostic cart drawer and reflects the existing cart state", () => {
+  assert.match(app, /#openMyCart['"]\)\.addEventListener\('click',openMyCart\)/);
+  assert.match(app, /#headerCartCount/);
+  assert.match(app, /#drawerCartCount/);
+  assert.match(app, /#drawerProceed/);
+});
