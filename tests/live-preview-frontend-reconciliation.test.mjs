@@ -89,10 +89,10 @@ test("Admin availability writes use the revision-checked V2 publisher, not the r
 test("public header keeps patient journeys and professional entry points distinct", () => {
   const header = html.slice(html.indexOf('<header class="top site-header">'), html.indexOf('</header>') + 9);
   assert.match(header, /id="mobileNavToggle"[^>]*aria-expanded="false"[^>]*aria-controls="siteNavigation"/);
-  assert.match(header, /href="#care">Find Care/);
-  assert.match(header, /href="#diagnostics">Diagnostics/);
-  assert.match(header, /href="#account"[^>]*>My Account/);
-  assert.match(header, /class="professional-nav-group"/);
+  assert.match(header, /class="patient-nav-group"[^>]*role="group"[^>]*aria-label="Patient services"/);\n  assert.match(header, /href="#care">Find a Doctor/);
+  assert.match(header, /href="#diagnostics">Search Tests/);
+  assert.match(header, /href="#account"[^>]*>Patient Account/);
+  assert.match(header, /class="professional-nav-group"[^>]*role="group"[^>]*aria-label="Professional access"/);
   assert.match(header, /data-provider-role="doctor"/);
   assert.match(header, /data-provider-role="laboratory"/);
   assert.match(header, /href="#agentApplyForm"/);
