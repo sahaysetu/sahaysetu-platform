@@ -226,7 +226,7 @@ test("Doctor workspace exposes a visible sign-out action wired to the account lo
 
 
 test("Doctor workspace has one controller for entry, shell ownership and teardown", () => {
-  assert.ok(html.includes('doctor-workspace.js?v=20261223-single-controller-1'));
+  assert.ok(html.includes('doctor-workspace.js?v=20261223-dedicated-portal-fix-2'));
   assert.ok(!html.includes('doctor-role-router.js'));
   assert.ok(doctorWorkspace.includes('window.activateDoctorPortal=function()'));
   assert.ok(doctorWorkspace.includes('window.deactivateDoctorPortal=function()'));
