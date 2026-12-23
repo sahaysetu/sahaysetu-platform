@@ -17,7 +17,7 @@
   const user=window.accountUser||window.sahaysetuAccountUser;
   if(user?.role)return String(user.role).toLowerCase()==='doctor';
   const meta=document.querySelector('#accountMeta')?.textContent?.toLowerCase()||'';
-  return /(?:^|[Â·|])\s*doctor account\b/.test(meta);
+  return /(?:^|[·|])\s*doctor account\b/.test(meta);
  }
  function enter(){
   if(!isDoctor())return;
