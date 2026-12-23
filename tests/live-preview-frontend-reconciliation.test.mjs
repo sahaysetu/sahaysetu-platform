@@ -230,5 +230,7 @@ test("Doctor workspace has one controller for entry, shell ownership and teardow
   assert.ok(doctorWorkspace.includes('window.activateDoctorPortal=function()'));
   assert.ok(doctorWorkspace.includes('window.deactivateDoctorPortal=function()'));
   assert.ok(doctorWorkspace.includes("shell.querySelector('#doctorWorkspaceLogout')"));
-  assert.ok(doctorWorkspace.includes("body> *:not(#doctorWorkspaceShell)"));
+  assert.ok(doctorWorkspace.includes("document.body.replaceChildren(shell)"));
+  assert.ok(doctorWorkspace.includes("document.body.replaceChildren(...originalBodyNodes)"));
+  assert.ok(doctorWorkspace.includes("let originalBodyNodes=null"));
 });
