@@ -46,9 +46,9 @@
     const title = safeText(record.generic_ingredient);
     const conditions = safeText(record.consultation_conditions);
     const pathway = safeText(record.pathway_code || 'UNMAPPED');
-    const colourLabel = colour === 'GREEN' ? 'Green Â· pathway reference, conditional'
-      : colour === 'RED' ? 'Red Â· source marked prohibited; verify exact product/current law'
-      : 'Amber Â· unmapped / review required';
+    const colourLabel = colour === 'GREEN' ? 'Green · pathway reference, conditional'
+      : colour === 'RED' ? 'Red · source marked prohibited; verify exact product/current law'
+      : 'Amber · unmapped / review required';
     return { title, colour, colourLabel, pathway, conditions,
       disclaimer: 'Ingredient-level reference only. Exact product, strength, form, route, legal schedule and consultation context require independent verification by the RMP. This catalogue does not approve or recommend prescribing.' };
   }
