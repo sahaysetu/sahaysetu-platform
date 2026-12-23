@@ -30,6 +30,14 @@
    shell.innerHTML='<aside class="dw-sidebar"><div class="dw-brand"><img src="/sahaysetu-logo.png" alt=""><span>SAHAYSETU<small>DOCTOR PORTAL</small></span></div><div class="dw-sidefoot">Secure clinical workspace<br>Booking decisions by Admin</div></aside><main class="dw-main"><header class="dw-top"><div><span class="dw-tag">CLINICAL OPERATIONS</span><h1>Doctor Portal</h1><p>Appointments, availability, consultations and clinical records</p></div></header><div id="dwWorkspaceContent"></div></main>';
    document.body.append(shell);
   }
+  const sidebar=shell.querySelector('.dw-sidebar');
+  if(sidebar&&!sidebar.querySelector('#doctorWorkspaceLogout')){
+   const logout=document.createElement('button');
+   logout.type='button';logout.id='doctorWorkspaceLogout';logout.className='dw-nav doctor-workspace-logout';logout.textContent='Sign out';
+   logout.setAttribute('aria-label','Sign out of Doctor workspace');
+   logout.addEventListener('click',()=>document.querySelector('#accountLogout')?.click());
+   sidebar.append(logout);
+  }
   const content=shell.querySelector('#dwWorkspaceContent');
   if(ops.parentElement!==content)content.append(ops);
   ops.hidden=false;ops.removeAttribute('aria-hidden');
