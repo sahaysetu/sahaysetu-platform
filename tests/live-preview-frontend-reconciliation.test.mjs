@@ -10,6 +10,7 @@ const css = readFileSync(new URL("../public/styles.css", import.meta.url), "utf8
 const mobileNavigation = readFileSync(new URL("../public/mobile-navigation.js", import.meta.url), "utf8");
 const worker = readFileSync(new URL("../src/worker.js", import.meta.url), "utf8");
 const doctorWorkspace = readFileSync(new URL("../public/doctor-workspace.js", import.meta.url), "utf8");
+const doctorPage = readFileSync(new URL("../public/doctor-dashboard.html", import.meta.url), "utf8");
 
 function route(startMarker, endMarker) {
   const start = worker.indexOf(startMarker);
@@ -234,4 +235,8 @@ test("Doctor workspace has one controller for entry, shell ownership and teardow
   assert.ok(doctorWorkspace.includes("data-doctor-hidden"));
   assert.ok(!doctorWorkspace.includes("document.body.replaceChildren(shell)"));
   assert.ok(!doctorWorkspace.includes("originalBodyNodes"));
+  assert.ok(doctorPage.includes("<title>SAHAYSETU | Doctor Dashboard</title>"));
+  assert.ok(doctorPage.includes('class="doctor-standalone"'));
+  assert.ok(app.includes("location.replace('/doctor-dashboard.html')"));
+  assert.ok(app.includes("location.pathname==='/doctor-dashboard.html'&&accountUser.role!=='doctor'"));
 });
