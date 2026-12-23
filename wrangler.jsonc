@@ -16,5 +16,13 @@
       "database_id": "c165200b-6ce6-4465-93ba-22da0b30a0bf"
     }
   ],
-  "previews": {}
+  "previews": {
+    "d1_databases": [
+      {
+        "binding": "DB",
+        "database_name": "sahaysetu-platform-preview-db",
+        "database_id": "c165200b-6ce6-4465-93ba-22da0b30a0bf"
+      }
+    ]
+  }
 }
