@@ -9,6 +9,7 @@ const journey = readFileSync(new URL("../public/journey-track.js", import.meta.u
 const css = readFileSync(new URL("../public/styles.css", import.meta.url), "utf8");
 const mobileNavigation = readFileSync(new URL("../public/mobile-navigation.js", import.meta.url), "utf8");
 const worker = readFileSync(new URL("../src/worker.js", import.meta.url), "utf8");
+const doctorRoleRouter = readFileSync(new URL("../public/doctor-role-router.js", import.meta.url), "utf8");
 
 function route(startMarker, endMarker) {
   const start = worker.indexOf(startMarker);
@@ -199,4 +200,19 @@ test("Professional registration, sign-in and recovery are wired to restricted pr
   assert.match(app, /#providerForgotForm['"]\)\.addEventListener\('submit'[\s\S]*?\/api\/v1\/auth\/forgot-password/);
   const registration = worker.slice(worker.indexOf('if(p==="/api/v1/provider/register"'), worker.indexOf('if(p==="/api/v1/auth/register"'));
   assert.match(registration, /!\["doctor","laboratory"\]\.includes\(role\)/);
+});
+
+test("Doctor logout clears the shared role identity and explicitly tears down the Doctor workspace", () => {
+  const logout = app.slice(app.indexOf("const accountLogoutHandler="), app.indexOf("$('#accountLogout').addEventListener"));
+  assert.match(logout, /window\.sahaysetuAccountUser=null/);
+  assert.match(logout, /window\.deactivateDoctorPortal\?\.\(\)/);
+  assert.ok(logout.indexOf("window.sahaysetuAccountUser=null") < logout.indexOf("window.deactivateDoctorPortal?.()"));
+  assert.match(doctorRoleRouter, /window\.deactivateDoctorPortal=leave/);
+});
+
+test("A Collection Agent rejected by Staff Admin login has its issued session revoked", () => {
+  const login = adminCentre.slice(adminCentre.indexOf("async function login(form,type)"), adminCentre.indexOf("$('#superLoginForm').addEventListener"));
+  assert.match(login, /\/api\/v1\/staff\/logout/);
+  assert.match(login, /Authorization:'Bearer '\+token/);
+  assert.ok(login.indexOf("Authorization:'Bearer '+token") < login.indexOf("token='';role=''"));
 });
