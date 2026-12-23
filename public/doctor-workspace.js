@@ -26,6 +26,7 @@
  .dw-toolbar{display:flex;gap:10px;align-items:center;margin-bottom:15px}.dw-toolbar input{max-width:420px!important}
  @media(max-width:760px){#doctorWorkspaceShell{grid-template-columns:72px minmax(0,1fr)}.dw-sidebar{padding:12px 6px}.dw-brand{padding:4px 6px 18px}.dw-brand span,.dw-nav span,.dw-sidefoot{display:none}.dw-nav{text-align:center;padding:14px 5px}.dw-panel .form-grid{grid-template-columns:1fr}.dw-panel .wide{grid-column:auto}.dw-top{align-items:flex-start;flex-direction:column}#doctorOperations .doctor-workspace-metrics{grid-template-columns:1fr}}
  `;document.head.appendChild(style);
+ let originalBodyNodes=null;
  function buildWorkspace(ops){
   const existing=$('#doctorWorkspaceShell');if(existing){const target=existing.querySelector('#dwWorkspaceContent');if(target&&!target.contains(ops)){target.append(ops);ops.hidden=false;}return;}
   const shell=document.createElement('div');shell.id='doctorWorkspaceShell';
@@ -73,13 +74,13 @@
   const ops=$('#doctorOperations');if(!ops)return;
   if(document.body.classList.contains('doctor-dashboard-mode')){ops.classList.add('doctor-fullscreen');renderRequests(window.sahaysetuDoctorData?.requests||[]);}
   if(!$('#doctorAppointmentsList')){const h=document.createElement('section');h.innerHTML='<h4>Appointment requests & patient details</h4><div id="doctorAppointmentsList" class="doctor-appointments"></div><p class="doctor-workspace-refresh-status" id="doctorWorkspaceRefreshStatus" role="status" aria-live="polite">Workspace ready.</p>';ops.insertBefore(h,ops.querySelector('.doctor-workspace-metrics'));}
-  window.activateDoctorPortal=function(){document.body.classList.add('doctor-dashboard-mode');ops.hidden=false;buildWorkspace(ops);const shell=$('#doctorWorkspaceShell');if(shell){shell.hidden=false;shell.style.cssText+=';display:grid!important;position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;z-index:2147483000!important;';shell.querySelector('.dw-main')?.style.setProperty('overflow','auto','important');}document.querySelectorAll('body> *:not(#doctorWorkspaceShell)').forEach(el=>{el.setAttribute('data-doctor-hidden','1');el.style.setProperty('display','none','important');});renderRequests(window.sahaysetuDoctorData?.requests||[]);
+  window.activateDoctorPortal=function(){document.body.classList.add('doctor-dashboard-mode');ops.hidden=false;buildWorkspace(ops);const shell=$('#doctorWorkspaceShell');if(shell){shell.hidden=false;shell.removeAttribute('aria-hidden');shell.style.cssText+=';display:grid!important;visibility:visible!important;position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;z-index:2147483647!important;';shell.querySelector('.dw-main')?.style.setProperty('overflow','auto','important');if(!originalBodyNodes)originalBodyNodes=[...document.body.childNodes].filter(node=>node!==shell);document.body.replaceChildren(shell);}renderRequests(window.sahaysetuDoctorData?.requests||[]);
    const clinicPanel=$('#doctorAvailabilityPanel');
    if(clinicPanel&&typeof window.loadDoctorClinicWorkspace==='function'&&!clinicPanel.querySelector('#dcaForm')){
     window.loadDoctorClinicWorkspace().catch(error=>{const message=$('#dcaMessage');if(message){message.textContent='Clinic availability could not be loaded: '+error.message;message.className='dca-message error';}else{clinicPanel.textContent='Clinic availability could not be loaded: '+error.message;}});
    }
   };
-  window.deactivateDoctorPortal=function(){document.body.classList.remove('doctor-dashboard-mode');const shell=$('#doctorWorkspaceShell');const currentOps=$('#doctorOperations');if(currentOps&&shell?.contains(currentOps)){const host=$('#providerDashboard');if(host)host.append(currentOps);currentOps.hidden=false;}shell?.remove();document.querySelectorAll('[data-doctor-hidden="1"]').forEach(el=>{el.removeAttribute('data-doctor-hidden');el.style.removeProperty('display');el.hidden=false;});};
+  window.deactivateDoctorPortal=function(){document.body.classList.remove('doctor-dashboard-mode');const shell=$('#doctorWorkspaceShell');const currentOps=$('#doctorOperations');if(currentOps&&shell?.contains(currentOps)){const host=originalBodyNodes?.flatMap(node=>node.nodeType===1?[node,...node.querySelectorAll('*')]:[]).find(el=>el.id==='providerDashboard')||null;if(host)host.append(currentOps);currentOps.hidden=false;}if(originalBodyNodes){document.body.replaceChildren(...originalBodyNodes);originalBodyNodes=null;}else shell?.remove();};
   if(document.body.classList.contains('doctor-dashboard-mode'))window.activateDoctorPortal();
   const original=window.loadAccount;
   if(typeof original==='function'&&!original.__doctorDraftSafe){
