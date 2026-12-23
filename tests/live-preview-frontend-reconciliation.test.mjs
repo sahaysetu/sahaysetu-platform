@@ -7,6 +7,7 @@ const app = readFileSync(new URL("../public/app.js", import.meta.url), "utf8");
 const adminCentre = readFileSync(new URL("../public/admin-centre.js", import.meta.url), "utf8");
 const journey = readFileSync(new URL("../public/journey-track.js", import.meta.url), "utf8");
 const css = readFileSync(new URL("../public/styles.css", import.meta.url), "utf8");
+const mobileNavigation = readFileSync(new URL("../public/mobile-navigation.js", import.meta.url), "utf8");
 const worker = readFileSync(new URL("../src/worker.js", import.meta.url), "utf8");
 
 function route(startMarker, endMarker) {
@@ -82,4 +83,35 @@ test("Admin availability writes use the revision-checked V2 publisher, not the r
   assert.match(worker, /if\(p==="\/api\/v1\/admin\/availability"&&m==="POST"\)return json\(\{ok:false,code:"AVAILABILITY_V2_REQUIRED"/);
   const guard = worker.indexOf('if(p==="/api/v1/admin/availability"&&m==="POST")return json');
   assert.ok(guard >= 0, "The retired direct-write route must return the V2-required response.");
+});
+
+
+test("public header keeps patient journeys and professional entry points distinct", () => {
+  const header = html.slice(html.indexOf('<header class="top site-header">'), html.indexOf('</header>') + 9);
+  assert.match(header, /id="mobileNavToggle"[^>]*aria-expanded="false"[^>]*aria-controls="siteNavigation"/);
+  assert.match(header, /href="#care">Find Care/);
+  assert.match(header, /href="#diagnostics">Diagnostics/);
+  assert.match(header, /href="#account"[^>]*>My Account/);
+  assert.match(header, /class="professional-nav-group"/);
+  assert.match(header, /data-provider-role="doctor"/);
+  assert.match(header, /data-provider-role="laboratory"/);
+  assert.match(header, /href="#agentApplyForm"/);
+  assert.match(header, /href="\/admin-centre\.html"/);
+});
+
+test("mobile navigation supports keyboard dismissal, focus restoration and route changes", () => {
+  assert.match(mobileNavigation, /const isOpen=\(\)=>toggle\.getAttribute\('aria-expanded'\)==='true'/);
+  assert.match(mobileNavigation, /firstControl=nav\.querySelector\('a,button'\)/);
+  assert.match(mobileNavigation, /close\(\{restoreFocus:true\}\)/);
+  assert.match(mobileNavigation, /event\.key==='Escape'/);
+  assert.match(mobileNavigation, /addEventListener\('hashchange'/);
+  assert.match(mobileNavigation, /addEventListener\('pageshow'/);
+  assert.match(mobileNavigation, /matchMedia\('\(min-width: 1051px\)'\)/);
+});
+
+test("mobile header provides touch-sized controls and a single-column expandable navigation", () => {
+  assert.match(css, /\.mobile-nav-toggle[^}]*width:46px;height:44px/s);
+  assert.match(css, /\.site-navigation\.is-open\{display:flex\}/);
+  assert.match(css, /\.site-navigation>a\{display:flex;align-items:center;min-height:46px/);
+  assert.match(css, /\.professional-nav-group\{display:grid;grid-template-columns:1fr 1fr/);
 });
