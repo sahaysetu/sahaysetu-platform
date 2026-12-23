@@ -1059,3 +1059,43 @@ test("laboratory report-ready transition records report metadata and history in 
   assert.match(route, /INSERT INTO diagnostic_status_history[\s\S]*?WHERE changes\(\)=1/);
   assert.match(route, /INSERT INTO audit_logs[\s\S]*?WHERE changes\(\)=1/);
 });
+
+test("laboratory provider feed retains completed diagnostic orders for read-only review after refresh", () => {
+  const start = worker.indexOf('if(p==="/api/v1/account/provider"&&m==="GET")');
+  const end = worker.indexOf('if(p==="/api/v1/account/provider/document"&&m==="POST")', start);
+  const route = worker.slice(start, end);
+  assert.match(route, /WHERE d\.lab_id=\? AND r\.status IN \('accepted','confirmed','completed'\)/);
+  assert.match(route, /d\.report_completed_at,d\.report_delivery_message/);
+  assert.match(route, /r\.status request_status/);
+});
+
+test("laboratory dashboard distinguishes report-ready pending Admin completion from completed read-only orders", () => {
+  const start = app.indexOf("function renderLaboratoryDashboard");
+  const end = app.indexOf("let patientWorkspaceBuilt", start);
+  const route = app.slice(start, end);
+  assert.match(route, /if\(o\.request_status==='completed'\)next=null/);
+  assert.match(route, /Report ready · awaiting Admin completion/);
+  assert.match(route, /Booking completed · read-only/);
+  assert.match(route, /Admin can now mark this booking completed/);
+  assert.match(route, /no further laboratory updates are available/);
+  assert.match(route, /o\.request_status/);
+});
+
+test("Admin request controls hide repeat actions for terminal states and gate diagnostic completion on report readiness", () => {
+  const start = adminUi.indexOf("if(active==='requests')");
+  const end = adminUi.indexOf("if(active==='providers')", start);
+  const route = adminUi.slice(start, end);
+  assert.match(route, /const terminal=\['completed','rejected','cancelled'\]\.includes\(x\.status\)/);
+  assert.match(route, /if\(terminal\)return '<span class="muted">Final status/);
+  assert.match(route, /x\.care_type==='diagnostic'\?\(x\.tracking_status==='report_ready'\?\['completed'\]:\[\]\)/);
+  assert.match(route, /data-request-save=/);
+});
+
+test("laboratory order search and state labels include booking status so refreshed completed orders remain identifiable", () => {
+  const start = app.indexOf("function renderLaboratoryDashboard");
+  const end = app.indexOf("let patientWorkspaceBuilt", start);
+  const route = app.slice(start, end);
+  assert.match(route, /o\.request_status/);
+  assert.match(route, /Booking status/);
+  assert.match(route, /lab-order-state/);
+});
