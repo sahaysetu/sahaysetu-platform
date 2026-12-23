@@ -909,7 +909,7 @@ test("public header keeps patient navigation separate from professional access a
   assert.match(styles, /@media\(max-width:1050px\)[\s\S]*?\.site-navigation\{display:none/);
   assert.match(styles, /\.site-navigation\.is-open\{display:flex\}/);
   assert.match(navigation, /aria-expanded','true'/);
-  assert.match(navigation, /event\.target\.closest\('button'\)/);
+  assert.match(navigation, /event\.target\.closest\('a,button'\)/);
   assert.match(navigation, /event\.key==='Escape'/);
   assert.match(navigation, /window\.matchMedia\('\(min-width: 1051px\)'\)/);
 });
