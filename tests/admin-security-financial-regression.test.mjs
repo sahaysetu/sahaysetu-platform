@@ -1082,15 +1082,15 @@ test("laboratory dashboard distinguishes report-ready pending Admin completion f
   assert.match(route, /o\.request_status/);
 });
 
-test("Admin request controls hide repeat actions for terminal states and gate diagnostic completion on report readiness", () => {
-  const start = adminUi.indexOf("if(active==='requests')");
-  const end = adminUi.indexOf("if(active==='providers')", start);
+test("Admin request controls use a terminal-aware renderer and gate diagnostic completion on report readiness", () => {
+  const start = adminUi.indexOf("function requestStatusActions");
+  const end = adminUi.indexOf("\\nfunction render()", start);
   const route = adminUi.slice(start, end);
-  assert.match(route, /const terminal=\['completed','rejected','cancelled'\]\.includes\(x\.status\)/);
-  assert.match(route, /if\(terminal\)return '<span class="muted">Final status/);
+  assert.match(route, /\['completed','rejected','cancelled'\]\.includes\(x\.status\)/);
   assert.match(route, /x\.care_type==='diagnostic'\?\(x\.tracking_status==='report_ready'\?\['completed'\]:\[\]\)/);
-  assert.match(route, /data-request-save=/);
+  assert.match(adminUi, /requestStatusActions\(x\)/);
 });
+
 
 test("laboratory order search and state labels include booking status so refreshed completed orders remain identifiable", () => {
   const start = app.indexOf("function renderLaboratoryDashboard");
@@ -1119,5 +1119,5 @@ test("Admin status action renderer exposes completion only when eligible and rem
 
 test("laboratory completed-order state receives mobile-friendly visual treatment", () => {
   assert.match(styles, /\.lab-order-state/);
-  assert.match(filesStyles, /@media\(max-width:640px\)\{\.lab-order-card>summary/);
+  assert.match(styles, /@media\(max-width:640px\)\{\.lab-order-card>summary/);
 });
