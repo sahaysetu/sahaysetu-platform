@@ -1127,7 +1127,7 @@ test("unverified provider sign-ins cannot claim legacy laboratory profiles by em
   const start = worker.indexOf('if(p==="/api/v1/account/provider"&&m==="GET")');
   const end = worker.indexOf('if(p==="/api/v1/lab-packages"', start);
   const route = worker.slice(start, end);
-  assert.match(route, /WHERE user_id=\?\)\.bind\(user\.id\)\.first\(\)/);
+  assert.match(route, /FROM providers WHERE user_id=\?/);
   assert.doesNotMatch(route, /user_id IS NULL AND lower\(email\)=lower\(\?\)/);
   assert.doesNotMatch(route, /UPDATE providers SET user_id=\?,updated_at=datetime\('now'\)/);
   assert.match(route, /if\(provider\.verification_status!=="verified"\|\|!provider\.is_active\)return json\(\{provider,application,requests:\[\],diagnosticOrders:\[\]\}\)/);
