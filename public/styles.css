@@ -1211,7 +1211,7 @@ body.patient-account-active{overflow:hidden}
 .site-header{min-height:72px;height:auto;gap:16px;padding:10px max(calc((100% - 1160px)/2),24px)}
 .site-header .brand-logo{display:block;width:154px;max-width:36vw;height:auto;max-height:48px;object-fit:contain}
 .site-navigation{display:flex;align-items:center;gap:clamp(10px,1.6vw,22px);min-width:0}
-.site-navigation>a{white-space:nowrap}
+.patient-nav-group{display:flex;align-items:center;gap:clamp(10px,1.6vw,22px);min-width:0}.patient-nav-group>a{white-space:nowrap}
 .mobile-nav-toggle{display:none}
 .professional-nav-group{display:flex;align-items:center;gap:10px;padding-left:14px;border-left:1px solid var(--line);font-size:11px}
 .professional-nav-group>span{font-weight:800;color:var(--muted)}
@@ -1225,8 +1225,9 @@ body.patient-account-active{overflow:hidden}
  .mobile-nav-toggle span{display:block;height:2px;width:100%;background:currentColor;border-radius:2px}
  .site-navigation{display:none;order:3;flex:0 0 100%;width:100%;align-items:stretch;flex-direction:column;gap:0;padding:8px 0 4px;border-top:1px solid var(--line)}
  .site-navigation.is-open{display:flex}
- .site-navigation>a{display:flex;align-items:center;min-height:46px;padding:10px 12px;border-radius:8px;white-space:normal}
- .site-navigation>a:hover{background:#f0f7f6}
+ .patient-nav-group{display:flex;flex-direction:column;align-items:stretch;gap:0;width:100%}
+ .patient-nav-group>a{display:flex;align-items:center;min-height:48px;padding:10px 12px;border-radius:8px;white-space:normal}
+ .patient-nav-group>a:hover{background:#f0f7f6}
  .site-navigation .header-cart{align-self:flex-start;margin:8px 0;padding:10px 12px}
  .professional-nav-group{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;margin-top:8px;padding:12px;border:0;border-top:1px solid var(--line);background:#f6f9f9;border-radius:10px}
  .professional-nav-group>span{grid-column:1/-1;font-size:12px}
