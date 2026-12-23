@@ -176,3 +176,27 @@ test("Patient Account modal traps keyboard focus and supports backdrop dismissal
 test("Homepage cache-busts the updated authentication and account-modal controller", () => {
   assert.match(html, /app\.js\?v=20261223-auth-role-modal-1/);
 });
+
+test("Patient account registration, login, recovery and reset forms are wired to their Worker routes", () => {
+  for (const id of ["registerForm", "loginForm", "forgotPasswordForm", "resetPasswordForm"]) {
+    assert.ok(html.includes('id="' + id + '"'), "missing patient authentication form " + id);
+  }
+  assert.match(app, /#registerForm['"]\)\.addEventListener\('submit'[\s\S]*?\/api\/v1\/auth\/register/);
+  assert.match(app, /#loginForm['"]\)\.addEventListener\('submit'[\s\S]*?\/api\/v1\/auth\/login/);
+  assert.match(app, /#forgotPasswordForm['"]\)\.addEventListener\('submit'[\s\S]*?\/api\/v1\/auth\/forgot-password/);
+  assert.match(app, /#resetPasswordForm['"]\)\.addEventListener\('submit'[\s\S]*?\/api\/v1\/auth\/reset-password/);
+  for (const route of ["/api/v1/auth/register", "/api/v1/auth/login", "/api/v1/auth/forgot-password", "/api/v1/auth/reset-password"]) {
+    assert.ok(worker.includes('if(p==="' + route + '"'), "missing Worker route " + route);
+  }
+});
+
+test("Professional registration, sign-in and recovery are wired to restricted provider Worker routes", () => {
+  for (const id of ["providerRegisterForm", "providerLoginForm", "providerForgotForm"]) {
+    assert.ok(html.includes('id="' + id + '"'), "missing professional authentication form " + id);
+  }
+  assert.match(app, /#providerRegisterForm['"]\)\.addEventListener\('submit'[\s\S]*?\/api\/v1\/provider\/register/);
+  assert.match(app, /#providerLoginForm['"]\)\.addEventListener\('submit'[\s\S]*?\/api\/v1\/auth\/login/);
+  assert.match(app, /#providerForgotForm['"]\)\.addEventListener\('submit'[\s\S]*?\/api\/v1\/auth\/forgot-password/);
+  const registration = worker.slice(worker.indexOf('if(p==="/api/v1/provider/register"'), worker.indexOf('if(p==="/api/v1/auth/register"'));
+  assert.match(registration, /!\["doctor","laboratory"\]\.includes\(role\)/);
+});
