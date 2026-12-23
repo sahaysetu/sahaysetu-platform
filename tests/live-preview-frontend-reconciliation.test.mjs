@@ -142,3 +142,19 @@ test("Header cart opens the shared diagnostic cart drawer and reflects the exist
   assert.match(app, /#drawerCartCount/);
   assert.match(app, /#drawerProceed/);
 });
+
+test("Patient sign-in rejects professional accounts and revokes the mismatched session", () => {
+  const login = app.slice(app.indexOf("$('#loginForm').addEventListener('submit'"), app.indexOf("$('#forgotPasswordForm').addEventListener('submit'"));
+  assert.match(login, /d\.user\?\.role!=='patient'/);
+  assert.match(login, /\/api\/v1\/auth\/logout/);
+  assert.match(login, /Authorization:'Bearer '\+d\.token/);
+  assert.ok(login.indexOf("d.user?.role!=='patient'") < login.indexOf("sessionStorage.setItem('ss_account_token'"));
+});
+
+test("Professional sign-in rejects patient accounts and revokes the mismatched session", () => {
+  const login = app.slice(app.indexOf("$('#providerLoginForm').addEventListener('submit'"), app.indexOf("$('#providerForgotForm').addEventListener('submit'"));
+  assert.match(login, /!\['doctor','laboratory'\]\.includes\(d\.user\?\.role\)/);
+  assert.match(login, /\/api\/v1\/auth\/logout/);
+  assert.match(login, /Authorization:'Bearer '\+d\.token/);
+  assert.ok(login.indexOf("!['doctor','laboratory'].includes(d.user?.role)") < login.indexOf("sessionStorage.setItem('ss_account_token'"));
+});
