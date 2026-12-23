@@ -24,9 +24,9 @@
     const originalLabel = button?.textContent || 'Sign in';
     if (button) {
       button.disabled = true;
-      button.textContent = 'Signing inâ€¦';
+      button.textContent = 'Signing in…';
     }
-    setMessage('Checking your Admin credentialsâ€¦', true);
+    setMessage('Checking your Admin credentials…', true);
 
     try {
       const response = await fetch('/api/v1/admin/login', {
@@ -53,7 +53,7 @@
 
       sessionStorage.setItem('ss_admin_token', data.token);
       form.reset();
-      setMessage('Sign-in successful. Opening the Admin dashboardâ€¦', true);
+      setMessage('Sign-in successful. Opening the Admin dashboard…', true);
 
       // app.js restores the authenticated Admin workspace from this session token.
       window.location.reload();
