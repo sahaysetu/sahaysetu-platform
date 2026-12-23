@@ -225,10 +225,10 @@ test("Doctor workspace exposes a visible sign-out action wired to the account lo
 
 
 test("Doctor workspace has one controller for entry, shell ownership and teardown", () => {
-  assert.match(html, /doctor-workspace\\.js\\?v=20261223-single-controller-1/);
-  assert.doesNotMatch(html, /doctor-role-router\\.js/);
-  assert.match(doctorWorkspace, /window\\.activateDoctorPortal=function\\(\\)/);
-  assert.match(doctorWorkspace, /window\\.deactivateDoctorPortal=function\\(\\)/);
-  assert.match(doctorWorkspace, /shell\\.querySelector\\('#doctorWorkspaceLogout'\\)/);
-  assert.match(doctorWorkspace, /body> \\* :not\\(#doctorWorkspaceShell\\)/);
+  assert.ok(html.includes('doctor-workspace.js?v=20261223-single-controller-1'));
+  assert.ok(!html.includes('doctor-role-router.js'));
+  assert.ok(doctorWorkspace.includes('window.activateDoctorPortal=function()'));
+  assert.ok(doctorWorkspace.includes('window.deactivateDoctorPortal=function()'));
+  assert.ok(doctorWorkspace.includes("shell.querySelector('#doctorWorkspaceLogout')"));
+  assert.ok(doctorWorkspace.includes("body> *:not(#doctorWorkspaceShell)"));
 });
