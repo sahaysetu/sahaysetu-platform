@@ -112,6 +112,6 @@ test("mobile navigation supports keyboard dismissal, focus restoration and route
 test("mobile header provides touch-sized controls and a single-column expandable navigation", () => {
   assert.match(css, /\.mobile-nav-toggle[^}]*width:46px;height:44px/s);
   assert.match(css, /\.site-navigation\.is-open\{display:flex\}/);
-  assert.match(css, /\.site-navigation>a\{display:flex;align-items:center;min-height:46px/);
+  assert.match(css, /\.patient-nav-group>a\{display:flex;align-items:center;min-height:48px/);
   assert.match(css, /\.professional-nav-group\{display:grid;grid-template-columns:1fr 1fr/);
 });
