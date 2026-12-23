@@ -6,6 +6,7 @@ const worker = readFileSync(new URL("../src/worker.js", import.meta.url), "utf8"
 const adminUi = readFileSync(new URL("../public/admin-centre.js", import.meta.url), "utf8");
 const doctorUi = readFileSync(new URL("../public/doctor-clinic-workspace.js", import.meta.url), "utf8");
 const app = readFileSync(new URL("../public/app.js", import.meta.url), "utf8");
+const styles = readFileSync(new URL("../public/styles.css", import.meta.url), "utf8");
 
 test("privacy request list and review require Super Admin at the API boundary", () => {
   const list = worker.match(/if\(p==="\/api\/v1\/admin\/privacy-requests"&&m==="GET"\)\{([^}]+)/)?.[1] ?? "";
@@ -1117,6 +1118,6 @@ test("Admin status action renderer exposes completion only when eligible and rem
 });
 
 test("laboratory completed-order state receives mobile-friendly visual treatment", () => {
-  assert.match(filesStyles, /\.lab-order-state/);
+  assert.match(styles, /\.lab-order-state/);
   assert.match(filesStyles, /@media\(max-width:640px\)\{\.lab-order-card>summary/);
 });
