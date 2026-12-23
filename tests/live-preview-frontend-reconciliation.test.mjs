@@ -237,6 +237,9 @@ test("Doctor workspace has one controller for entry, shell ownership and teardow
   assert.ok(!doctorWorkspace.includes("originalBodyNodes"));
   assert.ok(doctorPage.includes("<title>SAHAYSETU | Doctor Dashboard</title>"));
   assert.ok(doctorPage.includes('class="doctor-standalone"'));
+  assert.ok(doctorPage.indexOf('doctor-workspace.js') < doctorPage.indexOf('app.js'));
+  assert.ok(html.indexOf('doctor-workspace.js') < html.indexOf('app.js'));
+  assert.ok(!doctorPage.includes("setTimeout(()=>{if(!document.body.classList.contains('doctor-dashboard-mode'))location.replace('/#join')"));
   assert.ok(app.includes("location.replace('/doctor-dashboard.html')"));
   assert.ok(app.includes("location.pathname==='/doctor-dashboard.html'&&accountUser.role!=='doctor'"));
 });
