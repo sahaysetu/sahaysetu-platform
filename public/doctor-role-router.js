@@ -45,6 +45,7 @@
   document.querySelectorAll('[aria-hidden="true"]').forEach(el=>{if(el.hasAttribute('data-doctor-hidden'))return;});
   document.querySelectorAll('body>*').forEach(el=>{if(el.id===SHELL_ID)return;if(el.getAttribute('aria-hidden')==='true'){el.removeAttribute('aria-hidden');el.hidden=false;el.style.removeProperty('display');}});
  }
+ window.deactivateDoctorPortal=leave;
  const observer=new MutationObserver(()=>{if(isDoctor())enter();});
  observer.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden']});
  document.addEventListener('DOMContentLoaded',enter);window.addEventListener('load',enter);
