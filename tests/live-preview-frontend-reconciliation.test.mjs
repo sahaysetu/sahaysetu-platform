@@ -135,7 +135,7 @@ test("Doctor and Laboratory header access selects the matching role in the provi
 });
 
 test("Header cart opens the shared diagnostic cart drawer and reflects the existing cart state", () => {
-  assert.match(app, /#openMyCart['"]\)\.addEventListener\('click',openMyCart\)/);
+  assert.match(app, /e\.target\.closest\('#openMyCart'\)\)\{openMyCart\(\);return\}/);
   assert.match(app, /#headerCartCount/);
   assert.match(app, /#drawerCartCount/);
   assert.match(app, /#drawerProceed/);
