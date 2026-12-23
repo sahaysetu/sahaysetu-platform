@@ -30,7 +30,7 @@
   const existing=$('#doctorWorkspaceShell');if(existing){const target=existing.querySelector('#dwWorkspaceContent');if(target&&!target.contains(ops)){target.append(ops);ops.hidden=false;}return;}
   const shell=document.createElement('div');shell.id='doctorWorkspaceShell';
   const nav=[['overview','Overview'],['appointments','Appointments'],['availability','Availability'],['video','Video consultations'],['notes','Clinical notes']];
-  shell.innerHTML='<aside class="dw-sidebar"><div class="dw-brand"><img src="/sahaysetu-logo.png" alt=""><span>SAHAYSETU<small>DOCTOR PORTAL</small></span></div>'+nav.map(([id,label])=>'<button class="dw-nav" data-dw-tab="'+id+'">â–£ <span>'+label+'</span></button>').join('')+'<div class="dw-sidefoot">Secure clinical workspace<br>Booking decisions by Admin</div></aside><main class="dw-main"><header class="dw-top"><div><span class="dw-tag">CLINICAL OPERATIONS</span><h1>Doctor workspace</h1><p>Appointments, availability, consultations and clinical records</p></div><div id="dwHeaderActions"></div></header><div id="dwWorkspaceContent"></div></main>';
+  shell.innerHTML='<aside class="dw-sidebar"><div class="dw-brand"><img src="/sahaysetu-logo.png" alt=""><span>SAHAYSETU<small>DOCTOR PORTAL</small></span></div>'+nav.map(([id,label])=>'<button class="dw-nav" data-dw-tab="'+id+'">▪ <span>'+label+'</span></button>').join('')+'<div class="dw-sidefoot">Secure clinical workspace<br>Booking decisions by Admin</div></aside><main class="dw-main"><header class="dw-top"><div><span class="dw-tag">CLINICAL OPERATIONS</span><h1>Doctor workspace</h1><p>Appointments, availability, consultations and clinical records</p></div><div id="dwHeaderActions"></div></header><div id="dwWorkspaceContent"></div></main>';
   document.body.append(shell);const content=shell.querySelector('#dwWorkspaceContent');content.append(ops);
   ops.hidden=false;
   const sections=[...ops.querySelectorAll('h4')].map((h,i)=>{const section=document.createElement('section');section.className='dw-panel';section.dataset.dwSection= i===0?'appointments':i===1?'availability':i===2?'video':'notes';h.parentNode.insertBefore(section,h);let node=h;while(node&&node!==section.nextSibling){const next=node.nextSibling;section.append(node);if(next&&next.tagName==='H4')break;node=next;}return section;});
@@ -39,13 +39,13 @@
   const status=ops.querySelector('#doctorWorkspaceRefreshStatus');if(status)status.style.display='block';
   shell.querySelectorAll('[data-dw-tab]').forEach(b=>b.addEventListener('click',()=>{shell.querySelectorAll('[data-dw-tab]').forEach(x=>x.classList.toggle('active',x===b));content.querySelectorAll('[data-dw-section]').forEach(x=>x.hidden=b.dataset.dwTab!=='overview'&&x.dataset.dwSection!==b.dataset.dwTab);}));
   shell.querySelector('[data-dw-tab="overview"]').click();
-  const tool=document.createElement('div');tool.className='dw-toolbar';tool.innerHTML='<input type="search" id="dwAppointmentSearch" placeholder="Search patient, booking reference, statusâ€¦">';const appointment=content.querySelector('[data-dw-section="appointments"]');if(appointment)appointment.insertBefore(tool,appointment.querySelector('#doctorAppointmentsList'));
+  const tool=document.createElement('div');tool.className='dw-toolbar';tool.innerHTML='<input type="search" id="dwAppointmentSearch" placeholder="Search patient, booking reference, status…">';const appointment=content.querySelector('[data-dw-section="appointments"]');if(appointment)appointment.insertBefore(tool,appointment.querySelector('#doctorAppointmentsList'));
   tool.querySelector('input').addEventListener('input',e=>appointment.querySelectorAll('.doctor-appointment-card').forEach(c=>c.hidden=!c.textContent.toLowerCase().includes(e.target.value.toLowerCase())));
  }
  function renderRequests(requests){
   const host=$('#doctorAppointmentsList');if(!host)return;
   if(!requests.length){host.innerHTML='<p class="muted">No appointments currently assigned to this doctor profile. Pending provider verification or profile linking may limit access.</p>';return}
-  host.innerHTML=requests.map(r=>'<article class="doctor-appointment-card"><b>'+esc(r.patient_name||'Patient')+'</b><p><span class="status">'+esc(String(r.status||'pending').replaceAll('_',' '))+'</span> Â· '+esc(r.reference||'')+'</p><p><b>Appointment:</b> '+esc(r.preferred_date||'Date not set')+' '+esc(r.preferred_time||'')+'</p><p><b>Type:</b> '+esc(String(r.care_type||'').replaceAll('_',' '))+'</p><p><b>Reason:</b> '+esc(r.patient_notes||'Not supplied')+'</p><p><b>Contact:</b> '+(r.status==='confirmed'?'Use the consent and acknowledgement-gated contact controls in the consultation card.':'Hidden until Admin confirms appointment and required acknowledgement is complete.')+'</p><small>Booking decision is Admin/Staff Admin only. Doctor view is read-only for request status.</small></article>').join('');
+  host.innerHTML=requests.map(r=>'<article class="doctor-appointment-card"><b>'+esc(r.patient_name||'Patient')+'</b><p><span class="status">'+esc(String(r.status||'pending').replaceAll('_',' '))+'</span> · '+esc(r.reference||'')+'</p><p><b>Appointment:</b> '+esc(r.preferred_date||'Date not set')+' '+esc(r.preferred_time||'')+'</p><p><b>Type:</b> '+esc(String(r.care_type||'').replaceAll('_',' '))+'</p><p><b>Reason:</b> '+esc(r.patient_notes||'Not supplied')+'</p><p><b>Contact:</b> '+(r.status==='confirmed'?'Use the consent and acknowledgement-gated contact controls in the consultation card.':'Hidden until Admin confirms appointment and required acknowledgement is complete.')+'</p><small>Booking decision is Admin/Staff Admin only. Doctor view is read-only for request status.</small></article>').join('');
  }
  function captureDrafts(ops){
   return [...ops.querySelectorAll('form')].filter(form=>form.id!=='dcaForm').map(form=>{
@@ -95,13 +95,13 @@
       catch(error){const message=$('#dcaMessage');if(message){message.textContent='Clinic availability could not be loaded: '+error.message;message.className='dca-message error';}else{clinicPanel.textContent='Clinic availability could not be loaded: '+error.message;}}
      }
      restoreDrafts(ops,drafts);
-     const status=$('#doctorWorkspaceRefreshStatus');if(status)status.textContent=result?.ok===false?'Workspace refresh failed; session retained. '+(result.error||''):'Workspace updated Â· '+new Date().toLocaleTimeString();
+     const status=$('#doctorWorkspaceRefreshStatus');if(status)status.textContent=result?.ok===false?'Workspace refresh failed; session retained. '+(result.error||''):'Workspace updated · '+new Date().toLocaleTimeString();
     }
     return result;
    };wrapped.__doctorDraftSafe=true;window.loadAccount=wrapped;
   }
  }
- document.addEventListener('click',e=>{if(e.target.closest('#refreshDoctorWorkspace')){window.__dcaForceRefresh=true;const status=$('#doctorWorkspaceRefreshStatus');if(status)status.textContent='Refreshing account, appointments, clinic affiliations and availabilityâ€¦';}});
+ document.addEventListener('click',e=>{if(e.target.closest('#refreshDoctorWorkspace')){window.__dcaForceRefresh=true;const status=$('#doctorWorkspaceRefreshStatus');if(status)status.textContent='Refreshing account, appointments, clinic affiliations and availability…';}});
  const observer=new MutationObserver(()=>{if(document.body.classList.contains('doctor-dashboard-mode'))install();});observer.observe(document.body,{attributes:true,attributeFilter:['class']});
  install();setTimeout(install,800);setTimeout(install,2000);
  setInterval(()=>{if(document.body.classList.contains('doctor-dashboard-mode')&&document.visibilityState==='visible'&&!document.querySelector('#doctorOperations :focus')&&typeof window.loadAccount==='function')window.loadAccount().catch(()=>{});},30000);
