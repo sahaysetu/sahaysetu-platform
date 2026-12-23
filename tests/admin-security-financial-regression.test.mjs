@@ -1099,3 +1099,24 @@ test("laboratory order search and state labels include booking status so refresh
   assert.match(route, /Booking status/);
   assert.match(route, /lab-order-state/);
 });
+
+test("Admin status action renderer exposes completion only when eligible and removes all actions after a terminal state", () => {
+  const start = adminUi.indexOf("function requestStatusActions");
+  const end = adminUi.indexOf("\nfunction render()", start);
+  const source = adminUi.slice(start, end);
+  const renderActions = new Function("esc", source + "; return requestStatusActions;")(value => String(value ?? ""));
+  const pending = renderActions({reference:"P1",status:"pending",care_type:"diagnostic",tracking_status:"requested"});
+  const processing = renderActions({reference:"P2",status:"accepted",care_type:"diagnostic",tracking_status:"processing"});
+  const ready = renderActions({reference:"P3",status:"confirmed",care_type:"diagnostic",tracking_status:"report_ready"});
+  const completed = renderActions({reference:"P4",status:"completed",care_type:"diagnostic",tracking_status:"report_ready"});
+  assert.doesNotMatch(pending, /value="completed"/);
+  assert.doesNotMatch(processing, /value="completed"/);
+  assert.match(ready, /value="completed"/);
+  assert.match(completed, /Final status · completed/);
+  assert.doesNotMatch(completed, /data-request-save/);
+});
+
+test("laboratory completed-order state receives mobile-friendly visual treatment", () => {
+  assert.match(filesStyles, /\.lab-order-state/);
+  assert.match(filesStyles, /@media\(max-width:640px\)\{\.lab-order-card>summary/);
+});
