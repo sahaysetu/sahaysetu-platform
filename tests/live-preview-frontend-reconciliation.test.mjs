@@ -172,3 +172,7 @@ test("Patient Account modal traps keyboard focus and supports backdrop dismissal
   assert.match(app, /document\.activeElement===last/);
   assert.match(app, /e\.target===\$\('#account'\)\)closePatientAccount/);
 });
+
+test("Homepage cache-busts the updated authentication and account-modal controller", () => {
+  assert.match(html, /app\.js\?v=20261223-auth-role-modal-1/);
+});
