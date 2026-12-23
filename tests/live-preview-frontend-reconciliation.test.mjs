@@ -216,3 +216,9 @@ test("A Collection Agent rejected by Staff Admin login has its issued session re
   assert.match(login, /Authorization:'Bearer '\+token/);
   assert.ok(login.indexOf("Authorization:'Bearer '+token") < login.indexOf("token='';role=''"));
 });
+
+test("Doctor workspace exposes a visible sign-out action wired to the account logout lifecycle", () => {
+  assert.match(doctorRoleRouter, /doctorWorkspaceLogout/);
+  assert.match(doctorRoleRouter, /Sign out of Doctor workspace/);
+  assert.match(doctorRoleRouter, /document\.querySelector\('#accountLogout'\)\?\.click\(\)/);
+});
