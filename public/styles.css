@@ -1288,3 +1288,5 @@ body.patient-account-active{overflow:hidden}
  .hero-floating-card{max-width:48%;padding:7px}
  .hero-floating-card small{display:none}
 }
+
+.lab-order-state{display:inline-flex;align-items:center;max-width:100%;padding:4px 7px;border-radius:999px;background:#eef5f4;color:#315e5a;font-size:.68rem;font-weight:700;line-height:1.25;text-align:center;overflow-wrap:anywhere}.lab-order-card:has(.lab-order-state) .lab-order-state{flex:0 1 auto}@media(max-width:640px){.lab-order-card>summary{flex-wrap:wrap;align-items:flex-start}.lab-order-state{order:3;width:100%;justify-content:flex-start;text-align:left}.lab-order-chevron{margin-left:auto}}
