@@ -158,3 +158,17 @@ test("Professional sign-in rejects patient accounts and revokes the mismatched s
   assert.match(login, /Authorization:'Bearer '\+d\.token/);
   assert.ok(login.indexOf("!['doctor','laboratory'].includes(d.user?.role)") < login.indexOf("sessionStorage.setItem('ss_account_token'"));
 });
+
+test("Patient Account modal closes on Escape and restores focus to its opener", () => {
+  assert.match(html, /id="account"[^>]*role="dialog"[^>]*tabindex="-1"/);
+  assert.match(app, /let patientAccountOpener=null/);
+  assert.match(app, /if\(e\.key==='Escape'\)\{e\.preventDefault\(\);closePatientAccount\(\)/);
+  assert.match(app, /patientAccountOpener\?\.isConnected\)patientAccountOpener\.focus/);
+});
+
+test("Patient Account modal traps keyboard focus and supports backdrop dismissal", () => {
+  assert.match(app, /if\(e\.key!=='Tab'\)return/);
+  assert.match(app, /if\(e\.shiftKey&&\(document\.activeElement===first/);
+  assert.match(app, /document\.activeElement===last/);
+  assert.match(app, /e\.target===\$\('#account'\)\)closePatientAccount/);
+});
