@@ -189,6 +189,15 @@ test("Guest diagnostic checkout bypasses premature native validation and opens i
   assert.ok(app.includes("$('#collectionPincode').addEventListener('input'"), "editing the PIN must clear stale validation and normalize the field");
 });
 
+test("Patient dashboard password change ends the old session and returns to sign-in with success feedback", () => {
+  const handler = app.slice(app.indexOf("$"+"('#changePasswordForm').addEventListener('submit'"), app.indexOf("document.addEventListener('click',async e=>{const b=e.target.closest('[data-view-encounter]')"));
+  assert.ok(handler.includes("api('/api/v1/auth/change-password'"), "patient dashboard must call the authenticated password-change route");
+  assert.ok(handler.includes("closePatientDashboard()"), "successful password change must close the stale dashboard shell");
+  assert.ok(handler.includes("openAuthPanel('#loginForm')"), "successful password change must reveal the sign-in form");
+  assert.ok(handler.includes("accountMsg('#loginMessage'"), "successful password change must show explicit success feedback");
+  assert.ok(handler.includes("sessionStorage.removeItem('ss_account_token')"), "old patient session token must be cleared after password change");
+});
+
 test("Patient account registration, login, recovery and reset forms are wired to their Worker routes", () => {
   for (const id of ["registerForm", "loginForm", "forgotPasswordForm", "resetPasswordForm"]) {
     assert.ok(html.includes('id="' + id + '"'), "missing patient authentication form " + id);
