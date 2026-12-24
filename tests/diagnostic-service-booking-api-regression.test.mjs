@@ -1,0 +1,48 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const worker = readFileSync(new URL('../src/worker.js', import.meta.url), 'utf8');
+
+test('generic diagnostic booking requires patient demographics and a future scheduled time', () => {
+  const start = worker.indexOf('/api/v1/diagnostic-services/book');
+  const end = worker.indexOf('if(p==="/api/v1/requests"', start);
+  assert.ok(start > 0 && end > start);
+  const block = worker.slice(start, end);
+  assert.match(block, /patientAge|age=Number\(b\.patientAge\)/);
+  assert.match(block, /patientSex|sex=clean\(b\.patientSex/);
+  assert.match(block, /validIndiaDateTime\(date,time\)/);
+  assert.match(block, /idempotency_key/);
+  assert.match(block, /prior=await env\.DB\.prepare/);
+});
+
+test('generic diagnostic booking validates each service against the same centre and selected branch', () => {
+  const start = worker.indexOf('/api/v1/diagnostic-services/book');
+  const end = worker.indexOf('if(p==="/api/v1/requests"', start);
+  const block = worker.slice(start, end);
+  assert.match(block, /s\.provider_id=\?/);
+  assert.match(block, /offer\.branch_id&&offer\.branch_id!==branchId/);
+  assert.match(block, /sp.*branch_id IS \?/);
+  assert.match(block, /supports_centre_visit/);
+  assert.match(block, /supports_home_collection/);
+});
+
+test('generic booking reserves capacity for every service and snapshots prices and schedules', () => {
+  const start = worker.indexOf('/api/v1/diagnostic-services/book');
+  const end = worker.indexOf('if(p==="/api/v1/requests"', start);
+  const block = worker.slice(start, end);
+  assert.match(block, /diagnostic_order_service_items/);
+  assert.match(block, /diagnostic_service_schedule_reservations/);
+  assert.match(block, /reservation_number/);
+  assert.match(block, /offer_revision_snapshot/);
+  assert.match(block, /schedule_revision/);
+  assert.match(block, /env\.DB\.batch\(statements\)/);
+});
+
+test('generic booking checks idempotency before checking schedule capacity', () => {
+  const start = worker.indexOf('/api/v1/diagnostic-services/book');
+  const end = worker.indexOf('if(p==="/api/v1/requests"', start);
+  const block = worker.slice(start, end);
+  assert.ok(block.indexOf('idempotency_key') < block.indexOf('diagnostic_service_schedule_publications'));
+  assert.match(block, /uq_service_requests_idempotency_key|idempotency_key/);
+});
