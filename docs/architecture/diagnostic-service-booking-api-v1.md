@@ -57,8 +57,8 @@ A service item must reference exactly one of `scheduleWindowId` or `scheduleExce
 ## Current limitations / release gates
 
 1. The Admin form currently publishes one daily time range across the selected weekdays. Multiple ranges and date exceptions can be managed through the API but need a compact Admin UI.
-2. Generic patient search, cart and booking APIs are implemented in source, but the patient-facing `Search Tests` interface has not yet been wired to them.
-3. Patient history/tracking and Admin, Diagnostic Centre and Agent operational views still need generic order-item integration.
-4. Service-specific preparation requirements and their revisioned patient consent/snapshot flow remain to be implemented.
-5. Full test suite and Worker integration tests have not been run. Source parsing and focused source-contract checks are not substitutes for full verification.
+2. The existing patient `Search Tests` interface now combines legacy tests and generic service results. Generic services use the existing one-centre cart, a plain date/time selection and the new generic booking API.
+3. Generic order-item names and patient demographics are now included in patient tracking/history, Admin request and collection-job views, Diagnostic Centre order views and Agent job views.
+4. Service-specific preparation requirements and their revisioned patient acknowledgement/snapshot flow remain to be implemented before generic checkout is considered release-ready.
+5. Thirty focused source-contract assertions and JavaScript syntax checks passed in an in-tool harness. The repository's full Node test suite and deployed Worker integration tests have not been run; the harness is not a substitute for them.
 6. Migrations 0051 and 0052 have not been applied to Preview D1. No Worker deployment or Production change is authorized by this document.
