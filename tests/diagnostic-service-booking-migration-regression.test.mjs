@@ -11,6 +11,11 @@ test('generic diagnostic items use separate tables and preserve legacy pathology
   assert.doesNotMatch(migration, /DROP\s+TABLE|DELETE\s+FROM|UPDATE\s+diagnostic_/i);
 });
 
+test('non-null booking idempotency keys are unique', () => {
+  assert.match(migration, /uq_service_requests_idempotency_key/);
+  assert.match(migration, /WHERE idempotency_key IS NOT NULL/);
+});
+
 test('generic cart items are constrained to the existing cart centre', () => {
   assert.match(migration, /FOREIGN KEY\(user_id,provider_id\)\s+REFERENCES diagnostic_carts\(user_id,lab_id\)/);
   assert.match(migration, /FOREIGN KEY\(centre_service_id,provider_id\)\s+REFERENCES diagnostic_centre_services\(id,provider_id\)/);
