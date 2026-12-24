@@ -118,13 +118,20 @@ test("Admin diagnostic schedule UI exposes edit and scoped/all withdrawal contro
   assert.ok(admin.includes("Loaded current published settings"), "editing must load the current published schedules into the form");
 });
 
-test("diagnostic checkout reviews and submits without forcing account creation or login navigation", () => {
+test("diagnostic checkout keeps fulfilment, availability and patient authentication inside one dialog", () => {
   const app = readFileSync(new URL("../public/app.js", import.meta.url), "utf8");
-  const submitHandler = app.slice(app.indexOf("$('#requestForm').addEventListener('submit'"), app.indexOf("$('#checkoutLogin').addEventListener('submit'"));
-  assert.ok(submitHandler.includes("showDiagnosticCheckoutReview()"), "guest and signed-in patients must go directly to booking review");
-  assert.ok(!submitHandler.includes("showDiagnosticCheckoutAuth()"), "diagnostic submission must not redirect into account creation/login");
+  const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
+  const formStart = html.indexOf('<form id="requestForm"');
+  const form = html.slice(formStart, html.indexOf("</form>", formStart));
+  assert.ok(form.indexOf('id="collectionMethodWrap"') < form.indexOf('id="preferredDateWrap"'), "collection method must appear before date/time availability");
+  assert.ok(app.includes("collectionSelect.addEventListener('change',()=>{toggleConsent();refreshSlots();})"), "changing fulfilment method must reload matching availability");
   const booking = app.slice(app.indexOf("async function submitDiagnosticBooking()"), app.indexOf("$('#requestForm').addEventListener('submit'"));
+  assert.ok(booking.includes("showDiagnosticCheckoutAuth();return"), "guest patients must authenticate inside checkout before booking submission");
   assert.ok(booking.includes("guest:"+ "b.patientPhone"), "guest bookings must have a stable phone-scoped retry key");
-  assert.ok(!booking.includes("Sign in with a patient account before submitting this booking."), "guest checkout must not be blocked by a forced sign-in");
   assert.ok(booking.includes("if(accountToken&&accountUser?.role==='patient'"), "profile matching remains enforced for signed-in patients");
+  const login = app.slice(app.indexOf("$('#checkoutLogin').addEventListener('submit'"), app.indexOf("$('#checkoutRegister').addEventListener('submit'"));
+  const register = app.slice(app.indexOf("$('#checkoutRegister').addEventListener('submit'"), app.indexOf("$('#trackForm').addEventListener('submit'"));
+  assert.ok(login.includes("activateDiagnosticCheckoutPatient(d.user,d.token)") && !login.includes("loadAccount("), "login must restore the patient session without opening the background dashboard");
+  assert.ok(register.includes("activateDiagnosticCheckoutPatient(d.user,d.token)") && !register.includes("loadAccount("), "registration must continue within checkout without opening the background dashboard");
+  assert.ok(app.includes("shell.append($('#unifiedCheckoutAccess'))"), "login and registration must be rendered inside the checkout dialog");
 });
