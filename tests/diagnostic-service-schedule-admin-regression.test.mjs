@@ -13,7 +13,7 @@ test('only Super Admin can review and publish generic Diagnostic Centre service 
   assert.match(block, /publication_status/);
   assert.match(block, /parent Diagnostic Centre/);
   assert.match(block, /branch/);
-  assert.match(worker.slice(Math.max(0, start - 1500), start), /requireAdmin\(true\)/);
+  assert.match(worker.slice(worker.lastIndexOf('if(p==="/api/v1/admin/diagnostic-centre-foundation/review"', start), start), /requireAdmin\(true\)/);
 });
 
 test('Admin schedule publication requires a verified active offer and supported fulfilment method', () => {
