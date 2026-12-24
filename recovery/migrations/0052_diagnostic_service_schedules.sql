@@ -106,3 +106,6 @@ ALTER TABLE diagnostic_service_booking_context
 ALTER TABLE diagnostic_service_booking_context
  ADD COLUMN schedule_revision INTEGER
  CHECK(schedule_revision IS NULL OR schedule_revision>=1);
+ALTER TABLE diagnostic_service_booking_context
+ ADD COLUMN schedule_exception_id TEXT
+ REFERENCES diagnostic_service_schedule_exceptions(id) ON DELETE SET NULL;
