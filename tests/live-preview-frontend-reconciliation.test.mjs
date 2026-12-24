@@ -176,7 +176,7 @@ test("Patient Account modal traps keyboard focus and supports backdrop dismissal
 });
 
 test("Homepage cache-busts the updated authentication and account-modal controller", () => {
-  assert.match(html, /app\.js\?v=20261224-diagnostic-checkout-6/);
+  assert.match(html, /app\.js\?v=20261224-diagnostic-checkout-7/);
 });
 
 test("Patient account registration, login, recovery and reset forms are wired to their Worker routes", () => {
