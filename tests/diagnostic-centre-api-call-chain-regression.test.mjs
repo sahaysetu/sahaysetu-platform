@@ -180,3 +180,27 @@ test('Admin diagnostic requests, cash, collection jobs and catalogues expose can
   assert.match(worker, /sr\.provider_id,p\.name lab_name,p\.phone lab_phone/);
   assert.match(worker, /Object\.assign\(item,withDiagnosticCentreIdentity\(item\)\);const h=/);
 });
+
+
+test('centre-specific test and package catalogue endpoints include canonical centre identity', () => {
+  const testsRoute = between(worker, 'const labTestsMatch=p.match', 'if(p==="/api/v1/applications"');
+  assert.match(testsRoute, /t\.lab_id,p\.name lab_name/);
+  assert.match(testsRoute, /map\(withDiagnosticCentreIdentity\)/);
+  const packagesRoute = between(worker, 'if(p==="/api/v1/lab-packages"&&m==="GET")', 'if(p==="/api/v1/doctors/availability"');
+  assert.match(packagesRoute, /x\.lab_id,p\.name lab_name/);
+  assert.match(packagesRoute, /withDiagnosticCentreIdentity\(x\)/);
+});
+
+test('patient and agent screens prefer canonical centre names and retain legacy fallbacks', () => {
+  assert.match(app, /const diagnosticCentreName=x=>String\(x\?\.diagnostic_centre_name\|\|x\?\.diagnostic_centre\?\.name\|\|x\?\.diagnostic_lab_name\|\|x\?\.lab_name\|\|x\?\.labName/);
+  assert.match(app, /Diagnostic Centre:<\/strong>/);
+  assert.match(app, /diagnosticHistoryMarkup\(r\.tracking_history,r\.reference,diagnosticCentreName\(r\)\)/);
+  assert.match(app, /diagnosticCentreName\(j\)/);
+  assert.match(app, /<small>Diagnostic Centre<\/small>/);
+});
+
+test('Admin dashboard uses canonical centre names with legacy lab_name fallback', () => {
+  assert.match(adminCentre, /const diagnosticCentreName=x=>String\(x\?\.diagnostic_centre_name\|\|x\?\.diagnostic_centre\?\.name\|\|x\?\.lab_name/);
+  assert.match(adminCentre, /\['Diagnostic Centre','diagnostic_centre_name',\(v,x\)=>v\|\|x\.lab_name\|\|'—'\]/);
+  assert.match(adminCentre, /Diagnostic Centre profile/);
+});
