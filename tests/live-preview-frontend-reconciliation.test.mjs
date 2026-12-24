@@ -11,6 +11,8 @@ const mobileNavigation = readFileSync(new URL("../public/mobile-navigation.js", 
 const worker = readFileSync(new URL("../src/worker.js", import.meta.url), "utf8");
 const doctorWorkspace = readFileSync(new URL("../public/doctor-workspace.js", import.meta.url), "utf8");
 const doctorPage = readFileSync(new URL("../public/doctor-dashboard.html", import.meta.url), "utf8");
+const prescription = readFileSync(new URL("../public/prescription.js", import.meta.url), "utf8");
+const consumerBooking = readFileSync(new URL("../public/consumer-booking.js", import.meta.url), "utf8");
 
 function route(startMarker, endMarker) {
   const start = worker.indexOf(startMarker);
@@ -19,6 +21,16 @@ function route(startMarker, endMarker) {
   assert.notEqual(end, -1, "missing Worker route boundary " + endMarker);
   return worker.slice(start, end);
 }
+
+test("all shared website UI assets are free of mojibake and retain UTF-8 document declarations", () => {
+  const brokenEncoding = /(?:â€|â–|â™|âŒ|â—|âš|âœ|âž|â†|Ã—|Â·|â„|ï¼|âˆ)/;
+  for (const [name, source] of [["homepage", html], ["patient app", app], ["Admin styles", css], ["journey tracker", journey], ["prescription", prescription], ["booking map link", consumerBooking], ["Doctor page", doctorPage]]) {
+    assert.doesNotMatch(source, brokenEncoding, name + " contains mojibake");
+  }
+  for (const [name, source] of [["homepage", html], ["Doctor dashboard", doctorPage]]) {
+    assert.match(source, /<meta\\s+charset=["']utf-8["']/i, name + " must declare UTF-8");
+  }
+});
 
 test("homepage exposes separate Collection Agent application, sign-in and recovery forms", () => {
   for (const id of ["agentApplyForm", "agentLoginForm", "agentForgotForm"]) {
