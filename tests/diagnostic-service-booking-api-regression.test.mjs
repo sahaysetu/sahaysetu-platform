@@ -37,6 +37,9 @@ test('generic booking reserves capacity for every service and snapshots prices a
   assert.match(block, /offer_revision_snapshot/);
   assert.match(block, /schedule_revision/);
   assert.match(block, /env\.DB\.batch\(statements\)/);
+  assert.match(block, /INSERT INTO collection_jobs/);
+  assert.match(block, /patient_age/);
+  assert.match(block, /patient_sex/);
 });
 
 test('generic booking checks idempotency before checking schedule capacity', () => {
