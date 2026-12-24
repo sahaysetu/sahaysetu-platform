@@ -25,7 +25,7 @@ test('availability uses weekday time windows and date exceptions rather than gen
   assert.match(migration, /exception_type IN \('closed','override'\)/);
   assert.match(migration, /uq_diagnostic_service_schedule_closed_date/);
   assert.match(migration, /uq_diagnostic_service_schedule_override_window/);
-  assert.match(migration, /no generated patient-facing slots/i);
+  assert.match(migration, /not generated patient-facing slots/i);
 });
 
 test('each generic order item retains its own schedule revision and date exception', () => {
