@@ -35,6 +35,10 @@ CREATE INDEX IF NOT EXISTS idx_diagnostic_service_schedule_current
  ON diagnostic_service_schedule_publications(
   provider_id,centre_service_id,branch_id,fulfilment_method,status,effective_from,effective_to
  );
+CREATE UNIQUE INDEX IF NOT EXISTS uq_diagnostic_service_schedule_one_published
+ ON diagnostic_service_schedule_publications(
+  centre_service_id,COALESCE(branch_id,''),fulfilment_method
+ ) WHERE status='published';
 
 -- Weekly opening windows, not generated patient-facing slots. A patient
 -- chooses a date and time within a published window.
@@ -77,7 +81,6 @@ CREATE TABLE IF NOT EXISTS diagnostic_service_schedule_exceptions (
   OR
   (exception_type='override' AND start_time IS NOT NULL AND end_time IS NOT NULL AND start_time<end_time)
  ),
- UNIQUE(publication_id,exception_date,exception_type,start_time,end_time),
  FOREIGN KEY(publication_id,provider_id,centre_service_id)
   REFERENCES diagnostic_service_schedule_publications(id,provider_id,centre_service_id)
   ON DELETE CASCADE
@@ -85,6 +88,12 @@ CREATE TABLE IF NOT EXISTS diagnostic_service_schedule_exceptions (
 
 CREATE INDEX IF NOT EXISTS idx_diagnostic_service_schedule_exceptions_date
  ON diagnostic_service_schedule_exceptions(publication_id,exception_date);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_diagnostic_service_schedule_closed_date
+ ON diagnostic_service_schedule_exceptions(publication_id,exception_date)
+ WHERE exception_type='closed';
+CREATE UNIQUE INDEX IF NOT EXISTS uq_diagnostic_service_schedule_override_window
+ ON diagnostic_service_schedule_exceptions(publication_id,exception_date,start_time,end_time)
+ WHERE exception_type='override';
 
 -- Tie a generic booking to the exact published schedule revision/window used
 -- at submission. Existing rows remain NULL and legacy pathology is untouched.
