@@ -1,0 +1,51 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const worker = readFileSync(new URL('../src/worker.js', import.meta.url), 'utf8');
+
+test('patient discovery returns only verified, active, published services with published availability', () => {
+  const start = worker.indexOf('/api/v1/diagnostic-services/search');
+  const end = worker.indexOf('if(p==="/api/v1/diagnostic-services/availability"', start);
+  assert.ok(start > 0 && end > start);
+  const block = worker.slice(start, end);
+  for (const condition of ["p.verification_status='verified'","p.is_active=1","s.verification_status='verified'","s.publication_status='published'","s.is_active=1","sp.status='published'"]) assert.ok(block.includes(condition), condition);
+  assert.match(block, /centre_visit_available/);
+  assert.match(block, /home_collection_available/);
+  assert.match(block, /final_price_paise/);
+});
+
+test('date availability is scoped to the selected centre service, branch and fulfilment method', () => {
+  const start = worker.indexOf('/api/v1/diagnostic-services/availability');
+  const end = worker.indexOf('if(p==="/api/v1/labs"', start);
+  assert.ok(start > 0 && end > start);
+  const block = worker.slice(start, end);
+  assert.match(block, /sp\.branch_id IS \?/);
+  assert.match(block, /sp\.fulfilment_method=\?/);
+  assert.match(block, /diagnostic_service_schedule_exceptions/);
+  assert.match(block, /diagnostic_service_booking_context/);
+  assert.match(block, /remaining:Math\.max\(0,capacity-count\)/);
+});
+
+test('generic cart is patient-only, one-centre and validates every service against the selected centre', () => {
+  const start = worker.indexOf('/api/v1/account/diagnostic-service-cart');
+  const end = worker.indexOf('if(p==="/api/v1/account/diagnostic-cart"', start);
+  assert.ok(start > 0 && end > start);
+  const block = worker.slice(start, end);
+  assert.match(block, /cartUser\.role!=="patient"/);
+  assert.match(block, /s\.provider_id=\?/);
+  assert.match(block, /ids\.length>20/);
+  assert.match(block, /diagnostic_cart_service_items/);
+  assert.match(block, /diagnostic_carts\(user_id,lab_id\)/);
+});
+
+test('legacy and generic diagnostic carts clear each other to prevent mixed-centre or mixed-model carts', () => {
+  const genericStart = worker.indexOf('/api/v1/account/diagnostic-service-cart');
+  const legacyStart = worker.indexOf('/api/v1/account/diagnostic-cart', genericStart);
+  const requestsStart = worker.indexOf('if(p==="/api/v1/requests"', legacyStart);
+  assert.ok(genericStart > 0 && legacyStart > genericStart && requestsStart > legacyStart);
+  const generic = worker.slice(genericStart, legacyStart);
+  const legacy = worker.slice(legacyStart, requestsStart);
+  assert.match(generic, /DELETE FROM diagnostic_cart_items WHERE user_id=\?/);
+  assert.match(legacy, /DELETE FROM diagnostic_cart_service_items WHERE user_id=\?/);
+});
