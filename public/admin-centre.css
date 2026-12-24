@@ -230,3 +230,22 @@ body.admin-app .admin-stats{
  .affiliation-form>label:nth-of-type(1),.affiliation-form>label:nth-of-type(2){grid-column:span 1}
  .affiliation-form>label:nth-of-type(3),.affiliation-form>label:nth-of-type(4),.affiliation-form>label:nth-of-type(5),.affiliation-form>label:nth-of-type(6){grid-column:span 1}
 }
+
+/* Diagnostic operating hours: compact, grouped and mobile-first. */
+.diagnostic-schedule-panel{display:grid;gap:12px}
+.diagnostic-schedule-form{display:grid;gap:14px;max-width:100%}
+.diagnostic-schedule-form label{display:grid;gap:6px;color:var(--admin-navy);font-size:12px;font-weight:750;min-width:0}
+.diagnostic-schedule-form input[type=date],.diagnostic-schedule-form input[type=time],.diagnostic-schedule-form select{width:100%;min-width:0;min-height:40px;padding:9px 11px;border:1px solid #cfdee5;border-radius:9px;background:#fff;color:var(--admin-ink);font:inherit}
+.diagnostic-schedule-form input:focus,.diagnostic-schedule-form select:focus{outline:2px solid rgba(22,139,134,.2);border-color:var(--admin-teal)}
+.schedule-lab-field{max-width:520px}
+.diagnostic-schedule-methods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.diagnostic-schedule-methods fieldset{display:grid;gap:10px;min-width:0;margin:0;padding:15px;border:1px solid var(--admin-line);border-radius:12px;background:#fbfdfd}
+.diagnostic-schedule-methods legend{padding:0 6px;color:var(--admin-navy);font-size:14px;font-weight:800}
+.schedule-field-label{font-size:11px;font-weight:800;color:var(--admin-navy)}
+.schedule-weekdays{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.schedule-weekdays label{display:flex;align-items:center;gap:6px;padding:7px 8px;border:1px solid #e4ecef;border-radius:8px;background:#fff;font-size:11px;font-weight:650}
+.schedule-weekdays input{width:15px;height:15px;margin:0;accent-color:var(--admin-teal)}
+.schedule-time-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.diagnostic-schedule-form>button{justify-self:start;min-height:42px;padding:10px 16px}
+#diagnosticScheduleCurrent{padding:12px 14px;border:1px solid #e8eef1;border-radius:10px;background:#f8fbfc}
+@media(max-width:760px){.diagnostic-schedule-methods{grid-template-columns:1fr}.schedule-weekdays{grid-template-columns:repeat(2,minmax(0,1fr))}.schedule-time-row{grid-template-columns:repeat(2,minmax(0,1fr))}.schedule-lab-field{max-width:none}}
