@@ -14,7 +14,7 @@ test('Diagnostic Centre catalogue foundation is additive and preserves legacy id
   assert.match(migration, /legacy_lab_package_id TEXT REFERENCES lab_packages\(id\)/);
   assert.match(migration, /FOREIGN KEY\(branch_id,provider_id\)/);
   assert.match(migration, /UNIQUE\(id,provider_id\)/);
-  assert.match(migration, /provider_type='laboratory'/);
+  assert.doesNotMatch(migration, /CREATE TRIGGER|provider_type='laboratory'/i);
   assert.match(migration, /uq_diagnostic_centre_service_generic_offer/);
   assert.match(migration, /INSERT OR IGNORE INTO diagnostic_departments/);
   assert.doesNotMatch(migration, /DROP TABLE|DROP COLUMN|ALTER TABLE (providers|users|lab_tests|lab_packages|diagnostic_orders)/i);
@@ -43,12 +43,13 @@ test('Diagnostic Centre migration executes idempotently against the captured Pre
     assert.deepEqual(departments, ['pathology','radiology_imaging','cardiac','pulmonary','urology','other']);
     assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(), []);
 
-    db.prepare("INSERT INTO providers(id,provider_type,name,locality,verification_status,is_active) VALUES('centre-a','laboratory','Centre A','Kolkata','verified',1),('centre-b','laboratory','Centre B','Kolkata','verified',1)").run();
+    db.prepare("INSERT INTO providers(id,provider_type,name,locality,verification_status,is_active) VALUES('centre-a','laboratory','Centre A','Kolkata','verified',1),('centre-b','laboratory','Centre B','Kolkata','verified',1),('admin-managed-doctor-type','doctor','Admin Managed Centre','Kolkata','verified',1)").run();
     db.prepare("INSERT INTO diagnostic_service_definitions(id,service_code,department_id,display_name) VALUES('svc-cbc','PATH-CBC','diag-dept-pathology','Complete Blood Count')").run();
     db.prepare("INSERT INTO diagnostic_centre_branches(id,provider_id,branch_code,name,address_line,locality) VALUES('branch-a','centre-a','A1','Centre A Main','1 Main Road','Kolkata')").run();
     db.prepare("INSERT INTO diagnostic_centre_services(id,provider_id,branch_id,service_definition_id,price_paise) VALUES('offer-a','centre-a','branch-a','svc-cbc',50000)").run();
     assert.throws(() => db.prepare("INSERT INTO diagnostic_centre_services(id,provider_id,branch_id,service_definition_id) VALUES('offer-cross','centre-b','branch-a','svc-cbc')").run());
-    assert.throws(() => db.prepare("INSERT INTO diagnostic_centre_branches(id,provider_id,branch_code,name,address_line,locality) VALUES('branch-doctor','doctor-a','D1','Doctor','1 Main Road','Kolkata')").run());
+    db.prepare("INSERT INTO diagnostic_centre_branches(id,provider_id,branch_code,name,address_line,locality) VALUES('branch-admin-managed','admin-managed-doctor-type','ADM','Admin Managed','2 Main Road','Kolkata')").run();
+    assert.equal(db.prepare("SELECT count(*) AS n FROM diagnostic_centre_branches WHERE id='branch-admin-managed'").get().n, 1);
   } finally {
     db.close();
   }
