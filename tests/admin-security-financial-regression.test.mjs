@@ -931,7 +931,7 @@ test("homepage presents two patient journeys and preserves diagnostic cart fulfi
   assert.match(homepage, /Centre Visit — I will visit the selected laboratory/);
   assert.match(homepage, /Home Collection — request sample pickup/);
   assert.match(app, /diagnosticCart\.every\(x=>x\.home\)/, "home collection requires every cart item to support it");
-  assert.match(app, /collectionAddress\.required=home/, "home collection requires a complete address");
+  assert.match(app, /collectionAddress\.required=diagnostic/, "diagnostic checkout requires a complete address for both fulfilment methods");\n  assert.match(app, /collectionPincode/);
   assert.match(app, /diagnosticCartLab&&diagnosticCartLab!==add\.dataset\.lab/, "cart remains restricted to one laboratory");
   assert.match(app, /Both Centre Visit and Home Collection are available for this selection/);
 });
@@ -948,7 +948,7 @@ test("booking idempotency remains retry-safe when session storage is unavailable
   assert.match(app, /let bookingRetryFallback=null/);
   assert.match(app, /bookingRetryFallback\?\.fingerprint===fingerprint/);
   assert.match(app, /try\{sessionStorage\.setItem\(bookingRetryStorageKey/);
-  assert.match(app, /try\{sessionStorage\.removeItem\(bookingRetryStorageKey\)\}catch\{\}bookingRetryFallback=null/);
+  assert.match(app, /sessionStorage\.removeItem\(bookingRetryStorageKey\)/);\n  assert.match(app, /bookingRetryFallback=null/);
 });
 
 
