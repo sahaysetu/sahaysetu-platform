@@ -70,7 +70,7 @@ test('authentication overlay preserves the selected centre and cart through the 
 });
 
 test('successful diagnostic booking clears both local and account carts only after the booking is received', () => {
-  const route = between(app, "async function submitDiagnosticCheckout", "function continueDiagnosticCheckout");
+  const route = between(app, "async function submitDiagnosticBooking()", "function continueDiagnosticCheckout()");
   assert.match(route, /BOOKING SUBMITTED/);
   assert.match(route, /diagnosticCart=\[\];diagnosticCartLab=null/);
   assert.match(route, /api\('\/api\/v1\/account\/diagnostic-cart',\{method:'DELETE'/);
