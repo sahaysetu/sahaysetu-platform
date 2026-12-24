@@ -570,7 +570,8 @@ if(p==="/api/v1/diagnostic-services/book"&&m==="POST"){
  const reference=ref(),weightedDiscount=totalPrice?Math.round(totalDiscount/totalPrice*100):0,statements=[
   env.DB.prepare("INSERT INTO service_requests(reference,provider_id,patient_name,patient_phone,care_type,locality,preferred_date,preferred_time,notes,status,patient_user_id,idempotency_key,patient_age,patient_sex) VALUES(?,?,?,?,'diagnostic',?,?,?,?,'pending',?,?,?,?)").bind(reference,providerId,name,phone,locality,date,time,notes||null,sessionUser?.id||null,key,age,sex),
   env.DB.prepare("INSERT INTO diagnostic_orders(request_ref,lab_id,collection_method,collection_address,price_paise_snapshot,discount_percent_snapshot,discount_paise_snapshot,final_price_paise_snapshot,tracking_status) VALUES(?,?,?,?,?,?,?,?, 'requested')").bind(reference,providerId,method,address||null,totalPrice,weightedDiscount,totalDiscount,totalPrice-totalDiscount),
-  env.DB.prepare("INSERT INTO diagnostic_service_booking_context(request_ref,provider_id,branch_id,collection_method,preferred_date,preferred_time) VALUES(?,?,?,?,?,?)").bind(reference,providerId,branchId,method,date,time)
+  env.DB.prepare("INSERT INTO diagnostic_service_booking_context(request_ref,provider_id,branch_id,collection_method,preferred_date,preferred_time) VALUES(?,?,?,?,?,?)").bind(reference,providerId,branchId,method,date,time),
+  env.DB.prepare("INSERT INTO diagnostic_status_history(id,request_ref,status,actor_id,actor_role,note,event_key) VALUES(?,?,?,?,?,?,?)").bind("DSH-"+crypto.randomUUID(),reference,"requested",sessionUser?.id||"guest",sessionUser?"patient":"guest","Diagnostic service booking request submitted","request_created")
  ];
  for(const x of scheduled){
   const itemId="DCSI-"+crypto.randomUUID();
