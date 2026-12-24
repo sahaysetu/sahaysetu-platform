@@ -42,7 +42,7 @@ test("diagnostic checkout requires age and sex and returns them to operational d
   assert.ok(booking.includes("patient_age,patient_sex"), "booking INSERT must persist age and sex");
   assert.ok(booking.includes("patientAge<0||patientAge>120"), "Worker must validate age");
   assert.ok(worker.includes("r.patient_age,r.patient_sex"), "laboratory dashboard API must return demographics");
-  assert.ok(admin.includes("patient_age") && admin.includes("patient_sex"), "Admin cards must expose demographics");
+  assert.ok(adminCentre.includes("patient_age") && adminCentre.includes("patient_sex"), "Admin cards must expose demographics");
   assert.ok(app.includes("Patient age"), "Agent card must show age only");
 });
 
@@ -57,7 +57,7 @@ test("diagnostic checkout requires age and sex and exposes them only to relevant
   assert.ok(booking.includes("patientAge<0||patientAge>120"));
   assert.ok(worker.includes("r.patient_age,r.patient_sex"));
   assert.ok(worker.includes("sr.patient_age,sr.patient_sex"));
-  assert.ok(admin.includes("patient_age") && admin.includes("patient_sex"));
+  assert.ok(adminCentre.includes("patient_age") && adminCentre.includes("patient_sex"));
   assert.ok(app.includes("Patient age"));
   assert.ok(app.includes("Age / sex"));
 });
