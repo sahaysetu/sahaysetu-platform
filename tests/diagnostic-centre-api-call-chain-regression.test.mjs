@@ -209,3 +209,8 @@ test('Admin dashboard uses canonical centre names with legacy lab_name fallback'
 test('Admin collection job table displays Diagnostic Centre identity with legacy fallback', () => {
   assert.match(adminCentre, /\['Diagnostic Centre','diagnostic_centre_name',\(v,x\)=>v\|\|x\.lab_name\|\|'—'\],\['Scheduled','scheduled_date'\]/);
 });
+
+
+test('Admin collection journey card renders canonical centre name instead of legacy lab-only text', () => {
+  assert.match(app, /<p>Diagnostic Centre: <b>\$\{esc\(diagnosticCentreName\(r\)\|\|'Centre not linked'\)\}<\/b>/);
+});
