@@ -28,7 +28,7 @@ test("all shared website UI assets are free of mojibake and retain UTF-8 documen
     assert.doesNotMatch(source, brokenEncoding, name + " contains mojibake");
   }
   for (const [name, source] of [["homepage", html], ["Doctor dashboard", doctorPage]]) {
-    assert.match(source, /<meta\\s+charset=["']utf-8["']/i, name + " must declare UTF-8");
+    assert.match(source, /<meta\s+charset=["']utf-8["']/i, name + " must declare UTF-8");
   }
 });
 
