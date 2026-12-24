@@ -1,4 +1,4 @@
-/* SAHAYSETU reusable medical ECG journey tracker â€” adapts to the existing live event ledger. */
+/* SAHAYSETU reusable medical ECG journey tracker — adapts to the existing live event ledger. */
 (()=> {
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const stages=[
@@ -12,7 +12,7 @@
   ['testing','Testing in progress','microscope'],
   ['report_ready','Report ready','report']
  ];
- const icons={clipboard:'â–¤',calendar:'â–¦',user:'â™™',route:'âŒ–',pin:'âŒ–',tube:'â—‰',building:'â–¥',microscope:'âš•',report:'â–§'};
+ const icons={clipboard:'▤',calendar:'▦',user:'♙',route:'⌖',pin:'⌖',tube:'◉',building:'▥',microscope:'⚕',report:'▧'};
  const stageForStatus={requested:'booking_received',accepted:'lab_accepted',confirmed:'lab_accepted',agent_assigned:'agent_assigned',agent_assignment_rejected:'agent_assigned',en_route:'agent_en_route',arrived:'agent_arrived',sample_collected:'sample_collected',sample_received:'sample_received',sampling_done:'sample_collected',processing:'testing',test_done:'testing',report_ready:'report_ready'};
  const titleForStatus={requested:'Booking received',accepted:'Booking confirmed',agent_assigned:'Agent assigned',agent_assignment_rejected:'Agent declined assignment — awaiting reassignment',en_route:'Agent on the way',arrived:'Agent arrived',payment_done:'Cash payment confirmed',sample_collected:'Sample collected',sample_received:'Sample received at laboratory',sampling_done:'Sample collection confirmed at laboratory',processing:'Testing in progress',test_done:'Testing completed',report_ready:'Report ready',cancelled:'Booking cancelled'};
  function normalize(item){
@@ -34,17 +34,17 @@
   const boxes=visible.map((s,i)=>{
    const done=i<stageIndex,current=i===stageIndex,cls=done?'done':current?'current':'upcoming';
    const hasEvents=events.some(e=>e.stage_key===s[0]);
-   const stage='<button type="button" class="ssj-stage '+cls+'" '+(hasEvents?'data-journey-stage="'+esc(s[0])+'"':'disabled')+' aria-label="'+esc(s[1])+(done?' â€” completed':'')+'"><span class="ssj-stage-icon">'+icons[s[2]]+'</span><span class="ssj-stage-title">'+esc(s[1])+'</span>'+(done?'<span class="ssj-check">âœ“</span>':'')+'</button>';
+   const stage='<button type="button" class="ssj-stage '+cls+'" '+(hasEvents?'data-journey-stage="'+esc(s[0])+'"':'disabled')+' aria-label="'+esc(s[1])+(done?' — completed':'')+'"><span class="ssj-stage-icon">'+icons[s[2]]+'</span><span class="ssj-stage-title">'+esc(s[1])+'</span>'+(done?'<span class="ssj-check">✓</span>':'')+'</button>';
    const connector=i<visible.length-1?'<span class="ssj-connector '+(i<stageIndex?'completed':'upcoming')+'" aria-hidden="true"></span>':'';
    return stage+connector;
   }).join('');
-  target.innerHTML='<section class="ssj-card"><div class="ssj-head"><div><span class="ssj-eyebrow">SAHAYSETU JOURNEYTRACK</span><h3>Home collection diagnostic journey</h3></div><span class="ssj-live"><i></i> Live updates</span></div><div class="ssj-scroll" tabindex="0" aria-label="Scrollable diagnostic journey"><div class="ssj-rail">'+boxes+'</div></div><div class="ssj-hint">Swipe horizontally to view every stage. Select a completed or current milestone for details.</div></section><div class="ssj-modal" hidden role="dialog" aria-modal="true" aria-label="Journey update details"><div class="ssj-modal-box"><button type="button" class="ssj-close" aria-label="Close">Ã—</button><span class="ssj-eyebrow">STATUS UPDATE DETAILS</span><h3 class="ssj-modal-title"></h3><dl><dt>Updated on</dt><dd data-field="created_at"></dd><dt>Updated by</dt><dd data-field="updated_by"></dd><dt>Responsible</dt><dd data-field="responsible"></dd><dt>Details</dt><dd data-field="details"></dd></dl></div></div>';
+  target.innerHTML='<section class="ssj-card"><div class="ssj-head"><div><span class="ssj-eyebrow">SAHAYSETU JOURNEYTRACK</span><h3>Home collection diagnostic journey</h3></div><span class="ssj-live"><i></i> Live updates</span></div><div class="ssj-scroll" tabindex="0" aria-label="Scrollable diagnostic journey"><div class="ssj-rail">'+boxes+'</div></div><div class="ssj-hint">Swipe horizontally to view every stage. Select a completed or current milestone for details.</div></section><div class="ssj-modal" hidden role="dialog" aria-modal="true" aria-label="Journey update details"><div class="ssj-modal-box"><button type="button" class="ssj-close" aria-label="Close">×</button><span class="ssj-eyebrow">STATUS UPDATE DETAILS</span><h3 class="ssj-modal-title"></h3><dl><dt>Updated on</dt><dd data-field="created_at"></dd><dt>Updated by</dt><dd data-field="updated_by"></dd><dt>Responsible</dt><dd data-field="responsible"></dd><dt>Details</dt><dd data-field="details"></dd></dl></div></div>';
   const modal=target.querySelector('.ssj-modal');
   function open(e){if(!e)return;modal.querySelector('.ssj-modal-title').textContent=e.title||'Status update';['created_at','updated_by','responsible','details'].forEach(k=>modal.querySelector('[data-field="'+k+'"]').textContent=e[k]||'Not recorded');modal.hidden=false;}
   target.querySelectorAll('[data-journey-stage]').forEach(el=>el.addEventListener('click',()=>{
    const related=events.filter(e=>e.stage_key===el.dataset.journeyStage);
    const latestEvent=related[related.length-1];
-   open(latestEvent?{...latestEvent,details:[latestEvent.details,...related.slice(0,-1).map(e=>e.title+' Â· '+e.created_at+' Â· '+e.updated_by)].filter(Boolean).join('\\n')}:{title:stages.find(s=>s[0]===el.dataset.journeyStage)?.[1],created_at:'Historical event not retained',updated_by:'Not recorded',responsible:'Not recorded',details:'This milestone is complete based on the latest recorded booking status. An individual historical event is not available for this older update.'});
+   open(latestEvent?{...latestEvent,details:[latestEvent.details,...related.slice(0,-1).map(e=>e.title+' · '+e.created_at+' · '+e.updated_by)].filter(Boolean).join('\\n')}:{title:stages.find(s=>s[0]===el.dataset.journeyStage)?.[1],created_at:'Historical event not retained',updated_by:'Not recorded',responsible:'Not recorded',details:'This milestone is complete based on the latest recorded booking status. An individual historical event is not available for this older update.'});
   }));
   target.querySelector('.ssj-close').addEventListener('click',()=>modal.hidden=true);
   modal.addEventListener('click',e=>{if(e.target===modal)modal.hidden=true});
