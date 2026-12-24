@@ -13,7 +13,7 @@
 .cart-panel .text-btn{width:auto;margin-left:8px}
 .cart-panel button:disabled{opacity:.55;cursor:not-allowed}
 
-/* SAHAYSETU Admin Control Centre â€” structured responsive operations workspace */
+/* SAHAYSETU Admin Control Centre — structured responsive operations workspace */
 #adminModal{align-items:stretch;padding:0;background:rgba(10,30,40,.72);backdrop-filter:blur(5px)}
 #adminModal .modal-box{width:min(1180px,100%);max-height:100dvh;height:100dvh;border-radius:0;padding:clamp(18px,3vw,36px);overflow:auto;box-shadow:0 20px 80px #071d2b55}
 #adminPanel{max-width:1080px;margin:0 auto;color:var(--ink)}
@@ -48,8 +48,8 @@
 .admin-form-disclosure{border:1px solid #dce8e7;border-radius:12px;margin:12px 0;background:#fbfdfd;overflow:hidden}
 .admin-form-disclosure summary{padding:13px 16px;cursor:pointer;list-style:none;color:#147d76;font-weight:750;font-size:13px}
 .admin-form-disclosure summary::-webkit-details-marker{display:none}
-.admin-form-disclosure summary:after{content:'ï¼‹';float:right;font-size:16px}
-.admin-form-disclosure[open] summary:after{content:'âˆ’'}
+.admin-form-disclosure summary:after{content:'+';float:right;font-size:16px}
+.admin-form-disclosure[open] summary:after{content:'−'}
 .admin-form-disclosure form{padding:4px 16px 16px;max-width:none}
 .admin-section .btn{border-radius:9px;font-weight:700}
 .admin-section .inline-actions{gap:8px}
@@ -102,7 +102,7 @@
 .lab-catalogue-dropdown{margin:14px 0 8px;border:1px solid #dce9e7;border-radius:12px;background:linear-gradient(180deg,#fbfefd,#f6faf9);overflow:hidden}
 .lab-catalogue-dropdown>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none;cursor:pointer;padding:13px 15px;color:#173d50;font-size:14px;font-weight:750}
 .lab-catalogue-dropdown>summary::-webkit-details-marker{display:none}
-.lab-catalogue-dropdown>summary:after{content:'âŒ„';color:#16877f;font-size:20px;line-height:1;transition:transform .18s ease}
+.lab-catalogue-dropdown>summary:after{content:'⌄';color:#16877f;font-size:20px;line-height:1;transition:transform .18s ease}
 .lab-catalogue-dropdown[open]>summary:after{transform:rotate(180deg)}
 .lab-catalogue-dropdown>summary:hover{background:#f0f8f6}
 .catalogue-count{margin-left:auto;color:#668087;font-size:11px;font-weight:650;white-space:nowrap}
@@ -173,8 +173,8 @@ body.cart-open{overflow:hidden}
 .account-section{background:#fff;border:1px solid var(--line);border-radius:14px;margin:12px 0;overflow:hidden;}
 .account-section>summary{display:flex;align-items:center;justify-content:space-between;gap:16px;list-style:none;cursor:pointer;padding:16px 18px;color:var(--navy);font-weight:800;}
 .account-section>summary::-webkit-details-marker{display:none}
-.account-section>summary:after{content:'ï¼‹';display:grid;place-items:center;width:28px;height:28px;flex:0 0 28px;border-radius:50%;background:#edf6f4;color:var(--teal);font-size:18px;}
-.account-section[open]>summary:after{content:'âˆ’'}
+.account-section>summary:after{content:'+';display:grid;place-items:center;width:28px;height:28px;flex:0 0 28px;border-radius:50%;background:#edf6f4;color:var(--teal);font-size:18px;}
+.account-section[open]>summary:after{content:'−'}
 .account-section>summary span{display:grid;gap:4px}.account-section>summary small{font-size:12px;font-weight:400;color:var(--muted)}
 .account-section-body{padding:0 18px 18px;border-top:1px solid #edf1f2}
 .account-section-body>.muted{margin-top:14px}
@@ -184,7 +184,7 @@ body.cart-open{overflow:hidden}
 #patientAddressesPanel[hidden]{display:none}
 @media(max-width:600px){.account-section>summary{padding:14px}.account-section-body{padding:0 14px 14px}}
 
-/* Privacy & Data Control â€” clear, calm, action-oriented account settings. */
+/* Privacy & Data Control — clear, calm, action-oriented account settings. */
 .privacy-body{padding-top:18px}
 .privacy-intro{display:flex;align-items:flex-start;gap:14px;padding:18px;border:1px solid #dcebe8;background:linear-gradient(135deg,#f4faf8 0%,#fbfdfd 100%);border-radius:14px;margin-bottom:16px}
 .privacy-shield{display:grid;place-items:center;flex:0 0 42px;height:42px;border-radius:13px;background:#e2f2ef;color:var(--teal);font-size:24px;font-weight:800}
@@ -224,8 +224,8 @@ body.cart-open{overflow:hidden}
 .admin-section-disclosure{padding:0;overflow:hidden}
 .admin-section-summary{display:flex;align-items:center;gap:12px;list-style:none;cursor:pointer;padding:16px 18px;background:#fbfdfd}
 .admin-section-summary::-webkit-details-marker{display:none}
-.admin-section-summary:after{content:'ï¼‹';margin-left:auto;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#edf6f4;color:#16877f;font-size:18px;flex:0 0 28px}
-.admin-section-disclosure[open]>.admin-section-summary:after{content:'âˆ’'}
+.admin-section-summary:after{content:'+';margin-left:auto;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#edf6f4;color:#16877f;font-size:18px;flex:0 0 28px}
+.admin-section-disclosure[open]>.admin-section-summary:after{content:'−'}
 .admin-section-summary h3{margin:0!important;padding:0!important;border:0!important;font-size:16px!important}
 .admin-section-content{padding:0 20px 18px}
 .admin-section-disclosure:not([open]) .admin-section-content{display:none}
@@ -239,7 +239,7 @@ body.cart-open{overflow:hidden}
 .diagnostic-history small{color:var(--muted,#647780)}
 
 /* Provider access menu and collapsible registration panel */
-.providers-nav{position:relative}.providers-nav>summary{list-style:none;cursor:pointer;color:var(--navy);font:inherit;font-weight:650}.providers-nav>summary::-webkit-details-marker{display:none}.providers-nav>summary:after{content:" â–¾";color:var(--teal)}.providers-nav[open] .providers-nav-panel{display:grid}.providers-nav-panel{display:none;position:absolute;right:0;top:calc(100% + 12px);min-width:220px;padding:9px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 35px #173d5018;z-index:20}.providers-nav-panel a{padding:10px 12px;border-radius:8px;white-space:nowrap}.providers-nav-panel a:hover{background:#f1f7f6}.provider-access-panel{background:#fff;border:1px solid var(--line);border-radius:15px;padding:18px}.provider-access-panel>summary{cursor:pointer;font-weight:800;color:var(--navy);padding:8px}.provider-access-content{padding-top:20px}.provider-auth-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.provider-auth-grid>.account-card{align-self:start}.provider-access-section .notice{margin-top:18px}@media(max-width:760px){.top nav{gap:12px;flex-wrap:wrap}.provider-auth-grid{grid-template-columns:1fr}.providers-nav-panel{right:auto;left:0}}
+.providers-nav{position:relative}.providers-nav>summary{list-style:none;cursor:pointer;color:var(--navy);font:inherit;font-weight:650}.providers-nav>summary::-webkit-details-marker{display:none}.providers-nav>summary:after{content:" ▾";color:var(--teal)}.providers-nav[open] .providers-nav-panel{display:grid}.providers-nav-panel{display:none;position:absolute;right:0;top:calc(100% + 12px);min-width:220px;padding:9px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 35px #173d5018;z-index:20}.providers-nav-panel a{padding:10px 12px;border-radius:8px;white-space:nowrap}.providers-nav-panel a:hover{background:#f1f7f6}.provider-access-panel{background:#fff;border:1px solid var(--line);border-radius:15px;padding:18px}.provider-access-panel>summary{cursor:pointer;font-weight:800;color:var(--navy);padding:8px}.provider-access-content{padding-top:20px}.provider-auth-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.provider-auth-grid>.account-card{align-self:start}.provider-access-section .notice{margin-top:18px}@media(max-width:760px){.top nav{gap:12px;flex-wrap:wrap}.provider-auth-grid{grid-template-columns:1fr}.providers-nav-panel{right:auto;left:0}}
 
 /* Laboratory operations dashboard */
 .lab-dashboard{display:grid;gap:16px}.lab-dashboard-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}.lab-dashboard-heading h3{margin:0}.lab-search-toolbar{display:grid;grid-template-columns:minmax(220px,1fr) minmax(150px,220px) auto;gap:12px;align-items:end;padding:14px;background:#f4f8f7;border:1px solid var(--line);border-radius:14px}.lab-search-toolbar label{display:grid;gap:6px;font-weight:700}.lab-search-toolbar input,.lab-search-toolbar select{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:#fff}.lab-order-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.lab-kpi{padding:14px;border:1px solid var(--line);border-radius:12px;background:#fff;display:grid;gap:6px}.lab-kpi span{font-size:.85rem;color:var(--muted)}.lab-kpi b{font-size:1.4rem;color:var(--navy)}.lab-patient-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;align-items:start}.lab-order-card{border:1px solid var(--line);border-radius:11px;background:#fff;overflow:hidden;min-width:0;box-shadow:0 1px 2px rgba(23,61,80,.04);transition:border-color .18s ease,box-shadow .18s ease}.lab-order-card:hover{border-color:#9fc8c4;box-shadow:0 4px 14px rgba(23,61,80,.08)}.lab-order-card>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;gap:8px;padding:10px 11px;align-items:center;min-height:66px}.lab-order-card>summary::-webkit-details-marker{display:none}.lab-order-card>summary:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}.lab-order-title{gap:2px}.lab-order-title>b{font-size:.73rem;color:var(--teal);letter-spacing:.02em}.lab-order-title>strong{font-size:.88rem;line-height:1.25;overflow-wrap:anywhere}.lab-order-meta{text-align:right;max-width:42%}.lab-order-meta>b{font-size:.74rem;line-height:1.25;color:var(--ink);font-weight:700}.lab-order-chevron{font-size:1rem;color:var(--muted);transition:transform .18s ease}.lab-order-card[open] .lab-order-chevron{transform:rotate(180deg)}.lab-order-card[open]{grid-column:1/-1;border-color:#9fc8c4;box-shadow:0 5px 18px rgba(23,61,80,.08)}.lab-order-detail{animation:labCardReveal .18s ease}@keyframes labCardReveal{from{opacity:.65;transform:translateY(-3px)}to{opacity:1;transform:translateY(0)}}.lab-order-title,.lab-order-meta{display:grid;gap:5px;min-width:0}.lab-order-title small,.lab-order-meta small{font-size:.8rem;color:var(--muted);overflow-wrap:anywhere}.lab-order-meta{text-align:right}.lab-order-meta b{color:var(--teal);font-size:.9rem}.lab-order-detail{padding:16px;border-top:1px solid var(--line)}.lab-detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.lab-detail-grid p{margin:0;padding:9px;background:#f7faf9;border-radius:8px;overflow-wrap:anywhere}.lab-cash-confirm{display:block;padding:12px;background:#fff8e9;border:1px solid #e9d7ad;border-radius:10px;margin:12px 0}.lab-agent-status{padding:12px;background:#f2f8fb;border-radius:10px;margin:12px 0}.lab-history{padding-left:22px}.lab-analysis{border:1px solid var(--line);border-radius:14px;padding:16px;background:#f9fbfa}.lab-analysis>summary{cursor:pointer;font-weight:800;color:var(--navy)}.lab-analysis>summary small{display:block;color:var(--muted);font-weight:400;margin-top:4px}.lab-analysis-content{display:grid}.lab-analysis-block{margin-top:14px}.lab-analysis-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.lab-analysis-list p{display:flex;justify-content:space-between;gap:12px;margin:0;padding:8px 10px;background:#fff;border-radius:8px;overflow-wrap:anywhere}@media(max-width:900px){.lab-patient-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:760px){.lab-search-toolbar{grid-template-columns:1fr}.lab-order-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.lab-patient-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.lab-order-card>summary{align-items:center}.lab-detail-grid{grid-template-columns:1fr}.lab-analysis-list{grid-template-columns:1fr}}@media(max-width:430px){.lab-patient-grid{grid-template-columns:1fr}}
@@ -322,7 +322,7 @@ body.cart-open{overflow:hidden}
 @media(max-width:370px){.admin-collection-grid{grid-template-columns:1fr}}
 
 
-/* Dedicated collection-agent workspace â€” full-screen, responsive and task-focused. */
+/* Dedicated collection-agent workspace — full-screen, responsive and task-focused. */
 .agent-dashboard-shell[hidden]{display:none!important}
 body.agent-dashboard-mode{overflow:hidden;background:#f3f7f7}
 body.agent-dashboard-mode>header.top,body.agent-dashboard-mode>main,body.agent-dashboard-mode>footer{display:none!important}
@@ -631,7 +631,7 @@ html{scroll-padding-top:88px}
 .providers-nav{position:relative}
 .providers-nav summary{list-style:none;cursor:pointer}
 .providers-nav summary::-webkit-details-marker{display:none}
-.providers-nav summary:after{content:"âŒ„";padding-left:5px;color:var(--teal)}
+.providers-nav summary:after{content:"⌄";padding-left:5px;color:var(--teal)}
 .providers-nav-panel{position:absolute;top:calc(100% + 12px);right:0;z-index:20;display:grid;gap:5px;min-width:220px;padding:9px;border:1px solid var(--line);border-radius:12px;background:#fff;box-shadow:0 15px 35px #173d501c}
 .providers-nav-panel a{padding:10px;border-radius:8px;white-space:normal}
 .providers-nav-panel a:hover{background:var(--pale)}
@@ -1116,7 +1116,7 @@ button.doctor-clinic-book:hover,button.doctor-clinic-book:focus-visible{backgrou
 @media(max-width:600px){#doctorList>.doctor-top-card{flex-basis:76vw;max-width:290px}.doctor-profile-hero{align-items:flex-start;gap:14px}.doctor-profile-photo{width:82px;height:82px;flex-basis:82px}.doctor-profile-clinic{align-items:flex-start;flex-direction:column}.doctor-profile-clinic .btn{width:100%}.doctor-profile-panel{border-radius:16px}}
 @media(min-width:900px){#doctorList{scroll-padding-inline:24px}}
 \n
-/* SAHAYSETU Find Doctors horizontal carousel â€” responsive, touch/keyboard accessible */
+/* SAHAYSETU Find Doctors horizontal carousel — responsive, touch/keyboard accessible */
 .doctor-discovery-head{align-items:end;gap:1rem}
 .doctor-directory-link{font-size:13px;font-weight:800;color:var(--teal);white-space:nowrap;padding-bottom:8px}
 .doctor-directory-link:hover{text-decoration:underline}
