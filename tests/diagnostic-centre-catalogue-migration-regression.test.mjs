@@ -9,10 +9,10 @@ test('Diagnostic Centre catalogue foundation is additive and preserves legacy id
   for (const table of ['diagnostic_departments','diagnostic_service_definitions','diagnostic_centre_branches','diagnostic_centre_services','diagnostic_centre_equipment']) {
     assert.match(migration, new RegExp('CREATE TABLE IF NOT EXISTS ' + table + ' \\('));
   }
-  assert.match(migration, /legacy_lab_test_id TEXT REFERENCES lab_tests\\(id\\)/);
-  assert.match(migration, /legacy_lab_package_id TEXT REFERENCES lab_packages\\(id\\)/);
-  assert.match(migration, /FOREIGN KEY\\(branch_id,provider_id\\)/);
-  assert.match(migration, /UNIQUE\\(id,provider_id\\)/);
+  assert.match(migration, /legacy_lab_test_id TEXT REFERENCES lab_tests\(id\)/);
+  assert.match(migration, /legacy_lab_package_id TEXT REFERENCES lab_packages\(id\)/);
+  assert.match(migration, /FOREIGN KEY\(branch_id,provider_id\)/);
+  assert.match(migration, /UNIQUE\(id,provider_id\)/);
   assert.match(migration, /provider_type='laboratory'/);
   assert.match(migration, /uq_diagnostic_centre_service_generic_offer/);
   assert.match(migration, /INSERT OR IGNORE INTO diagnostic_departments/);
