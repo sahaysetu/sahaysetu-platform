@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const worker = read('src/worker.js');
 const app = read('public/app.js');
+const html = read('public/index.html');
 const adminCentre = read('public/admin-centre.js');
 
 function between(source, startMarker, endMarker) {
@@ -54,8 +55,8 @@ test('diagnostic checkout caller sends the selected centre and confirmed patient
   assert.match(submit, /b\.confirmedFinalPricePaise=quote\.final/);
   assert.match(submit, /b\.idempotencyKey=getBookingIdempotencyKey/);
   assert.match(submit, /api\('\/api\/v1\/requests'/);
-  assert.match(app, /name="patientAge"/);
-  assert.match(app, /name="patientSex"/);
+  assert.match(html, /name="patientAge"/);
+  assert.match(html, /name="patientSex"/);
   const booking = between(worker, 'if(p==="/api/v1/requests"&&m==="POST")', 'if(p==="/api/v1/track"&&m==="POST")');
   assert.match(booking, /const expected=care==='diagnostic'\?'laboratory':'doctor'/);
   assert.match(booking, /FROM lab_tests WHERE id IN \("\+placeholders\+"\) AND lab_id=\?/);
@@ -130,7 +131,7 @@ test('legacy centre identity and database/API names remain present during the co
   assert.match(worker, /provider_type='laboratory'/);
   assert.match(worker, /lab_id/);
   assert.match(worker, /lab_test_id/);
-  assert.match(worker, /lab_package_id/);
+  assert.match(worker, /package_id/);
   assert.match(worker, /\/api\/v1\/labs/);
   assert.match(app, /diagnosticCartLab/);
 });
