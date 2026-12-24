@@ -22,7 +22,7 @@ test('Centre branch and offer writes preserve centre-to-branch integrity', () =>
   assert.match(worker, /publication_status,verification_status,is_active\) VALUES\(\?,\?,\?,\?,\?,\?,\?,\?, 'draft','pending',0\)/);
   assert.match(worker, /Generic services remain unavailable for patient checkout/);
   assert.match(worker, /diagnostic-centre-foundation\/review/);
-  assert.match(worker, /verified_by,verified_at=CASE WHEN \?='verified'/);
+  assert.match(worker, /verified_by=\?,verified_at=CASE WHEN \?='verified'/);
 });
 
 test('Admin workspace exposes departments, branches, offers and equipment without publishing generic checkout items', () => {
