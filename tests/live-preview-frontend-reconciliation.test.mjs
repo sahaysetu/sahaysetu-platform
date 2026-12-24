@@ -241,6 +241,12 @@ test("Doctor workspace has one controller for entry, shell ownership and teardow
   assert.ok(doctorPage.includes("window.loadAccount()"));
   assert.ok(doctorPage.includes("user?.role==='doctor'"));
   assert.ok(doctorPage.includes("Doctor sign-in required"));
+  const bookingSource = read('public/app.js');
+  assert.ok(bookingSource.includes("clinicWrap.hidden=care!=='in_person'"));
+  assert.ok(bookingSource.includes("dateInput.required=appointment"));
+  assert.ok(bookingSource.includes("b.preferredTime=''"));
+  assert.ok(bookingSource.includes("b.clinicId=''"));
+  assert.ok(bookingSource.includes("const needed=['in_person','video'].includes(care)"));
   assert.ok(doctorPage.indexOf('doctor-workspace.js') < doctorPage.indexOf('app.js'));
   assert.ok(html.indexOf('doctor-workspace.js') < html.indexOf('app.js'));
   assert.ok(!doctorPage.includes("setTimeout(()=>{if(!document.body.classList.contains('doctor-dashboard-mode'))location.replace('/#join')"));
