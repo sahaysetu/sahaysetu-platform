@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
 
 const migration = readFileSync(new URL('../recovery/migrations/0050_diagnostic_centre_catalogue_foundation.sql', import.meta.url), 'utf8');
 const worker = readFileSync(new URL('../src/worker.js', import.meta.url), 'utf8');
@@ -28,4 +29,27 @@ test('Diagnostic Centre catalogue migration is not wired into deployment command
   const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
   assert.doesNotMatch(config, /migrations|d1 execute|d1 migrations apply/i);
   assert.doesNotMatch(pkg.scripts?.deploy || '', /d1 migrations apply/i);
+});
+
+test('Diagnostic Centre migration executes idempotently against the captured Preview schema', () => {
+  const snapshot = readFileSync(new URL('../recovery/preview-d1-schema-snapshot.sql', import.meta.url), 'utf8');
+  const db = new DatabaseSync(':memory:');
+  try {
+    db.exec('PRAGMA foreign_keys=ON');
+    db.exec(snapshot);
+    db.exec(migration);
+    db.exec(migration);
+    const departments = db.prepare('SELECT code FROM diagnostic_departments ORDER BY sort_order').all().map(x => x.code);
+    assert.deepEqual(departments, ['pathology','radiology_imaging','cardiac','pulmonary','urology','other']);
+    assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(), []);
+
+    db.prepare("INSERT INTO providers(id,provider_type,name,locality,verification_status,is_active) VALUES('centre-a','laboratory','Centre A','Kolkata','verified',1),('centre-b','laboratory','Centre B','Kolkata','verified',1)").run();
+    db.prepare("INSERT INTO diagnostic_service_definitions(id,service_code,department_id,display_name) VALUES('svc-cbc','PATH-CBC','diag-dept-pathology','Complete Blood Count')").run();
+    db.prepare("INSERT INTO diagnostic_centre_branches(id,provider_id,branch_code,name,address_line,locality) VALUES('branch-a','centre-a','A1','Centre A Main','1 Main Road','Kolkata')").run();
+    db.prepare("INSERT INTO diagnostic_centre_services(id,provider_id,branch_id,service_definition_id,price_paise) VALUES('offer-a','centre-a','branch-a','svc-cbc',50000)").run();
+    assert.throws(() => db.prepare("INSERT INTO diagnostic_centre_services(id,provider_id,branch_id,service_definition_id) VALUES('offer-cross','centre-b','branch-a','svc-cbc')").run());
+    assert.throws(() => db.prepare("INSERT INTO diagnostic_centre_branches(id,provider_id,branch_code,name,address_line,locality) VALUES('branch-doctor','doctor-a','D1','Doctor','1 Main Road','Kolkata')").run());
+  } finally {
+    db.close();
+  }
 });
