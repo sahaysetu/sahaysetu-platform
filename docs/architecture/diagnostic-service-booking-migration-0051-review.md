@@ -13,6 +13,8 @@ Migration 0051 therefore adds a separate generic cart-item table, booking-contex
 
 ## Integrity rules
 
+- A partial unique index protects non-NULL booking idempotency keys across legacy and generic request submission paths.
+
 - Generic cart items reference the existing cart header through the composite key `(user_id, provider_id) → (diagnostic_carts.user_id, diagnostic_carts.lab_id)`.
 - Generic order context references the existing order header through `(request_ref, provider_id) → (diagnostic_orders.request_ref, diagnostic_orders.lab_id)`.
 - Each generic order item must match both its booking context centre and its centre-service offer centre.
@@ -43,3 +45,8 @@ The SQL was executed against a disposable in-memory SQLite schema constructed fr
 - a valid generic order item can be inserted with price snapshots.
 
 This is a focused SQLite compatibility check, not a full migration-suite or Worker integration test. Migration 0051 has **not** been applied to Preview D1.
+
+
+## Idempotency integrity
+
+Migration 0051 adds a partial unique index over non-NULL `service_requests.idempotency_key` values. The generic booking endpoint checks for an existing request before availability checks, then relies on the unique index as the final concurrency guard.
