@@ -117,3 +117,14 @@ test("Admin diagnostic schedule UI exposes edit and scoped/all withdrawal contro
   assert.ok(admin.includes("/api/v1/admin/diagnostic-schedules/withdraw"), "withdrawal UI must call the guarded Worker endpoint");
   assert.ok(admin.includes("Loaded current published settings"), "editing must load the current published schedules into the form");
 });
+
+test("diagnostic checkout reviews and submits without forcing account creation or login navigation", () => {
+  const app = readFileSync(new URL("../public/app.js", import.meta.url), "utf8");
+  const submitHandler = app.slice(app.indexOf("$('#requestForm').addEventListener('submit'"), app.indexOf("$('#checkoutLogin').addEventListener('submit'"));
+  assert.ok(submitHandler.includes("showDiagnosticCheckoutReview()"), "guest and signed-in patients must go directly to booking review");
+  assert.ok(!submitHandler.includes("showDiagnosticCheckoutAuth()"), "diagnostic submission must not redirect into account creation/login");
+  const booking = app.slice(app.indexOf("async function submitDiagnosticBooking()"), app.indexOf("$('#requestForm').addEventListener('submit'"));
+  assert.ok(booking.includes("guest:"+ "b.patientPhone"), "guest bookings must have a stable phone-scoped retry key");
+  assert.ok(!booking.includes("Sign in with a patient account before submitting this booking."), "guest checkout must not be blocked by a forced sign-in");
+  assert.ok(booking.includes("if(accountToken&&accountUser?.role==='patient'"), "profile matching remains enforced for signed-in patients");
+});
