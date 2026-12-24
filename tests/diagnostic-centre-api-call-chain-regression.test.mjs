@@ -167,3 +167,16 @@ test('patient tracking, provider workspace and agent dashboard expose canonical 
   assert.match(agent, /d\.lab_id,p\.name lab_name/);
   assert.match(agent, /Object\.assign\(item,withDiagnosticCentreIdentity\(item\)\)/);
 });
+
+
+test('Admin diagnostic requests, cash, collection jobs and catalogues expose canonical centre identity', () => {
+  assert.match(worker, /labs:labs\.map\(withDiagnosticCentreIdentity\),offers:offers\.map\(withDiagnosticCentreIdentity\)/);
+  assert.match(worker, /SELECT d\.request_ref,d\.lab_id,sr\.patient_name,sr\.patient_phone/);
+  assert.match(worker, /for\(const item of items\)\{Object\.assign\(item,withDiagnosticCentreIdentity\(item\)\);item\.tracking_history=byRef\.get\(item\.request_ref\)\|\|\[\]\}/);
+  assert.match(worker, /d\.lab_id,p\.name lab_name,d\.collection_address/);
+  assert.match(worker, /map\(withDiagnosticCentreIdentity\)\}\)\}\nif\(p===\"\/api\/v1\/admin\/collection-jobs\"/);
+  assert.match(worker, /p\.name lab_name FROM lab_tests t JOIN providers p ON p\.id=t\.lab_id ORDER BY p\.name,t\.test_name LIMIT 500\"\)\.all\(\);return json\(\{items:\(r\.results\|\|\[\]\)\.map\(withDiagnosticCentreIdentity\)\}\)/);
+  assert.match(worker, /p\.name lab_name FROM lab_packages x JOIN providers p ON p\.id=x\.lab_id ORDER BY p\.name,x\.package_name LIMIT 300\"\)\.all\(\);return json\(\{items:\(r\.results\|\|\[\]\)\.map\(withDiagnosticCentreIdentity\)\}\)/);
+  assert.match(worker, /sr\.provider_id,p\.name lab_name,p\.phone lab_phone/);
+  assert.match(worker, /Object\.assign\(item,withDiagnosticCentreIdentity\(item\)\);const h=/);
+});
