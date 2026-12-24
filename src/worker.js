@@ -526,7 +526,7 @@ if(p==="/api/v1/account/diagnostic-cart"&&(m==="GET"||m==="PUT"||m==="DELETE")){
  }
  const saved=await env.DB.prepare("SELECT t.id,t.test_name,t.price_paise,t.discount_percent,t.home_collection,p.id lab_id,p.name lab_name FROM diagnostic_carts c JOIN diagnostic_cart_items ci ON ci.user_id=c.user_id JOIN lab_tests t ON t.id=ci.lab_test_id JOIN providers p ON p.id=c.lab_id AND p.id=t.lab_id WHERE c.user_id=? AND t.is_active=1 AND t.price_paise IS NOT NULL AND p.provider_type='laboratory' AND p.verification_status='verified' AND p.is_active=1 ORDER BY ci.added_at").bind(cartUser.id).all();
  const items=(saved.results||[]).map(x=>({id:x.id,lab:x.lab_id,labName:x.lab_name,name:x.test_name,pricePaise:Number(x.price_paise),discount:Number(x.discount_percent||0),home:!!x.home_collection}));
- if(m==="GET"&&items.length===0){await env.DB.prepare("DELETE FROM diagnostic_carts WHERE user_id=?").bind(cartUser.id).run()}
+ if(m==="GET"&&items.length===0){const generic=await env.DB.prepare("SELECT COUNT(*) count FROM diagnostic_cart_service_items WHERE user_id=?").bind(cartUser.id).first();if(!Number(generic?.count||0))await env.DB.prepare("DELETE FROM diagnostic_carts WHERE user_id=?").bind(cartUser.id).run()}
  return json({ok:true,labId:items[0]?.lab||null,items});
 }
 // Generic Diagnostic Centre booking. Legacy pathology bookings continue through /api/v1/requests.
