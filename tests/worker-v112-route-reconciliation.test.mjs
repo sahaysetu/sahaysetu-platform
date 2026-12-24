@@ -36,6 +36,7 @@ test("candidate-only route conditions are limited to the documented V2 lifecycle
     "POST /api/v1/admin/clinic-closures/update",
     "POST /api/v1/admin/clinic-sessions/deactivate",
     "POST /api/v1/admin/diagnostic-schedules/publish",
+    "POST /api/v1/admin/diagnostic-schedules/withdraw",
     "POST /api/v1/admin/doctor-exceptions/deactivate",
     "POST /api/v1/admin/doctor-exceptions/update",
   ]);
@@ -94,4 +95,25 @@ test("remaining v112 semantic route deltas map to dedicated regression coverage"
   assert.ok(worker.includes("AND (clinic_id=? OR clinic_id IS NULL)"));
   assert.ok(worker.includes("UPDATE telemedicine_record_versions SET revoked_at=COALESCE(revoked_at,datetime('now')) WHERE request_ref IN (SELECT reference FROM service_requests WHERE patient_user_id=?)"));
   assert.ok(worker.includes("AND NOT EXISTS(SELECT 1 FROM collection_jobs WHERE request_ref=? AND status NOT IN ('cancelled'))"));
+});
+
+test("diagnostic schedule withdrawal is Super Admin-only, audited and preserves existing bookings", () => {
+  const start = worker.indexOf('if(p==="/api/v1/admin/diagnostic-schedules/withdraw"&&m==="POST"){');
+  const end = worker.indexOf('if(p==="/api/v1/admin/diagnostic-schedules/publish"&&m==="POST"){', start);
+  assert.ok(start >= 0 && end > start, "withdrawal route must be dispatched before schedule publication");
+  const route = worker.slice(start, end);
+  assert.ok(route.includes("requireAdmin(true)"), "withdrawal must require Super Admin");
+  assert.ok(route.includes("['visit','home','all']") || route.includes('["visit","home","all"]'), "withdrawal must support one or both methods");
+  assert.ok(route.includes("status='superseded'"), "withdrawal must preserve historical revisions");
+  assert.ok(route.includes("diagnostic_schedule_withdrawn"), "withdrawal must be audited");
+  assert.ok(!/DELETE\s+FROM\s+(service_requests|diagnostic_orders)/i.test(route), "withdrawal must not delete or cancel existing bookings");
+});
+
+test("Admin diagnostic schedule UI exposes edit and scoped/all withdrawal controls", () => {
+  const admin = readFileSync(new URL("../public/admin-centre.js", import.meta.url), "utf8");
+  assert.ok(admin.includes("data-schedule-edit"), "published schedules must expose an edit action");
+  assert.ok(admin.includes("data-schedule-remove"), "published schedules must expose withdrawal actions");
+  assert.ok(admin.includes("data-schedule-remove=\"all\""), "Admin must be able to withdraw all availability");
+  assert.ok(admin.includes("/api/v1/admin/diagnostic-schedules/withdraw"), "withdrawal UI must call the guarded Worker endpoint");
+  assert.ok(admin.includes("Loaded current published settings"), "editing must load the current published schedules into the form");
 });
