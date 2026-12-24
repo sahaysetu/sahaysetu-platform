@@ -493,8 +493,12 @@ function closeLaboratoryWorkspace(){
  labAccountSectionsHome.forEach(x=>{x.wrap.classList.remove('lab-workspace-profile-form');x.parent.insertBefore(x.wrap,x.next&&x.next.parentNode===x.parent?x.next:null)});
  shell?.remove();labWorkspaceBuilt=false;labWorkspaceHome=null;labProfileHome=null;labAccountSectionsHome=[];
 }
+async function loadLaboratoryScheduleReadOnly(){
+ const host=$('#labOperations');if(!host||accountUser?.role!=='laboratory')return;let panel=$('#laboratoryPublishedSchedule');if(!panel){panel=document.createElement('section');panel.id='laboratoryPublishedSchedule';panel.className='account-card';panel.innerHTML='<h3>Published diagnostic operating schedules</h3><p class="muted">These schedules are published and controlled by SAHAYSETU Admin. Laboratory accounts can view them but cannot edit or override availability.</p><div id="laboratoryPublishedScheduleContent" aria-live="polite">Loading published schedules…</div>';host.prepend(panel)}
+ try{const d=await api('/api/v1/account/provider/diagnostic-schedule',{headers:accountHeaders()});const target=$('#laboratoryPublishedScheduleContent');target.innerHTML=(d.items||[]).map(x=>'<article class="account-section"><h4>'+(x.collection_method==='visit'?'Centre Visit':'Home Collection')+' · revision '+esc(x.revision)+'</h4><p>Effective from '+esc(x.effective_from)+' to '+esc(x.effective_to||'No end date')+'</p><ul>'+x.sessions.map(y=>'<li>'+['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][Number(y.weekday)]+' · '+String(Math.floor(y.start_minute/60)).padStart(2,'0')+':'+String(y.start_minute%60).padStart(2,'0')+'–'+String(Math.floor(y.end_minute/60)).padStart(2,'0')+':'+String(y.end_minute%60).padStart(2,'0')+' · '+y.slot_minutes+' minute slots · capacity '+y.slot_capacity+'</li>').join('')+'</ul><p>Closed dates: '+(x.closedDates||[]).map(y=>esc(y.exception_date)).join(', ')+'</p></article>').join('')||'<p class="muted">Admin has not published a schedule for this method yet.</p>';}catch(error){$('#laboratoryPublishedScheduleContent').textContent='Published schedules could not be loaded: '+error.message}
+}
 async function loadLaboratoryOrders(){
- if(!accountToken||accountUser?.role!=='laboratory')return;
+ if(!accountToken||accountUser?.role!=='laboratory')return;await loadLaboratoryScheduleReadOnly();
  const data=await api('/api/v1/account/provider',{headers:accountHeaders()});
  renderLaboratoryDashboard(data.diagnosticOrders||[]);
 }
