@@ -109,3 +109,65 @@ ALTER TABLE diagnostic_service_booking_context
 ALTER TABLE diagnostic_service_booking_context
  ADD COLUMN schedule_exception_id TEXT
  REFERENCES diagnostic_service_schedule_exceptions(id) ON DELETE SET NULL;
+
+-- Each booked generic service keeps its own schedule revision because several
+-- services in one-centre cart may have different operating windows.
+ALTER TABLE diagnostic_order_service_items
+ ADD COLUMN schedule_publication_id TEXT
+ REFERENCES diagnostic_service_schedule_publications(id) ON DELETE RESTRICT;
+ALTER TABLE diagnostic_order_service_items
+ ADD COLUMN schedule_window_id TEXT
+ REFERENCES diagnostic_service_schedule_windows(id) ON DELETE RESTRICT;
+ALTER TABLE diagnostic_order_service_items
+ ADD COLUMN schedule_exception_id TEXT
+ REFERENCES diagnostic_service_schedule_exceptions(id) ON DELETE RESTRICT;
+ALTER TABLE diagnostic_order_service_items
+ ADD COLUMN schedule_revision INTEGER
+ CHECK(schedule_revision IS NULL OR schedule_revision>=1);
+
+-- Capacity reservations use backend counters, not patient-facing generated
+-- slots. Unique reservation numbers prevent concurrent requests from
+-- exceeding a published window's capacity.
+CREATE TABLE IF NOT EXISTS diagnostic_service_schedule_reservations (
+ id TEXT PRIMARY KEY,
+ request_ref TEXT NOT NULL REFERENCES service_requests(reference) ON DELETE CASCADE,
+ service_item_id TEXT NOT NULL REFERENCES diagnostic_order_service_items(id) ON DELETE CASCADE,
+ publication_id TEXT NOT NULL REFERENCES diagnostic_service_schedule_publications(id) ON DELETE RESTRICT,
+ schedule_window_id TEXT REFERENCES diagnostic_service_schedule_windows(id) ON DELETE RESTRICT,
+ schedule_exception_id TEXT REFERENCES diagnostic_service_schedule_exceptions(id) ON DELETE RESTRICT,
+ booking_date TEXT NOT NULL,
+ reservation_number INTEGER NOT NULL CHECK(reservation_number BETWEEN 1 AND 500),
+ status TEXT NOT NULL DEFAULT 'reserved' CHECK(status IN ('reserved','released')),
+ created_at TEXT NOT NULL DEFAULT (datetime('now')),
+ CHECK((schedule_window_id IS NOT NULL AND schedule_exception_id IS NULL) OR (schedule_window_id IS NULL AND schedule_exception_id IS NOT NULL))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_diagnostic_service_schedule_reservation_unit
+ ON diagnostic_service_schedule_reservations(
+  publication_id,COALESCE(schedule_window_id,''),COALESCE(schedule_exception_id,''),
+  booking_date,reservation_number
+ ) WHERE status='reserved';
+CREATE INDEX IF NOT EXISTS idx_diagnostic_service_schedule_reservation_request
+ ON diagnostic_service_schedule_reservations(request_ref,status);
+
+CREATE TRIGGER IF NOT EXISTS trg_diagnostic_service_schedule_reservation_capacity_insert
+BEFORE INSERT ON diagnostic_service_schedule_reservations
+WHEN NEW.status='reserved'
+BEGIN
+ SELECT CASE WHEN NEW.reservation_number > COALESCE(
+  (SELECT capacity FROM diagnostic_service_schedule_windows WHERE id=NEW.schedule_window_id),
+  (SELECT capacity FROM diagnostic_service_schedule_exceptions WHERE id=NEW.schedule_exception_id),
+  0
+ ) THEN RAISE(ABORT,'diagnostic service schedule capacity exceeded') END;
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_diagnostic_service_schedule_reservation_capacity_update
+BEFORE UPDATE OF status,reservation_number,schedule_window_id,schedule_exception_id ON diagnostic_service_schedule_reservations
+WHEN NEW.status='reserved'
+BEGIN
+ SELECT CASE WHEN NEW.reservation_number > COALESCE(
+  (SELECT capacity FROM diagnostic_service_schedule_windows WHERE id=NEW.schedule_window_id),
+  (SELECT capacity FROM diagnostic_service_schedule_exceptions WHERE id=NEW.schedule_exception_id),
+  0
+ ) THEN RAISE(ABORT,'diagnostic service schedule capacity exceeded') END;
+END;
+
