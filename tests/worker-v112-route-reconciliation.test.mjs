@@ -138,4 +138,9 @@ test("diagnostic checkout keeps fulfilment, availability and patient authenticat
   assert.ok(app.includes("diagnosticCheckoutShell.append($('#unifiedCheckoutAccess'))"), "login and registration must be rendered inside the checkout dialog");
   assert.ok(app.includes("function keepDiagnosticCheckoutModalOpen()"), "auth transition must explicitly reparent the patient account section into the modal");
   assert.ok(app.includes("position:fixed;inset:0;z-index:2147483000"), "checkout and account steps must use a fixed top-layer overlay");
+  assert.ok(app.includes("display:none;align-items:center;justify-content:center"), "checkout overlay must be hidden with explicit display:none before opening");
+  assert.ok(app.includes("node.style.display=visible?display:'none'"), "each checkout step must use explicit display state as well as hidden attributes");
+  assert.ok(app.includes("setDiagnosticCheckoutPanel($('#unifiedCheckoutAccess'),true,'block')"), "guest login and registration must be explicitly shown inside the overlay");
+  assert.ok(app.includes("setDiagnosticCheckoutOpen(false)"), "closing checkout must hide the overlay and restore background scrolling");
+  assert.ok(!app.includes("diagnosticCheckoutDialog.close()"), "checkout is a fixed div overlay and must not call the native dialog close method");
 });
