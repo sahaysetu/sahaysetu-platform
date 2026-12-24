@@ -32,6 +32,15 @@ test("all shared website UI assets are free of mojibake and retain UTF-8 documen
   }
 });
 
+test("patient diagnostic request cards and journey display the selected laboratory name", () => {
+  const patientRequests = route('if(p==="/api/v1/account/requests"&&m==="GET")', 'if(p==="/api/v1/account/applications"&&m==="POST")');
+  assert.match(patientRequests, /p\\.name diagnostic_lab_name/);
+  assert.match(patientRequests, /LEFT JOIN providers p ON p\\.id=sr\\.provider_id AND p\\.provider_type='laboratory'/);
+  assert.match(app, /r\\.diagnostic_lab_name/);
+  assert.match(app, /diagnosticHistoryMarkup\\(r\\.tracking_history,r\\.reference,r\\.diagnostic_lab_name\\)/);
+  assert.match(app, /medical-journey-lab/);
+});
+
 test("homepage exposes separate Collection Agent application, sign-in and recovery forms", () => {
   for (const id of ["agentApplyForm", "agentLoginForm", "agentForgotForm"]) {
     assert.ok(html.includes('id="' + id + '"'), "missing Collection Agent form " + id);
