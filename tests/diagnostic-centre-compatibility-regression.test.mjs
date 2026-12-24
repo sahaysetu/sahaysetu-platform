@@ -76,3 +76,101 @@ test('successful diagnostic booking clears both local and account carts only aft
   assert.match(route, /api\('\/api\/v1\/account\/diagnostic-cart',\{method:'DELETE'/);
   assert.ok(route.indexOf('BOOKING SUBMITTED') < route.indexOf('diagnosticCart=[]'), 'cart clear must follow successful booking response');
 });
+
+
+test('diagnostic booking recalculates the payable amount from active centre offers and rejects stale client totals', () => {
+  const route = between(worker, 'if(p==="/api/v1/requests"&&m==="POST")', 'if(p==="/api/v1/track"&&m==="POST")');
+  assert.match(route, /SELECT id,test_name,price_paise,discount_percent,home_collection FROM lab_tests WHERE id IN \([\s\S]*?AND lab_id=\?/);
+  assert.match(route, /SELECT id,price_paise,discount_percent,home_collection FROM lab_packages WHERE id=\? AND lab_id=\? AND is_active=1/);
+  assert.match(route, /const finalPrice=basePrice-discountPaise/);
+  assert.match(route, /confirmedPrice!==finalPrice/);
+  assert.match(route, /Current payable amount/);
+});
+
+test('diagnostic booking stores immutable order-level and per-test price snapshots', () => {
+  const route = between(worker, 'if(p==="/api/v1/requests"&&m==="POST")', 'if(p==="/api/v1/track"&&m==="POST")');
+  assert.match(route, /price_paise_snapshot,discount_percent_snapshot,discount_paise_snapshot,final_price_paise_snapshot/);
+  assert.match(route, /INSERT INTO diagnostic_order_items\(id,request_ref,lab_test_id,test_name_snapshot,price_paise_snapshot,discount_percent_snapshot,discount_paise_snapshot,final_price_paise_snapshot\)/);
+  assert.match(route, /x\.test_name/);
+  assert.match(route, /Number\(x\.price_paise\)-itemDiscount/);
+  assert.match(route, /schedule_publication_id=\?,schedule_revision=\?/);
+});
+
+test('diagnostic booking requires a published method-specific schedule and checks the date exception', () => {
+  const route = between(worker, 'const method=care==="diagnostic"?clean(b.collectionMethod,10):null;', 'const requestRef=ref();');
+  assert.match(route, /\["visit","home"\]\.includes\(method\)/);
+  assert.match(route, /collection_method=\?/);
+  assert.match(route, /status='published'/);
+  assert.match(route, /effective_from<=\?/);
+  assert.match(route, /diagnostic_schedule_sessions/);
+  assert.match(route, /diagnostic_schedule_date_exceptions/);
+  assert.match(route, /if\(closed\|\|!matching\)/);
+});
+
+test('home collection is allowed only when every selected test supports it and creates one collection job', () => {
+  const route = between(worker, 'const method=care==="diagnostic"?clean(b.collectionMethod,10):null;', 'const requestRef=ref();');
+  assert.match(route, /diagnosticOffers\.every\(x=>Number\(x\.home_collection\)===1\)/);
+  assert.match(route, /method==="home"&&!homeAllowed/);
+  const transaction = between(worker, 'const requestRef=ref();', 'return json({ok:true,reference:requestRef');
+  assert.match(transaction, /if\(method==="home"\)/);
+  assert.match(transaction, /INSERT INTO collection_jobs\(request_ref,scheduled_date,window_start,window_end,status\)/);
+  assert.doesNotMatch(transaction, /INSERT INTO collection_jobs[\s\S]*?if\(method==="visit"\)/);
+});
+
+test('booking parent, diagnostic order, schedule and collection job commit in one D1 batch', () => {
+  const transaction = between(worker, 'const requestRef=ref();', 'return json({ok:true,reference:requestRef');
+  assert.match(transaction, /INSERT INTO service_requests/);
+  assert.match(transaction, /INSERT INTO diagnostic_orders/);
+  assert.match(transaction, /UPDATE diagnostic_orders SET schedule_publication_id/);
+  assert.match(transaction, /UPDATE diagnostic_orders SET price_paise_snapshot/);
+  assert.match(transaction, /await env\.DB\.batch\(statements\)/);
+  assert.match(transaction, /results\[0\]\?\.meta\?\.changes>0/);
+  assert.match(transaction, /no partial booking was saved/);
+});
+
+test('booking idempotency resolves same-patient retries before mutable validation and handles concurrent duplicates', () => {
+  const route = between(worker, 'if(p==="/api/v1/requests"&&m==="POST")', 'if(p==="/api/v1/track"&&m==="POST")');
+  const retry = route.indexOf('const sessionUser=await userFrom(req);const idempotencyKey=');
+  const validation = route.indexOf('if(name.length<2');
+  const batch = route.indexOf('await env.DB.batch(statements)');
+  assert.ok(retry >= 0 && retry < validation && retry < batch);
+  assert.match(route, /SELECT reference,status,patient_user_id FROM service_requests WHERE idempotency_key=\?/);
+  assert.match(route, /prior\.patient_user_id\|\|null/);
+  assert.match(route, /errorMessage\.includes\("idempotency_key"\)/);
+  assert.match(route, /This booking was already received/);
+});
+
+test('Admin request status transitions and linked collection cancellation are committed atomically', () => {
+  const route = between(worker, 'if(p==="/api/v1/admin/requests/status"&&m==="POST")', 'if(p==="/api/v1/admin/clinic-closures"');
+  assert.match(route, /const actor=await requireAdmin\(\)/);
+  assert.match(route, /UPDATE service_requests SET status=\?/);
+  assert.match(route, /await env\.DB\.batch\(statements\)/);
+  assert.match(route, /Booking status and its operational updates could not be committed together/);
+  assert.match(route, /UPDATE collection_jobs SET status='cancelled'/);
+  assert.match(route, /INSERT INTO diagnostic_status_history/);
+});
+
+test('patient tracking returns centre identity, package names and test snapshots only after reference and phone match', () => {
+  const route = between(worker, 'if(p==="/api/v1/track"&&m==="POST")', 'if(p==="/api/v1/account/provider/document"');
+  assert.match(route, /p\.name diagnostic_lab_name/);
+  assert.match(route, /WHERE sr\.reference=\? AND sr\.patient_phone=\?/);
+  assert.match(route, /package_id/);
+  assert.match(route, /SELECT package_name FROM lab_packages WHERE id=\?/);
+  assert.match(route, /r\.tests=\[pkg\.package_name\]/);
+  assert.match(route, /SELECT test_name_snapshot FROM diagnostic_order_items/);
+});
+
+test('Admin, Agent and cash operations receive a package label when no per-test item snapshots exist', () => {
+  assert.match(worker, /COALESCE\(\(SELECT group_concat\(i\.test_name_snapshot, ', '\) FROM diagnostic_order_items i WHERE i\.request_ref=d\.request_ref\),\(SELECT package_name FROM lab_packages WHERE id=d\.package_id\),'Diagnostic order'\) test_names/);
+  assert.match(worker, /COALESCE\(\(SELECT group_concat\(i\.test_name_snapshot, ', '\) FROM diagnostic_order_items i WHERE i\.request_ref=sr\.reference\),\(SELECT package_name FROM lab_packages WHERE id=d\.package_id\),'Diagnostic order'\) test_names/);
+});
+
+test('laboratory status updates are role-scoped, require Admin acceptance and preserve ordered lifecycle history', () => {
+  const route = between(worker, 'if(p==="/api/v1/account/provider/diagnostic-status"&&m==="POST")', '// Admin login is handled');
+  assert.match(route, /user\.role!=="laboratory"/);
+  assert.match(route, /\["accepted","confirmed"\]\.includes\(order\.request_status\)/);
+  assert.match(route, /UPDATE diagnostic_orders SET tracking_status=\?/);
+  assert.match(route, /WHERE request_ref=\? AND lab_id=\?/);
+  assert.match(route, /INSERT INTO diagnostic_status_history/);
+  assert.match(route, /await env\.DB\.batch\(statements\)/);
+});
