@@ -135,7 +135,7 @@ test("diagnostic checkout keeps fulfilment, availability and patient authenticat
   const register = app.slice(app.indexOf("$('#checkoutRegister').addEventListener('submit'"), app.indexOf("$('#trackForm').addEventListener('submit'"));
   assert.ok(login.includes("activateDiagnosticCheckoutPatient(d.user,d.token)") && !login.includes("loadAccount("), "login must restore the patient session without opening the background dashboard");
   assert.ok(register.includes("activateDiagnosticCheckoutPatient(d.user,d.token)") && !register.includes("loadAccount("), "registration must continue within checkout without opening the background dashboard");
-  assert.ok(app.includes("shell.append($('#unifiedCheckoutAccess'))"), "login and registration must be rendered inside the checkout dialog");
+  assert.ok(app.includes("diagnosticCheckoutShell.append($('#unifiedCheckoutAccess'))"), "login and registration must be rendered inside the checkout dialog");
   assert.ok(app.includes("function keepDiagnosticCheckoutModalOpen()"), "auth transition must explicitly reparent the patient account section into the modal");
   assert.ok(app.includes("if(!diagnosticCheckoutDialog.open)diagnosticCheckoutDialog.showModal()"), "auth transition must keep the checkout modal open instead of revealing the homepage section");
 });
