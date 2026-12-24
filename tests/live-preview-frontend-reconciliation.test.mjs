@@ -176,10 +176,10 @@ test("Patient Account modal traps keyboard focus and supports backdrop dismissal
 });
 
 test("Homepage cache-busts the updated authentication and account-modal controller", () => {
-  assert.match(html, /app\.js\?v=20261224-diagnostic-checkout-8/);
+  assert.match(html, /app\\.js\\?v=20261224-diagnostic-checkout-9/);
 });
 
-test("Patient account registration, login, recovery and reset forms are wired to their Worker routes", () => {
+test("Guest diagnostic checkout bypasses premature native validation and opens in-modal patient access", () => {\n  assert.match(app, /#requestForm\\)\\.noValidate=true/);\n  assert.match(app, /showDiagnosticCheckoutAuth\\(\\)\\}\);/);\n  assert.match(app, /Enter a valid 6-digit PIN code/);\n});\n\ntest("Patient account registration, login, recovery and reset forms are wired to their Worker routes", () => {
   for (const id of ["registerForm", "loginForm", "forgotPasswordForm", "resetPasswordForm"]) {
     assert.ok(html.includes('id="' + id + '"'), "missing patient authentication form " + id);
   }
