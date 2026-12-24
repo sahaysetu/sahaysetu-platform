@@ -28,6 +28,22 @@ test('availability uses weekday time windows and date exceptions rather than gen
   assert.match(migration, /no generated patient-facing slots/i);
 });
 
+test('each generic order item retains its own schedule revision and date exception', () => {
+  assert.match(migration, /ALTER TABLE diagnostic_order_service_items\s+ADD COLUMN schedule_publication_id/);
+  assert.match(migration, /ADD COLUMN schedule_window_id/);
+  assert.match(migration, /ADD COLUMN schedule_exception_id/);
+  assert.match(migration, /ADD COLUMN schedule_revision/);
+});
+
+test('capacity reservations prevent concurrent overbooking and release on cancellation', () => {
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS diagnostic_service_schedule_reservations/);
+  assert.match(migration, /uq_diagnostic_service_schedule_reservation_unit/);
+  assert.match(migration, /trg_diagnostic_service_schedule_reservation_capacity_insert/);
+  assert.match(migration, /trg_diagnostic_service_schedule_release_on_cancel/);
+  assert.match(migration, /RAISE\(ABORT,'diagnostic service schedule capacity exceeded'\)/);
+  assert.match(migration, /status IN \('reserved','released'\)/);
+});
+
 test('generic bookings retain the exact schedule publication and revision used', () => {
   assert.match(migration, /ALTER TABLE diagnostic_service_booking_context\s+ADD COLUMN schedule_publication_id/);
   assert.match(migration, /ADD COLUMN schedule_window_id/);
