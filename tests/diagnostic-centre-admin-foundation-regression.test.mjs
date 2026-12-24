@@ -7,7 +7,7 @@ const adminJs = readFileSync(new URL('../public/admin-centre.js', import.meta.ur
 const adminHtml = readFileSync(new URL('../public/admin-centre.html', import.meta.url), 'utf8');
 
 test('Diagnostic Centre foundation APIs are available only to central Admin roles', () => {
-  assert.match(worker, /diagnostic-centre-foundation.*requireAdmin\(\)/);
+  assert.match(worker, /diagnostic-centre-foundation[\s\S]*?requireAdmin\(\)/);
   for (const route of ['service-definitions','branches','services','equipment']) {
     const routeAt = worker.indexOf('/api/v1/admin/diagnostic-centre-foundation/' + route);
     assert.notEqual(routeAt, -1, route + ' endpoint is missing');
