@@ -185,6 +185,7 @@ test("Guest diagnostic checkout bypasses premature native validation and opens i
   assert.ok(app.includes("Enter a valid 6-digit PIN code"));
 });
 
+test("Patient account registration, login, recovery and reset forms are wired to their Worker routes", () => {
   for (const id of ["registerForm", "loginForm", "forgotPasswordForm", "resetPasswordForm"]) {
     assert.ok(html.includes('id="' + id + '"'), "missing patient authentication form " + id);
   }
