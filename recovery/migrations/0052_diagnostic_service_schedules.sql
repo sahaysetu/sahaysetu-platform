@@ -125,6 +125,13 @@ ALTER TABLE diagnostic_order_service_items
  ADD COLUMN schedule_revision INTEGER
  CHECK(schedule_revision IS NULL OR schedule_revision>=1);
 
+CREATE UNIQUE INDEX IF NOT EXISTS uq_diagnostic_order_service_item_schedule
+ ON diagnostic_order_service_items(id,request_ref,schedule_publication_id);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_diagnostic_service_schedule_window_publication
+ ON diagnostic_service_schedule_windows(id,publication_id);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_diagnostic_service_schedule_exception_publication
+ ON diagnostic_service_schedule_exceptions(id,publication_id);
+
 -- Capacity reservations use backend counters, not patient-facing generated
 -- slots. Unique reservation numbers prevent concurrent requests from
 -- exceeding a published window's capacity.
@@ -139,7 +146,13 @@ CREATE TABLE IF NOT EXISTS diagnostic_service_schedule_reservations (
  reservation_number INTEGER NOT NULL CHECK(reservation_number BETWEEN 1 AND 500),
  status TEXT NOT NULL DEFAULT 'reserved' CHECK(status IN ('reserved','released')),
  created_at TEXT NOT NULL DEFAULT (datetime('now')),
- CHECK((schedule_window_id IS NOT NULL AND schedule_exception_id IS NULL) OR (schedule_window_id IS NULL AND schedule_exception_id IS NOT NULL))
+ CHECK((schedule_window_id IS NOT NULL AND schedule_exception_id IS NULL) OR (schedule_window_id IS NULL AND schedule_exception_id IS NOT NULL)),
+ FOREIGN KEY(service_item_id,request_ref,publication_id)
+  REFERENCES diagnostic_order_service_items(id,request_ref,schedule_publication_id) ON DELETE CASCADE,
+ FOREIGN KEY(schedule_window_id,publication_id)
+  REFERENCES diagnostic_service_schedule_windows(id,publication_id) ON DELETE RESTRICT,
+ FOREIGN KEY(schedule_exception_id,publication_id)
+  REFERENCES diagnostic_service_schedule_exceptions(id,publication_id) ON DELETE RESTRICT
 );
 CREATE UNIQUE INDEX IF NOT EXISTS uq_diagnostic_service_schedule_reservation_unit
  ON diagnostic_service_schedule_reservations(
@@ -158,6 +171,14 @@ BEGIN
   (SELECT capacity FROM diagnostic_service_schedule_exceptions WHERE id=NEW.schedule_exception_id),
   0
  ) THEN RAISE(ABORT,'diagnostic service schedule capacity exceeded') END;
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_diagnostic_service_schedule_release_on_cancel
+AFTER UPDATE OF status ON service_requests
+WHEN NEW.status IN ('rejected','cancelled') AND OLD.status<>NEW.status
+BEGIN
+ UPDATE diagnostic_service_schedule_reservations SET status='released'
+ WHERE request_ref=NEW.reference AND status='reserved';
 END;
 
 CREATE TRIGGER IF NOT EXISTS trg_diagnostic_service_schedule_reservation_capacity_update
