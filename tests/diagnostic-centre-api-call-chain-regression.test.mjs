@@ -135,3 +135,34 @@ test('legacy centre identity and database/API names remain present during the co
   assert.match(worker, /\/api\/v1\/labs/);
   assert.match(app, /diagnosticCartLab/);
 });
+
+
+test('canonical Diagnostic Centre identity is additive and preserves legacy identifiers', () => {
+  assert.match(worker, /const withDiagnosticCentreIdentity=row=>/);
+  assert.match(worker, /diagnostic_centre_id:id,diagnostic_centre_name:name,diagnostic_centre:\{id,name,type:"diagnostic_centre"\}/);
+  assert.match(worker, /provider_type='laboratory'/);
+  assert.match(worker, /user\.role!=="laboratory"/);
+  assert.match(worker, /lab_id/);
+  assert.match(worker, /lab_test_id/);
+  assert.match(worker, /package_id/);
+});
+
+test('patient discovery and comparison return canonical centre fields alongside legacy lab fields', () => {
+  const discovery = between(worker, 'if(p==="/api/v1/labs"&&m==="GET")', 'if(p==="/api/v1/diagnostic-tests/search"');
+  assert.match(discovery, /items:\(r\.results\|\|\[\]\)\.map\(withDiagnosticCentreIdentity\)/);
+  const comparison = between(worker, 'if(p==="/api/v1/diagnostic-tests/search"&&m==="GET")', 'const labTestsMatch=p.match');
+  assert.match(comparison, /p\.id lab_id,p\.name lab_name/);
+  assert.match(comparison, /map\(x=>\(\{\.\.\.withDiagnosticCentreIdentity\(x\)/);
+});
+
+test('patient tracking, provider workspace and agent dashboard expose canonical centre identity', () => {
+  const tracking = between(worker, 'if(p==="/api/v1/track"&&m==="POST")', 'if(p==="/api/v1/account/provider/document"');
+  assert.match(tracking, /Object\.assign\(r,withDiagnosticCentreIdentity\(r\)\)/);
+  assert.match(tracking, /p\.name diagnostic_lab_name/);
+  const provider = between(worker, 'if(p==="/api/v1/account/provider"&&m==="GET")', 'if(p==="/api/v1/lab-packages"');
+  assert.match(provider, /provider=withDiagnosticCentreIdentity\(provider\)/);
+  assert.match(provider, /Object\.assign\(order,withDiagnosticCentreIdentity\(\{lab_id:provider\.id,lab_name:provider\.name\}\)\)/);
+  const agent = between(worker, 'if(p==="/api/v1/agent/dashboard"&&m==="GET")', 'if(p==="/api/v1/agent/job/update"&&m==="POST")');
+  assert.match(agent, /d\.lab_id,p\.name lab_name/);
+  assert.match(agent, /Object\.assign\(item,withDiagnosticCentreIdentity\(item\)\)/);
+});
