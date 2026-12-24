@@ -214,7 +214,7 @@ $('#trackForm').addEventListener('submit',async e=>{
  try{
   const d=await api('/api/v1/track',{method:'POST',body:JSON.stringify(b)}),item=d.item;
   const labels={agent_assigned:'Collection Agent assigned',en_route:'Collection agent on the way',arrived:'Collection agent arrived',payment_done:'Payment done (Cash)',sample_collected:'Sample collected',sample_received:'Sample received',sampling_done:'Sampling done',processing:'Test undergoing',test_done:'Test done',report_ready:'Report prepared'};
-  let html='<b>'+esc(item.reference)+'</b><span class="status '+esc(item.status)+'">'+esc(item.status.toUpperCase())+'</span><p>Service: '+esc(item.care_type.replace('_',' '))+'</p><p>Locality: '+esc(item.locality)+'</p><p>Preferred date: '+esc(item.preferred_date)+(item.preferred_time?' · '+esc(item.preferred_time):'')+'</p>';
+  let html='<b>'+esc(item.reference)+'</b><span class="status '+esc(item.status)+'">'+esc(item.status.toUpperCase())+'</span><p>Service: '+esc(item.care_type.replace('_',' '))+'</p>'+(item.care_type==='diagnostic'&&item.diagnostic_lab_name?'<p class="diagnostic-lab-name"><strong>Laboratory:</strong> '+esc(item.diagnostic_lab_name)+'</p>':'')+'<p>Locality: '+esc(item.locality)+'</p><p>Preferred date: '+esc(item.preferred_date)+(item.preferred_time?' · '+esc(item.preferred_time):'')+'</p>';
 
   if(item.tests?.length)html+='<p>Tests: <b>'+item.tests.map(esc).join(', ')+'</b></p>';
   if(['cancelled','rejected'].includes(item.status))html+='<p class="form-message error"><b>Booking '+esc(item.status)+'.</b> '+(item.status==='cancelled'?'This request has been cancelled. No further collection or laboratory milestones will be recorded.':'This request was not accepted by the service provider.')+'</p>';
