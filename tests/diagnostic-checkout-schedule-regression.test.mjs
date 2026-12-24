@@ -33,12 +33,12 @@ test('patient-visible diagnostic availability uses published operating hours wit
   assert.doesNotMatch(availabilityRoute, /slot_capacity|COUNT\(\*\) booked|remaining:/);
 });
 test('diagnostic booking validates operating hours and closures without rejecting a time by capacity', () => {
-  const routeStart = worker.indexOf('if(p==="/api/v1/requests"&&m==="POST")');
-  const routeEnd = worker.indexOf('if(p==="/api/v1/requests"&&m==="GET")', routeStart);
-  const bookingRoute = worker.slice(routeStart, routeEnd);
-  assert.match(bookingRoute, /diagnosticSchedulePublication/);
-  assert.match(bookingRoute, /That diagnostic date or time is no longer available/);
-  assert.doesNotMatch(bookingRoute, /slot_capacity/);
+  const routeStart = worker.indexOf('let diagnosticSchedulePublication=null;');
+  const routeEnd = worker.indexOf('const requestRef=ref();', routeStart);
+  const diagnosticBookingSchedule = worker.slice(routeStart, routeEnd);
+  assert.match(diagnosticBookingSchedule, /diagnosticSchedulePublication/);
+  assert.match(diagnosticBookingSchedule, /That diagnostic date or time is no longer available/);
+  assert.doesNotMatch(diagnosticBookingSchedule, /slot_capacity|booked/);
 });
 
 test('diagnostic booking revalidates the selected published schedule on the Worker', () => {
