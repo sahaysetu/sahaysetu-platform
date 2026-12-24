@@ -1,0 +1,59 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const read = path => readFileSync(new URL('../'+path, import.meta.url), 'utf8');
+const worker = read('src/worker.js');
+const app = read('public/app.js');
+const admin = read('public/admin-centre.js');
+const migration = read('recovery/migrations/0048_diagnostic_schedule_publication.sql');
+
+test('diagnostic schedules have separate published Centre Visit and Home Collection revisions', () => {
+  assert.match(migration, /diagnostic_schedule_publications/);
+  assert.match(migration, /collection_method IN \\('visit','home'\\)/);
+  assert.match(migration, /diagnostic_schedule_sessions/);
+  assert.match(migration, /diagnostic_schedule_date_exceptions/);
+  assert.match(migration, /schedule_publication_id/);
+});
+
+test('only Admin can publish diagnostic schedules and laboratory schedule view is read-only', () => {
+  assert.match(worker, /diagnostic-schedules\\/publish/);
+  assert.match(worker, /requireAdmin\\(true\\)/);
+  assert.match(worker, /account\\/provider\\/diagnostic-schedule/);
+  assert.match(worker, /editable:false/);
+});
+
+test('patient-visible diagnostic availability is derived from published schedules and capacity', () => {
+  assert.match(worker, /diagnostic-availability/);
+  assert.match(worker, /diagnostic_schedule_sessions/);
+  assert.match(worker, /slot_capacity/);
+  assert.match(worker, /diagnostic_schedule_date_exceptions/);
+});
+
+test('diagnostic booking revalidates the selected published schedule on the Worker', () => {
+  assert.match(worker, /diagnosticSchedulePublication/);
+  assert.match(worker, /That diagnostic date or time is no longer available/);
+  assert.match(worker, /schedule_publication_id/);
+});
+
+test('diagnostic checkout loads method-specific dates and time slots from the Worker', () => {
+  assert.match(app, /diagnostic-availability/);
+  assert.match(app, /collectionSelect.value/);
+  assert.match(app, /renderDiagnosticTimeSlots/);
+  assert.match(app, /collectionPincode/);
+});
+
+test('diagnostic checkout preserves details through patient login or registration before final submission', () => {
+  assert.match(app, /ss_diagnostic_checkout_pending/);
+  assert.match(app, /#checkoutLogin/);
+  assert.match(app, /#checkoutRegister/);
+  assert.match(app, /showDiagnosticCheckoutReview/);
+  assert.match(app, /Confirm and submit booking/);
+});
+
+test('Admin schedule editor publishes both collection methods independently', () => {
+  assert.match(admin, /diagnosticScheduleForm/);
+  assert.match(admin, /visitDay/);
+  assert.match(admin, /homeDay/);
+  assert.match(admin, /diagnostic-schedules\\/publish/);
+});
