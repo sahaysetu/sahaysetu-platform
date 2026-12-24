@@ -24,7 +24,7 @@ test('patient cart persistence rejects mixed-centre local data rather than silen
 test('adding an offer from another centre requires explicit patient confirmation before replacing the cart', () => {
   const handler = between(app, "document.addEventListener('click',e=>{const add=e.target.closest('[data-cart-add]')", "$('#drawerProceed').addEventListener");
   assert.match(handler, /diagnosticCartLab&&diagnosticCartLab!==add\.dataset\.lab/);
-  assert.match(handler, /confirm\('Your cart contains tests from another laboratory\. Clear it and add this test from the new laboratory\?'\)/);
+  assert.match(handler, /confirm\('Your cart contains tests from another Diagnostic Centre\. Clear it and add this test from the new Diagnostic Centre\?'\)/);
   assert.match(handler, /if\(!confirm\([\s\S]*?\)\)return;diagnosticCart=\[\]/);
   assert.match(handler, /diagnosticCartLab=add\.dataset\.lab/);
   assert.match(handler, /persistDiagnosticCart\(\);renderDiagnosticCart\(\)/);
