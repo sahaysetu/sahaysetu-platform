@@ -1,0 +1,136 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
+const worker = read('src/worker.js');
+const app = read('public/app.js');
+const adminCentre = read('public/admin-centre.js');
+
+function between(source, startMarker, endMarker) {
+  const start = source.indexOf(startMarker);
+  assert.notEqual(start, -1, 'missing start marker: ' + startMarker);
+  const end = source.indexOf(endMarker, start + startMarker.length);
+  assert.notEqual(end, -1, 'missing end marker: ' + endMarker);
+  return source.slice(start, end);
+}
+
+test('patient centre discovery caller matches the verified-centre Worker route', () => {
+  assert.match(app, /api\('\/api\/v1\/labs\?q='/);
+  const route = between(worker, 'if(p==="/api/v1/labs"&&m==="GET")', 'if(p==="/api/v1/diagnostic-tests/search"');
+  assert.match(route, /provider_type='laboratory'/);
+  assert.match(route, /verification_status='verified'/);
+  assert.match(route, /is_active=1/);
+  assert.match(route, /name LIKE \? OR description LIKE \? OR locality LIKE \?/);
+});
+
+test('patient centre catalogue callers remain scoped to the selected centre for tests and packages', () => {
+  assert.match(app, /api\('\/api\/v1\/labs\/'\+encodeURIComponent\(x\.id\)\+'\/tests'\)/);
+  assert.match(app, /api\('\/api\/v1\/lab-packages\?labId='/);
+  const testRoute = between(worker, 'const labTestsMatch=p.match', 'if(p==="/api/v1/applications"');
+  assert.match(testRoute, /t\.lab_id=\?/);
+  assert.match(testRoute, /p\.id=t\.lab_id/);
+  assert.match(testRoute, /p\.provider_type='laboratory'/);
+  const packageRoute = between(worker, 'if(p==="/api/v1/lab-packages"&&m==="GET")', 'if(p==="/api/v1/doctors/availability"');
+  assert.match(packageRoute, /x\.lab_id=\?/);
+  assert.match(packageRoute, /p\.provider_type='laboratory'/);
+  assert.match(packageRoute, /pt\.package_id=\?/);
+});
+
+test('test comparison displays centre identity and uses the centre-owned offer ID for cart additions', () => {
+  assert.match(app, /api\('\/api\/v1\/diagnostic-tests\/search\?q='/);
+  const route = between(worker, 'if(p==="/api/v1/diagnostic-tests/search"&&m==="GET")', 'const labTestsMatch=p.match');
+  assert.match(route, /JOIN providers p ON p\.id=t\.lab_id/);
+  assert.match(route, /p\.name lab_name/);
+  assert.match(route, /p\.locality/);
+  assert.match(route, /p\.verification_status='verified'/);
+  assert.match(app, /data-test-id="'\+esc\(x\.id\)\+'" data-lab="'\+esc\(x\.lab_id\)/);
+});
+
+test('diagnostic checkout caller sends the selected centre and confirmed patient/price fields to the legacy booking route', () => {
+  const submit = between(app, 'async function submitDiagnosticBooking()', 'function continueDiagnosticCheckout()');
+  assert.match(submit, /b\.providerId=diagnosticCartLab\|\|b\.providerId/);
+  assert.match(submit, /b\.labTestIds=diagnosticCart\.map\(x=>x\.id\)/);
+  assert.match(submit, /b\.confirmedFinalPricePaise=quote\.final/);
+  assert.match(submit, /b\.idempotencyKey=getBookingIdempotencyKey/);
+  assert.match(submit, /api\('\/api\/v1\/requests'/);
+  assert.match(app, /name="patientAge"/);
+  assert.match(app, /name="patientSex"/);
+  const booking = between(worker, 'if(p==="/api/v1/requests"&&m==="POST")', 'if(p==="/api/v1/track"&&m==="POST")');
+  assert.match(booking, /const expected=care==='diagnostic'\?'laboratory':'doctor'/);
+  assert.match(booking, /FROM lab_tests WHERE id IN \("\+placeholders\+"\) AND lab_id=\?/);
+  assert.match(booking, /confirmedPrice!==finalPrice/);
+  assert.match(booking, /idempotencyKey/);
+});
+
+test('diagnostic date/time caller matches the centre-scoped availability route and bounded date range', () => {
+  const caller = between(app, 'async function refreshSlots()', 'careSelect.addEventListener');
+  assert.match(caller, /\/api\/v1\/labs\/'\+encodeURIComponent\(provider\)\+'\/diagnostic-availability\?method=/);
+  assert.match(caller, /diagnosticToday\(\)/);
+  assert.match(caller, /diagnosticRangeEnd\(\)/);
+  assert.match(caller, /diagnosticAvailabilityDays=d\.days\|\|\[\]/);
+  const route = between(worker, 'const diagnosticLabMatch=p.match', 'if(p.startsWith("/api/v1/admin/")');
+  assert.match(route, /provider_type='laboratory'/);
+  assert.match(route, /verification_status='verified' AND is_active=1/);
+  assert.match(route, /diagnostic_schedule_publications/);
+  assert.match(route, /diagnostic_schedule_sessions/);
+  assert.match(route, /diagnostic_schedule_date_exceptions/);
+  assert.match(route, /span>45/);
+});
+
+test('centre workspace reads only the signed-in laboratory provider and its own diagnostic orders', () => {
+  assert.match(app, /api\('\/api\/v1\/account\/provider'\)/);
+  assert.match(app, /api\('\/api\/v1\/account\/provider\/diagnostic-schedule'/);
+  const route = between(worker, 'if(p==="/api/v1/account/provider/diagnostic-schedule"', 'if(p==="/api/v1/lab-packages"');
+  assert.match(route, /user\.role!=="laboratory"/);
+  assert.match(route, /providers WHERE user_id=\? AND provider_type='laboratory'/);
+  assert.match(route, /d\.lab_id=\?/);
+  assert.match(route, /r\.patient_age,r\.patient_sex/);
+});
+
+test('Admin centre UI calls the legacy catalogue and schedule endpoints with Super Admin-only publication controls', () => {
+  assert.match(adminCentre, /role!=='super_admin'/);
+  assert.match(adminCentre, /api\('\/api\/v1\/admin\/diagnostic-schedules\/publish'/);
+  assert.match(adminCentre, /api\('\/api\/v1\/admin\/lab-tests'/);
+  assert.match(adminCentre, /api\('\/api\/v1\/admin\/lab-packages'/);
+  const publish = between(worker, 'if(p==="/api/v1/admin/diagnostic-schedules/publish"&&m==="POST")', 'if(p==="/api/v1/admin/lab-tests"&&m==="GET")');
+  assert.match(publish, /requireAdmin\(true\)/);
+  assert.match(publish, /provider_type='laboratory' AND verification_status='verified' AND is_active=1/);
+  assert.match(publish, /\["visit","home"\]\.every/);
+  const createTest = between(worker, 'if(p==="/api/v1/admin/lab-tests"&&m==="POST")', 'if(p==="/api/v1/admin/lab-packages"&&m==="POST")');
+  assert.match(createTest, /actor\.role!=="super_admin"/);
+  const createPackage = between(worker, 'if(p==="/api/v1/admin/lab-packages"&&m==="POST")', 'if(p==="/api/v1/admin/privacy-requests"');
+  assert.match(createPackage, /actor\.role!=="super_admin"/);
+  assert.match(createPackage, /t\.lab_id=\?/);
+});
+
+test('Collection Agent UI caller and Worker both restrict dashboard data to that assigned agent and home collections', () => {
+  assert.match(app, /api\('\/api\/v1\/agent\/dashboard'/);
+  const dashboard = between(worker, 'if(p==="/api/v1/agent/dashboard"&&m==="GET")', 'if(p==="/api/v1/agent/job/update"&&m==="POST")');
+  assert.match(dashboard, /a\.role!=="collection_agent"/);
+  assert.match(dashboard, /j\.agent_staff_id=\?/);
+  assert.match(dashboard, /d\.collection_address/);
+  assert.match(dashboard, /sr\.patient_age/);
+  const update = between(worker, 'if(p==="/api/v1/agent/job/update"&&m==="POST")', 'if(p==="/api/v1/diagnostics/cash-payment/confirm"');
+  assert.match(update, /d\.collection_method='home'/);
+  assert.match(update, /j\.agent_staff_id=\?/);
+  assert.match(update, /job\.assignment_response!=="accepted"/);
+});
+
+test('public tracking caller and Worker require both booking reference and patient phone while returning centre identity', () => {
+  assert.match(app, /api\('\/api\/v1\/track',\{method:'POST',body:JSON\.stringify\(b\)\}\)/);
+  assert.match(app, /item\.diagnostic_lab_name/);
+  const track = between(worker, 'if(p==="/api/v1/track"&&m==="POST")', 'if(p==="/api/v1/account/provider/document"');
+  assert.match(track, /p\.name diagnostic_lab_name/);
+  assert.match(track, /WHERE sr\.reference=\? AND sr\.patient_phone=\?/);
+  assert.match(track, /r\.tests=\[pkg\.package_name\]/);
+});
+
+test('legacy centre identity and database/API names remain present during the compatibility phase', () => {
+  assert.match(worker, /provider_type='laboratory'/);
+  assert.match(worker, /lab_id/);
+  assert.match(worker, /lab_test_id/);
+  assert.match(worker, /lab_package_id/);
+  assert.match(worker, /\/api\/v1\/labs/);
+  assert.match(app, /diagnosticCartLab/);
+});
