@@ -1291,3 +1291,18 @@ body.patient-account-active{overflow:hidden}
 }
 
 .lab-order-state{display:inline-flex;align-items:center;max-width:100%;padding:4px 7px;border-radius:999px;background:#eef5f4;color:#315e5a;font-size:.68rem;font-weight:700;line-height:1.25;text-align:center;overflow-wrap:anywhere}.lab-order-card:has(.lab-order-state) .lab-order-state{flex:0 1 auto}@media(max-width:640px){.lab-order-card>summary{flex-wrap:wrap;align-items:flex-start}.lab-order-state{order:3;width:100%;justify-content:flex-start;text-align:left}.lab-order-chevron{margin-left:auto}}
+
+/* Diagnostic checkout: accessible modal flow on phones and tablets. */
+#diagnosticCheckoutDialog::backdrop{background:rgba(13,38,49,.68);backdrop-filter:blur(3px)}
+#diagnosticCheckoutDialog{color:#173746;box-sizing:border-box}
+#diagnosticCheckoutDialog[open]{display:block}
+#diagnosticCheckoutDialog .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:18px}
+#diagnosticCheckoutDialog .form-grid>label,#diagnosticCheckoutDialog .form-grid>.wide{min-width:0}
+#diagnosticCheckoutDialog input,#diagnosticCheckoutDialog select,#diagnosticCheckoutDialog textarea{width:100%;box-sizing:border-box}
+#diagnosticCheckoutDialog #unifiedCheckoutAccess{margin-top:18px}
+#diagnosticCheckoutDialog #diagnosticCheckoutReview{margin-top:18px;padding:18px;border:1px solid #d9e6e4;border-radius:14px;background:#f8fbfa}
+#diagnosticCheckoutDialog #diagnosticCheckoutReview p{line-height:1.55}
+#diagnosticCheckoutDialog #collectionAddressWrap{display:block}
+#diagnosticCheckoutDialog #collectionAddressField{margin-top:8px}
+#diagnosticCheckoutDialog #collectionPincode{max-width:220px;margin-top:8px}
+@media(max-width:640px){#diagnosticCheckoutDialog{width:calc(100vw - 16px);max-height:96vh;border-radius:14px}#diagnosticCheckoutDialog .form-grid{grid-template-columns:1fr;gap:10px}#diagnosticCheckoutDialog>div{padding:16px!important}}
