@@ -23,11 +23,22 @@ test('only Admin can publish diagnostic schedules and laboratory schedule view i
   assert.match(worker, /editable:false/);
 });
 
-test('patient-visible diagnostic availability is derived from published schedules and capacity', () => {
-  assert.match(worker, /diagnostic-availability/);
-  assert.match(worker, /diagnostic_schedule_sessions/);
-  assert.match(worker, /slot_capacity/);
-  assert.match(worker, /diagnostic_schedule_date_exceptions/);
+test('patient-visible diagnostic availability uses published operating hours without booking capacity limits', () => {
+  const routeStart = worker.indexOf('const diagnosticLabMatch=');
+  const routeEnd = worker.indexOf('if(p.startsWith("/api/v1/admin/"))', routeStart);
+  const availabilityRoute = worker.slice(routeStart, routeEnd);
+  assert.match(availabilityRoute, /diagnostic-availability/);
+  assert.match(availabilityRoute, /diagnostic_schedule_sessions/);
+  assert.match(availabilityRoute, /diagnostic_schedule_date_exceptions/);
+  assert.doesNotMatch(availabilityRoute, /slot_capacity|COUNT\(\*\) booked|remaining:/);
+});
+test('diagnostic booking validates operating hours and closures without rejecting a time by capacity', () => {
+  const routeStart = worker.indexOf('if(p==="/api/v1/requests"&&m==="POST")');
+  const routeEnd = worker.indexOf('if(p==="/api/v1/requests"&&m==="GET")', routeStart);
+  const bookingRoute = worker.slice(routeStart, routeEnd);
+  assert.match(bookingRoute, /diagnosticSchedulePublication/);
+  assert.match(bookingRoute, /That diagnostic date or time is no longer available/);
+  assert.doesNotMatch(bookingRoute, /slot_capacity/);
 });
 
 test('diagnostic booking revalidates the selected published schedule on the Worker', () => {
