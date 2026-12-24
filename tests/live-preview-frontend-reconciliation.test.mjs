@@ -242,7 +242,7 @@ test("Doctor workspace has one controller for entry, shell ownership and teardow
   assert.ok(doctorPage.includes("user?.role==='doctor'"));
   assert.ok(doctorPage.includes("Doctor sign-in required"));
   const bookingSource = app;
-  assert.ok(bookingSource.includes("clinicWrap.hidden=care!=='in_person'"));
+  assert.match(html, /<option value="diagnostic">Diagnostic service<\/option>/);assert.doesNotMatch(html, /<option value="in_person">In-person doctor appointment<\/option>/);assert.doesNotMatch(html, /<option value="video">WhatsApp video consultation request<\/option>/);assert.ok(bookingSource.includes("function openDoctorBooking(index)"));assert.ok(bookingSource.includes("DOCTOR APPOINTMENT"));assert.ok(bookingSource.includes("if(b.dataset.type==='doctor')"));
   assert.ok(bookingSource.includes("dateInput.required=appointment"));
   assert.ok(bookingSource.includes("b.preferredTime=''"));
   assert.ok(bookingSource.includes("b.clinicId=''"));
