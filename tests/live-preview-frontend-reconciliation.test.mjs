@@ -34,11 +34,11 @@ test("all shared website UI assets are free of mojibake and retain UTF-8 documen
 
 test("patient diagnostic request cards and journey display the selected laboratory name", () => {
   const patientRequests = route('if(p==="/api/v1/account/requests"&&m==="GET")', 'if(p==="/api/v1/account/applications"&&m==="POST")');
-  assert.match(patientRequests, /p\\.name diagnostic_lab_name/);
-  assert.match(patientRequests, /LEFT JOIN providers p ON p\\.id=sr\\.provider_id AND p\\.provider_type='laboratory'/);
-  assert.match(app, /r\\.diagnostic_lab_name/);
-  assert.match(app, /diagnosticHistoryMarkup\\(r\\.tracking_history,r\\.reference,r\\.diagnostic_lab_name\\)/);
-  assert.match(app, /medical-journey-lab/);
+  assert.ok(patientRequests.includes("p.name diagnostic_lab_name"), "patient requests API must return the laboratory name");
+  assert.ok(patientRequests.includes("LEFT JOIN providers p ON p.id=sr.provider_id AND p.provider_type='laboratory'"), "patient requests API must resolve the selected laboratory");
+  assert.ok(app.includes("r.diagnostic_lab_name"), "patient request card must display the laboratory name");
+  assert.ok(app.includes("diagnosticHistoryMarkup(r.tracking_history,r.reference,r.diagnostic_lab_name)"), "journey must receive the laboratory name");
+  assert.ok(app.includes("medical-journey-lab"), "journey must render the laboratory label");
 });
 
 test("homepage exposes separate Collection Agent application, sign-in and recovery forms", () => {
