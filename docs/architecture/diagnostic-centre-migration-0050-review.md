@@ -15,9 +15,9 @@
 
 ## Integrity controls
 
-- New centre, branch, equipment and offer ownership is constrained to existing providers with provider_type='laboratory'.
-- Composite branch/provider foreign keys and triggers reject cross-centre branch assignments.
-- Legacy test/package mappings must point to records owned by the same centre.
+- The migration does not impose provider-type ownership triggers or database-level centre-owner authorization.
+- Admin authority is enforced by authenticated Worker role checks; Admin can manage all Diagnostic Centres.
+- Basic foreign keys remain to prevent references to nonexistent providers, branches, departments, or legacy catalogue rows. A branch/provider composite foreign key prevents structurally attaching a branch to a different provider record; this is data integrity, not an Admin permission boundary.
 - Generic offers are unique per centre, optional branch and service definition.
 - Existing roles, tables, IDs, orders, prices, reports and tracking rows are unchanged.
 
@@ -28,7 +28,7 @@ This migration does not yet add preparation/screening requirements, generic orde
 ## Verification required before approval
 
 1. Apply the SQL to a disposable SQLite copy of the exact Preview schema snapshot.
-2. Check foreign keys, trigger behaviour, indexes, and idempotent re-execution.
+2. Check foreign keys, indexes, and idempotent re-execution; confirm non-laboratory provider types are not blocked by ownership triggers.
 3. Verify no existing rows or schema objects are changed.
 4. Review the proposed initial department seeds.
 5. Obtain explicit approval before any Preview D1 migration.
