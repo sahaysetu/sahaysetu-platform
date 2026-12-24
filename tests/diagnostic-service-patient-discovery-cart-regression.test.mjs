@@ -36,7 +36,7 @@ test('generic cart is patient-only, one-centre and validates every service again
   assert.match(block, /s\.provider_id=\?/);
   assert.match(block, /ids\.length>20/);
   assert.match(block, /diagnostic_cart_service_items/);
-  assert.match(block, /diagnostic_carts\\(user_id,lab_id,updated_at\\)/);
+  assert.match(block, /diagnostic_carts\(user_id,lab_id,updated_at\)/);
 });
 
 test('legacy and generic diagnostic carts clear each other to prevent mixed-centre or mixed-model carts', () => {
