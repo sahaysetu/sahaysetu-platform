@@ -127,7 +127,7 @@ test("diagnostic checkout keeps fulfilment, availability and patient authenticat
   assert.ok(app.includes("collectionSelect.addEventListener('change',()=>{toggleConsent();refreshSlots();})"), "changing fulfilment method must reload matching availability");
   const booking = app.slice(app.indexOf("async function submitDiagnosticBooking()"), app.indexOf("$('#requestForm').addEventListener('submit'"));
   assert.ok(booking.includes("showDiagnosticCheckoutAuth();return"), "guest patients must authenticate inside checkout before booking submission");
-  assert.ok(booking.includes("guest:"+ "b.patientPhone"), "guest bookings must have a stable phone-scoped retry key");
+  assert.ok(booking.includes("guest:'+b.patientPhone"), "guest bookings must have a stable phone-scoped retry key");
   assert.ok(booking.includes("if(accountToken&&accountUser?.role==='patient'"), "profile matching remains enforced for signed-in patients");
   const login = app.slice(app.indexOf("$('#checkoutLogin').addEventListener('submit'"), app.indexOf("$('#checkoutRegister').addEventListener('submit'"));
   const register = app.slice(app.indexOf("$('#checkoutRegister').addEventListener('submit'"), app.indexOf("$('#trackForm').addEventListener('submit'"));
