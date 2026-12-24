@@ -185,6 +185,8 @@ test("Guest diagnostic checkout bypasses premature native validation and opens i
   assert.ok(app.includes("diagnosticSubmitButton.addEventListener('click'"));
   assert.ok(app.includes("diagnosticSubmitButton.type='button'"));
   assert.ok(app.includes("Enter a valid 6-digit PIN code"));
+  assert.ok(app.includes("const pinValue=String(pin.value||'').replace(/[^0-9]/g,'')"), "PIN validation must normalize digits before checking length");
+  assert.ok(app.includes("$('#collectionPincode').addEventListener('input'"), "editing the PIN must clear stale validation and normalize the field");
 });
 
 test("Patient account registration, login, recovery and reset forms are wired to their Worker routes", () => {
