@@ -783,7 +783,7 @@ test("provider verification documents are Super Admin-only for both listing and 
 });
 
 test("Staff Admin diagnostic catalogue UI is read-only for Super Admin-only mutations", () => {
-  assert.match(adminUi, /role==='super_admin'\?'<section class="data-panel"><h2>Add laboratory profile/);
+  assert.match(adminUi, /role==='super_admin'\?'<section class="data-panel"><h2>Add Diagnostic Centre profile/);
   assert.match(adminUi, /Creating diagnostic test offers is restricted to Super Admin/);
   assert.match(adminUi, /Creating diagnostic packages is restricted to Super Admin/);
   assert.match(adminUi, /x=>role!=='super_admin'\?'<span class="muted">Read-only<\/span>'/);
@@ -1006,7 +1006,7 @@ test("public and patient-account tracking explicitly explain cancelled and rejec
   const accountRoute = app.slice(accountStart, accountEnd);
   assert.match(publicRoute, /\['cancelled','rejected'\]\.includes\(item\.status\)/);
   assert.match(accountRoute, /\['cancelled','rejected'\]\.includes\(r\.status\)/);
-  assert.match(accountRoute, /No further collection or laboratory milestones will be recorded/);
+  assert.match(accountRoute, /No further collection or Diagnostic Centre milestones will be recorded/);
 });
 
 
