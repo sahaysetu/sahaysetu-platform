@@ -362,7 +362,7 @@ if(p==="/api/v1/account/provider/encounter"&&m==="POST"){
  if(booking.care_type!=="video")return json({ok:false,message:"Unsupported consultation mode."},409);
  const encounter=await env.DB.prepare("SELECT doctor_guidelines_version,doctor_acknowledged_at,consultation_started_at,consultation_ended_at FROM telemedicine_encounters WHERE request_ref=? AND doctor_user_id=?").bind(rr,user.id).first();
  if(!encounter?.doctor_acknowledged_at||!encounter?.consultation_started_at||encounter.consultation_ended_at)return json({ok:false,message:"Acknowledge the doctor guidelines and start the WhatsApp consultation before saving notes."},409);
- const patientAge=Number(b.patientAge),patientSex=clean(b.patientSex,20),history=clean(b.history,3000),labReports=clean(b.labReports,4000),diagnosis=clean(b.diagnosis,1000),summary=clean(b.summary,5000),advice=clean(b.advice,3000),followUpInstructions=clean(b.followUpInstructions,1000);
+ const patientAge=b.patientAge===undefined||String(b.patientAge).trim()===''?NaN:Number(b.patientAge),patientSex=clean(b.patientSex,20),history=clean(b.history,3000),labReports=clean(b.labReports,4000),diagnosis=clean(b.diagnosis,1000),summary=clean(b.summary,5000),advice=clean(b.advice,3000),followUpInstructions=clean(b.followUpInstructions,1000);
  const followUpRequired=b.followUpRequired===true,followUpDate=followUpRequired?clean(b.followUpDate,10):null,noMedication=b.noMedication===true;
  if(!Number.isInteger(patientAge)||patientAge<0||patientAge>120||!["female","male","other","not_specified"].includes(patientSex) )return json({ok:false,message:"Enter a valid patient age and sex."},400);
  if(followUpRequired&&!validDate(followUpDate))return json({ok:false,message:"Enter a valid future follow-up date."},400);
