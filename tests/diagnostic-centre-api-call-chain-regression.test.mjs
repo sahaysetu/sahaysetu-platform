@@ -80,7 +80,7 @@ test('diagnostic date/time caller matches the centre-scoped availability route a
 });
 
 test('centre workspace reads only the signed-in laboratory provider and its own diagnostic orders', () => {
-  assert.match(app, /api\('\/api\/v1\/account\/provider'\)/);
+  assert.match(app, /api\('\/api\/v1\/account\/provider',\{headers:accountHeaders\(\)\}\)/);
   assert.match(app, /api\('\/api\/v1\/account\/provider\/diagnostic-schedule'/);
   const route = between(worker, 'if(p==="/api/v1/account/provider/diagnostic-schedule"', 'if(p==="/api/v1/lab-packages"');
   assert.match(route, /user\.role!=="laboratory"/);
@@ -102,7 +102,7 @@ test('Admin centre UI calls the legacy catalogue and schedule endpoints with Sup
   assert.match(createTest, /actor\.role!=="super_admin"/);
   const createPackage = between(worker, 'if(p==="/api/v1/admin/lab-packages"&&m==="POST")', 'if(p==="/api/v1/admin/privacy-requests"');
   assert.match(createPackage, /actor\.role!=="super_admin"/);
-  assert.match(createPackage, /t\.lab_id=\?/);
+  assert.match(createPackage, /SELECT id FROM lab_tests WHERE id=\? AND lab_id=\? AND is_active=1/);
 });
 
 test('Collection Agent UI caller and Worker both restrict dashboard data to that assigned agent and home collections', () => {
@@ -120,7 +120,7 @@ test('Collection Agent UI caller and Worker both restrict dashboard data to that
 
 test('public tracking caller and Worker require both booking reference and patient phone while returning centre identity', () => {
   assert.match(app, /api\('\/api\/v1\/track',\{method:'POST',body:JSON\.stringify\(b\)\}\)/);
-  assert.match(app, /item\.diagnostic_lab_name/);
+  assert.match(app, /diagnosticCentreName\(item\)/);
   const track = between(worker, 'if(p==="/api/v1/track"&&m==="POST")', 'if(p==="/api/v1/account/provider/document"');
   assert.match(track, /p\.name diagnostic_lab_name/);
   assert.match(track, /WHERE sr\.reference=\? AND sr\.patient_phone=\?/);
@@ -174,7 +174,8 @@ test('Admin diagnostic requests, cash, collection jobs and catalogues expose can
   assert.match(worker, /SELECT d\.request_ref,d\.lab_id,sr\.patient_name,sr\.patient_phone/);
   assert.match(worker, /for\(const item of items\)\{Object\.assign\(item,withDiagnosticCentreIdentity\(item\)\);item\.tracking_history=byRef\.get\(item\.request_ref\)\|\|\[\]\}/);
   assert.match(worker, /d\.lab_id,p\.name lab_name,d\.collection_address/);
-  assert.match(worker, /map\(withDiagnosticCentreIdentity\)\}\)\}\nif\(p===\"\/api\/v1\/admin\/collection-jobs\"/);
+  const adminRequests = between(worker, 'if(p==="/api/v1/admin/requests"&&m==="GET")', 'if(p==="/api/v1/admin/collection-jobs"&&m==="GET")');
+  assert.match(adminRequests, /withDiagnosticCentreIdentity\(item\)/);
   assert.match(worker, /p\.name lab_name FROM lab_tests t JOIN providers p ON p\.id=t\.lab_id ORDER BY p\.name,t\.test_name LIMIT 500\"\)\.all\(\);return json\(\{items:\(r\.results\|\|\[\]\)\.map\(withDiagnosticCentreIdentity\)\}\)/);
   assert.match(worker, /p\.name lab_name FROM lab_packages x JOIN providers p ON p\.id=x\.lab_id ORDER BY p\.name,x\.package_name LIMIT 300\"\)\.all\(\);return json\(\{items:\(r\.results\|\|\[\]\)\.map\(withDiagnosticCentreIdentity\)\}\)/);
   assert.match(worker, /sr\.provider_id,p\.name lab_name,p\.phone lab_phone/);
