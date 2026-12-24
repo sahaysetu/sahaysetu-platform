@@ -83,47 +83,8 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_diagnostic_centre_service_generic_offer
  ON diagnostic_centre_services(provider_id,COALESCE(branch_id,''),service_definition_id)
  WHERE legacy_lab_test_id IS NULL AND legacy_lab_package_id IS NULL;
 
-CREATE TRIGGER IF NOT EXISTS trg_diagnostic_centre_branch_provider_insert
-BEFORE INSERT ON diagnostic_centre_branches
-WHEN NOT EXISTS(SELECT 1 FROM providers WHERE id=NEW.provider_id AND provider_type='laboratory')
-BEGIN SELECT RAISE(ABORT,'Diagnostic Centre branch must belong to a laboratory provider'); END;
-CREATE TRIGGER IF NOT EXISTS trg_diagnostic_centre_branch_provider_update
-BEFORE UPDATE OF provider_id ON diagnostic_centre_branches
-WHEN NOT EXISTS(SELECT 1 FROM providers WHERE id=NEW.provider_id AND provider_type='laboratory')
-BEGIN SELECT RAISE(ABORT,'Diagnostic Centre branch must belong to a laboratory provider'); END;
-CREATE TRIGGER IF NOT EXISTS trg_diagnostic_centre_service_provider_insert
-BEFORE INSERT ON diagnostic_centre_services
-WHEN NOT EXISTS(SELECT 1 FROM providers WHERE id=NEW.provider_id AND provider_type='laboratory')
-OR (NEW.branch_id IS NOT NULL AND NOT EXISTS(
- SELECT 1 FROM diagnostic_centre_branches WHERE id=NEW.branch_id AND provider_id=NEW.provider_id))
-OR (NEW.legacy_lab_test_id IS NOT NULL AND NOT EXISTS(
- SELECT 1 FROM lab_tests WHERE id=NEW.legacy_lab_test_id AND lab_id=NEW.provider_id))
-OR (NEW.legacy_lab_package_id IS NOT NULL AND NOT EXISTS(
- SELECT 1 FROM lab_packages WHERE id=NEW.legacy_lab_package_id AND lab_id=NEW.provider_id))
-BEGIN SELECT RAISE(ABORT,'Diagnostic Centre service ownership or legacy mapping is invalid'); END;
-CREATE TRIGGER IF NOT EXISTS trg_diagnostic_centre_service_provider_update
-BEFORE UPDATE OF provider_id,branch_id,legacy_lab_test_id,legacy_lab_package_id
-ON diagnostic_centre_services
-WHEN NOT EXISTS(SELECT 1 FROM providers WHERE id=NEW.provider_id AND provider_type='laboratory')
-OR (NEW.branch_id IS NOT NULL AND NOT EXISTS(
- SELECT 1 FROM diagnostic_centre_branches WHERE id=NEW.branch_id AND provider_id=NEW.provider_id))
-OR (NEW.legacy_lab_test_id IS NOT NULL AND NOT EXISTS(
- SELECT 1 FROM lab_tests WHERE id=NEW.legacy_lab_test_id AND lab_id=NEW.provider_id))
-OR (NEW.legacy_lab_package_id IS NOT NULL AND NOT EXISTS(
- SELECT 1 FROM lab_packages WHERE id=NEW.legacy_lab_package_id AND lab_id=NEW.provider_id))
-BEGIN SELECT RAISE(ABORT,'Diagnostic Centre service ownership or legacy mapping is invalid'); END;
-CREATE TRIGGER IF NOT EXISTS trg_diagnostic_centre_equipment_provider_insert
-BEFORE INSERT ON diagnostic_centre_equipment
-WHEN NOT EXISTS(SELECT 1 FROM providers WHERE id=NEW.provider_id AND provider_type='laboratory')
-OR (NEW.branch_id IS NOT NULL AND NOT EXISTS(
- SELECT 1 FROM diagnostic_centre_branches WHERE id=NEW.branch_id AND provider_id=NEW.provider_id))
-BEGIN SELECT RAISE(ABORT,'Diagnostic Centre equipment ownership is invalid'); END;
-CREATE TRIGGER IF NOT EXISTS trg_diagnostic_centre_equipment_provider_update
-BEFORE UPDATE OF provider_id,branch_id ON diagnostic_centre_equipment
-WHEN NOT EXISTS(SELECT 1 FROM providers WHERE id=NEW.provider_id AND provider_type='laboratory')
-OR (NEW.branch_id IS NOT NULL AND NOT EXISTS(
- SELECT 1 FROM diagnostic_centre_branches WHERE id=NEW.branch_id AND provider_id=NEW.provider_id))
-BEGIN SELECT RAISE(ABORT,'Diagnostic Centre equipment ownership is invalid'); END;
+-- Access and administrative authority are enforced by Worker role checks.
+-- No provider-type or centre-ownership triggers are installed here.
 
 INSERT OR IGNORE INTO diagnostic_departments(id,code,display_name,description,sort_order) VALUES
  ('diag-dept-pathology','pathology','Pathology','Laboratory investigations and specimen-based testing.',10),
