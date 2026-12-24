@@ -137,24 +137,6 @@ async function compareTests(){
  target.innerHTML=testCards+serviceCards;
  if(results[0].status==='rejected'&&results[1].status==='rejected')target.innerHTML+='<p class="muted">Both diagnostic catalogues are temporarily unavailable.</p>';
 }
-$('#testOffersViewMore');
- if(q.length<2){
-  if(!q){restoreFeaturedTestView();return}
-  target.innerHTML='<p class="muted">Enter at least two letters to compare available Diagnostic Centre offers.</p>';more.hidden=true;button.hidden=true;return;
- }
- target.innerHTML='<p class="muted">Searching all matching Diagnostic Centre offers…</p>';
- more.hidden=true;button.hidden=true;
- try{
-  const d=await api('/api/v1/diagnostic-tests/search?q='+encodeURIComponent(q));
-  const items=d.items||[];
-  testSearchResultsActive=true;
-  $('#compare-tests h3').textContent='Search results for “'+esc(q)+'”';
-  $('#compare-tests .muted').textContent=items.length+' matching published offers across verified laboratories.';
-  $('#featuredSearchDivider').hidden=true;
-  if(!items.length){target.innerHTML='<p class="muted">No published test offers match “'+esc(q)+'”. Try another test name.</p>';return}
-  target.innerHTML=items.map(x=>{const original=x.price_paise===null?'Price on request':'₹'+(Number(x.price_paise)/100).toFixed(2),final=x.price_paise===null?'Price on request':'₹'+(Number(x.final_price_paise)/100).toFixed(2);return '<article class="comparison-card"><span class="featured-lab-label">'+esc(diagnosticCentreName(x))+'</span><b>'+esc(x.test_name)+'</b><small>'+esc(x.locality||'')+'</small><span class="discount-bubble">'+(Number(x.discount_percent)>0?Number(x.discount_percent)+'% OFF':'Standard price')+'</span><span class="old-price">'+esc(original)+'</span><strong class="final-price">'+esc(final)+'</strong><button class="btn primary small" data-cart-add data-test-id="'+esc(x.id)+'" data-lab="'+esc(x.lab_id)+'" data-test-name="'+esc(x.test_name)+'" data-price-paise="'+Number(x.price_paise||0)+'" data-discount="'+Number(x.discount_percent||0)+'" data-home="'+(x.home_collection?1:0)+'" '+(x.price_paise===null?'disabled':'')+'>Add to cart</button></article>'}).join('');
- }catch(e){target.textContent='Could not compare test prices: '+e.message}
-}
 $('#testOffersViewMore').addEventListener('click',()=>{testOffersExpanded=!testOffersExpanded;$('#moreTestOffers').hidden=!testOffersExpanded;$('#testOffersViewMore').textContent=testOffersExpanded?'Show fewer test offers':'View more test offers'});
 $('#testSearchBtn').onclick=compareTests;
 $('#testSearch').addEventListener('keydown',e=>{if(e.key==='Enter')compareTests()});
