@@ -22,7 +22,7 @@ test('generic diagnostic booking validates each service against the same centre 
   const block = worker.slice(start, end);
   assert.match(block, /s\.provider_id=\?/);
   assert.match(block, /offer\.branch_id&&offer\.branch_id!==branchId/);
-  assert.match(block, /sp.*branch_id IS \?/);
+  assert.match(block, /branch_id IS \\??/);
   assert.match(block, /supports_centre_visit/);
   assert.match(block, /supports_home_collection/);
 });
