@@ -46,6 +46,22 @@ test("diagnostic checkout requires age and sex and returns them to operational d
   assert.ok(app.includes("Patient age"), "Agent card must show age only");
 });
 
+test("diagnostic checkout requires age and sex and exposes them only to relevant operational dashboards", () => {
+  assert.match(html, /name="patientAge" type="number"[^>]*required/);
+  assert.match(html, /name="patientSex"[^>]*required/);
+  assert.ok(app.includes("Enter a valid patient age between 0 and 120 years."));
+  assert.ok(app.includes("Select the patient sex to continue."));
+  assert.ok(app.includes("<b>Age:</b>"));
+  const booking = route('if(p==="/api/v1/requests"&&m==="POST")', 'if(p==="/api/v1/track"&&m==="POST")');
+  assert.ok(booking.includes("patient_age,patient_sex"));
+  assert.ok(booking.includes("patientAge<0||patientAge>120"));
+  assert.ok(worker.includes("r.patient_age,r.patient_sex"));
+  assert.ok(worker.includes("sr.patient_age,sr.patient_sex"));
+  assert.ok(admin.includes("patient_age") && admin.includes("patient_sex"));
+  assert.ok(app.includes("Patient age"));
+  assert.ok(app.includes("Age / sex"));
+});
+
 test("public request tracking returns and renders the diagnostic laboratory name", () => {
   const trackingRoute = route('if(p==="/api/v1/track"&&m==="POST")', 'if(p==="/api/v1/account/provider/document"&&m==="POST")');
   assert.ok(trackingRoute.includes("p.name diagnostic_lab_name"), "public tracking API must return the laboratory name");
