@@ -40,7 +40,8 @@ Booking item shape:
 {
   "serviceId": "DCSO-...",
   "scheduleWindowId": "DSSW-...",
-  "scheduleExceptionId": null
+  "scheduleExceptionId": null,
+  "acknowledgedRequirementRevision": 2
 }
 ```
 
@@ -60,6 +61,5 @@ A service item must reference exactly one of `scheduleWindowId` or `scheduleExce
 1. The Admin form currently publishes one daily time range across the selected weekdays. Multiple ranges and date exceptions can be managed through the API but need a compact Admin UI.
 2. The existing patient `Search Tests` interface now combines legacy tests and generic service results. Generic services use the existing one-centre cart, a plain date/time selection and the new generic booking API.
 3. Generic order-item names and patient demographics are now included in patient tracking/history, Admin request and collection-job views, Diagnostic Centre order views and Agent job views.
-4. The Admin form currently publishes one daily time range across the selected weekdays. Multiple ranges and date exceptions are supported by the API/schema but need a compact Admin UI.
 5. Thirty-five focused source-contract assertions and JavaScript syntax checks passed in an in-tool harness. The repository's full Node test suite and deployed Worker integration tests have not been run; the harness is not a substitute for them.
 6. Migrations 0051, 0052 and 0053 have not been applied to Preview D1. No Worker deployment or Production change is authorized by this document.
