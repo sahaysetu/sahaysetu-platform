@@ -406,7 +406,7 @@ function diagnosticProgressLabel(status){
 }
 const diagnosticJourneyStages=[
  {status:'agent_assigned',label:'Agent assigned',icon:'♙',detail:'The collection agent has been assigned to this request.'},
- {status:'en_route',label:'Agent on the way',icon:'âžœ',detail:'The collection agent has started travelling to the collection location.'},
+ {status:'en_route',label:'Agent on the way',icon:'➜',detail:'The collection agent has started travelling to the collection location.'},
  {status:'arrived',label:'Agent arrived',icon:'⌖',detail:'The collection agent has arrived at the collection location.'},
  {status:'payment_done',label:'Cash payment',icon:'₹',detail:'Cash payment has been confirmed and recorded.'},
  {status:'sample_collected',label:'Sample collected',icon:'◉',detail:'The sample has been collected from the patient.'},
