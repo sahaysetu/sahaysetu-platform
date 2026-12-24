@@ -32,6 +32,20 @@ test("all shared website UI assets are free of mojibake and retain UTF-8 documen
   }
 });
 
+test("diagnostic checkout requires age and sex and returns them to operational dashboards", () => {
+  assert.match(html, /name="patientAge" type="number"[^>]*required/);
+  assert.match(html, /name="patientSex"[^>]*required/);
+  assert.ok(app.includes("Enter a valid patient age between 0 and 120 years."));
+  assert.ok(app.includes("Select the patient sex to continue."));
+  assert.ok(app.includes("Age:</b>"));
+  const booking = route('if(p==="/api/v1/requests"&&m==="POST")', 'if(p==="/api/v1/track"&&m==="POST")');
+  assert.ok(booking.includes("patient_age,patient_sex"), "booking INSERT must persist age and sex");
+  assert.ok(booking.includes("patientAge<0||patientAge>120"), "Worker must validate age");
+  assert.ok(worker.includes("r.patient_age,r.patient_sex"), "laboratory dashboard API must return demographics");
+  assert.ok(admin.includes("patient_age") && admin.includes("patient_sex"), "Admin cards must expose demographics");
+  assert.ok(app.includes("Patient age"), "Agent card must show age only");
+});
+
 test("public request tracking returns and renders the diagnostic laboratory name", () => {
   const trackingRoute = route('if(p==="/api/v1/track"&&m==="POST")', 'if(p==="/api/v1/account/provider/document"&&m==="POST")');
   assert.ok(trackingRoute.includes("p.name diagnostic_lab_name"), "public tracking API must return the laboratory name");
