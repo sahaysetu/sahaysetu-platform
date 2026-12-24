@@ -66,14 +66,14 @@ test("public request tracking returns and renders the diagnostic laboratory name
   const trackingRoute = route('if(p==="/api/v1/track"&&m==="POST")', 'if(p==="/api/v1/account/provider/document"&&m==="POST")');
   assert.ok(trackingRoute.includes("p.name diagnostic_lab_name"), "public tracking API must return the laboratory name");
   assert.ok(trackingRoute.includes("LEFT JOIN providers p ON p.id=sr.provider_id AND p.provider_type='laboratory'"), "public tracking API must resolve the booked laboratory");
-  assert.ok(app.includes("item.diagnostic_lab_name"), "public tracking card must display the booked laboratory");
+  assert.ok(app.includes("diagnosticCentreName(item)"), "public tracking card must display the booked laboratory");
 });
 test("patient diagnostic request cards and journey display the selected laboratory name", () => {
   const patientRequests = route('if(p==="/api/v1/account/requests"&&m==="GET")', 'if(p==="/api/v1/account/applications"&&m==="POST")');
   assert.ok(patientRequests.includes("p.name diagnostic_lab_name"), "patient requests API must return the laboratory name");
   assert.ok(patientRequests.includes("LEFT JOIN providers p ON p.id=sr.provider_id AND p.provider_type='laboratory'"), "patient requests API must resolve the selected laboratory");
-  assert.ok(app.includes("r.diagnostic_lab_name"), "patient request card must display the laboratory name");
-  assert.ok(app.includes("diagnosticHistoryMarkup(r.tracking_history,r.reference,r.diagnostic_lab_name)"), "journey must receive the laboratory name");
+  assert.ok(app.includes("diagnosticCentreName(r)"), "patient request card must display the laboratory name");
+  assert.ok(app.includes("diagnosticHistoryMarkup(r.tracking_history,r.reference,diagnosticCentreName(r))"), "journey must receive the laboratory name");
   assert.ok(app.includes("medical-journey-lab"), "journey must render the laboratory label");
 });
 
