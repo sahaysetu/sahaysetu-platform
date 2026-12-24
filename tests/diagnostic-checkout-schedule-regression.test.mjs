@@ -10,16 +10,16 @@ const migration = read('recovery/migrations/0048_diagnostic_schedule_publication
 
 test('diagnostic schedules have separate published Centre Visit and Home Collection revisions', () => {
   assert.match(migration, /diagnostic_schedule_publications/);
-  assert.match(migration, /collection_method IN \\('visit','home'\\)/);
+  assert.ok(migration.includes("collection_method TEXT NOT NULL CHECK(collection_method IN ('visit','home'))"));
   assert.match(migration, /diagnostic_schedule_sessions/);
   assert.match(migration, /diagnostic_schedule_date_exceptions/);
   assert.match(migration, /schedule_publication_id/);
 });
 
 test('only Admin can publish diagnostic schedules and laboratory schedule view is read-only', () => {
-  assert.match(worker, /diagnostic-schedules\\/publish/);
-  assert.match(worker, /requireAdmin\\(true\\)/);
-  assert.match(worker, /account\\/provider\\/diagnostic-schedule/);
+  assert.ok(worker.includes('/api/v1/admin/diagnostic-schedules/publish'));
+  assert.ok(worker.includes('requireAdmin(true)'));
+  assert.ok(worker.includes('/api/v1/account/provider/diagnostic-schedule'));
   assert.match(worker, /editable:false/);
 });
 
@@ -55,5 +55,5 @@ test('Admin schedule editor publishes both collection methods independently', ()
   assert.match(admin, /diagnosticScheduleForm/);
   assert.match(admin, /visitDay/);
   assert.match(admin, /homeDay/);
-  assert.match(admin, /diagnostic-schedules\\/publish/);
+  assert.ok(admin.includes('/api/v1/admin/diagnostic-schedules/publish'));
 });
