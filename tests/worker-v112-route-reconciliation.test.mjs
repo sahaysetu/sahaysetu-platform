@@ -125,8 +125,9 @@ test("diagnostic checkout keeps fulfilment, availability and patient authenticat
   const form = html.slice(formStart, html.indexOf("</form>", formStart));
   assert.ok(form.indexOf('id="collectionMethodWrap"') < form.indexOf('id="preferredDateWrap"'), "collection method must appear before date/time availability");
   assert.ok(app.includes("collectionSelect.addEventListener('change',()=>{toggleConsent();refreshSlots();})"), "changing fulfilment method must reload matching availability");
-  const submitHandler = app.slice(app.indexOf("$('#requestForm').addEventListener('submit'"), app.indexOf("$('#checkoutLogin').addEventListener('submit'"));
+  const submitHandler = app.slice(app.indexOf("function continueDiagnosticCheckout()"), app.indexOf("$('#checkoutLogin').addEventListener('submit'"));
   assert.ok(submitHandler.includes("if(accountToken&&accountUser?.role==='patient'){showDiagnosticCheckoutReview();return}showDiagnosticCheckoutAuth()"), "signed-in patients skip login; guests see in-dialog login/register immediately after Submit");
+  assert.ok(submitHandler.includes("diagnosticSubmitButton.addEventListener('click'"), "visible Submit button directly invokes the checkout transition");
   const booking = app.slice(app.indexOf("async function submitDiagnosticBooking()"), app.indexOf("$('#requestForm').addEventListener('submit'"));
   assert.ok(booking.includes("showDiagnosticCheckoutAuth();return"), "guest patients must authenticate inside checkout before booking submission");
   assert.ok(booking.includes("guest:'+b.patientPhone"), "guest bookings must have a stable phone-scoped retry key");
