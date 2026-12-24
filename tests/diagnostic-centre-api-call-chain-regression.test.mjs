@@ -204,3 +204,8 @@ test('Admin dashboard uses canonical centre names with legacy lab_name fallback'
   assert.match(adminCentre, /\['Diagnostic Centre','diagnostic_centre_name',\(v,x\)=>v\|\|x\.lab_name\|\|'—'\]/);
   assert.match(adminCentre, /Diagnostic Centre profile/);
 });
+
+
+test('Admin collection job table displays Diagnostic Centre identity with legacy fallback', () => {
+  assert.match(adminCentre, /\['Diagnostic Centre','diagnostic_centre_name',\(v,x\)=>v\|\|x\.lab_name\|\|'—'\],\['Scheduled','scheduled_date'\]/);
+});
