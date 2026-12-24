@@ -243,10 +243,10 @@ test("Doctor workspace has one controller for entry, shell ownership and teardow
   assert.ok(doctorPage.includes("Doctor sign-in required"));
   const bookingSource = app;
   assert.match(html, /<option value="diagnostic">Diagnostic service<\/option>/);assert.doesNotMatch(html, /<option value="in_person">In-person doctor appointment<\/option>/);assert.doesNotMatch(html, /<option value="video">WhatsApp video consultation request<\/option>/);assert.ok(bookingSource.includes("function openDoctorBooking(index)"));assert.ok(bookingSource.includes("DOCTOR APPOINTMENT"));assert.ok(bookingSource.includes("if(b.dataset.type==='doctor')"));
-  assert.ok(bookingSource.includes("dateInput.required=appointment"));
-  assert.ok(bookingSource.includes("b.preferredTime=''"));
-  assert.ok(bookingSource.includes("b.clinicId=''"));
-  assert.ok(bookingSource.includes("const needed=false;"));
+  assert.ok(bookingSource.includes("dateInput.required=diagnostic"));
+  assert.ok(bookingSource.includes("timeSelect.required=diagnostic"));
+  assert.ok(bookingSource.includes("clinicSelect.required=false"));
+  assert.ok(bookingSource.includes("diagnostic-availability"));
   assert.ok(doctorPage.indexOf('doctor-workspace.js') < doctorPage.indexOf('app.js'));
   assert.ok(html.indexOf('doctor-workspace.js') < html.indexOf('app.js'));
   assert.ok(!doctorPage.includes("setTimeout(()=>{if(!document.body.classList.contains('doctor-dashboard-mode'))location.replace('/#join')"));
