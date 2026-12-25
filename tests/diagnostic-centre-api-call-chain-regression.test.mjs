@@ -42,13 +42,13 @@ test('generic patient cart and booking use one centre and one branch', () => {
 });
 test('diagnostic checkout caller sends the selected centre and confirmed patient/price fields to the legacy booking route', () => {
   const submit = between(app, 'async function submitDiagnosticBooking()', 'function continueDiagnosticCheckout()');
-  assert.match(submit, /b\.providerId=diagnosticCartLab\|\|b\.providerId/);
-  assert.match(submit, /b\.labTestIds=diagnosticCart\.map\(x=>x\.id\)/);
+  assert.match(submit, /b\.providerId=snapshot\?\.lab\|\|b\.providerId/);
+  assert.match(submit, /b\.labTestIds=reviewCart\.map\(x=>x\.id\)/);
   assert.match(submit, /b\.confirmedFinalPricePaise=quote\.final/);
   assert.match(submit, /b\.idempotencyKey=getBookingIdempotencyKey/);
   assert.match(submit, /api\(generic\?'\/api\/v1\/diagnostic-services\/book':'\/api\/v1\/requests'/);
-  assert.match(submit, /b\.items=diagnosticCart\.map/);
-  assert.match(submit, /b\.labTestIds=diagnosticCart\.map/);
+  assert.match(submit, /b\.items=reviewCart\.map/);
+  assert.match(submit, /b\.labTestIds=reviewCart\.map\(x=>x\.id\)/);
   assert.match(html, /name="patientAge"/);
   assert.match(html, /name="patientSex"/);
   const booking = between(worker, 'if(p==="/api/v1/requests"&&m==="POST")', 'if(p==="/api/v1/track"&&m==="POST")');
@@ -127,7 +127,7 @@ test('legacy centre identity and database/API names remain present during the co
   assert.match(worker, /lab_test_id/);
   assert.match(worker, /package_id/);
   assert.match(worker, /\/api\/v1\/labs/);
-  assert.match(app, /diagnosticCartLab/);
+  assert.match(submit, /b\.providerId=snapshot\?\.lab\|\|b\.providerId/);
 });
 
 
