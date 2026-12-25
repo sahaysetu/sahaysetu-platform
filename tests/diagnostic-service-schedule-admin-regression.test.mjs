@@ -34,14 +34,14 @@ test('bulk schedule publication is Super Admin-only, validates every offer, and 
   const end = worker.indexOf('// Central Admin management for the additive Diagnostic Centre foundation.', start);
   assert.ok(start > 0 && end > start);
   const block = worker.slice(start, end);
-  assert.match(block, /requireAdmin\\(true\\)/);
+  assert.match(block, /requireAdmin\(true\)/);
   assert.match(block, /offers.length>20/);
   assert.match(block, /one Diagnostic Centre and one branch scope/);
   assert.match(block, /Every selected offer and its parent Diagnostic Centre must be verified/);
-  assert.match(block, /env\\.DB\\.batch\\(statements\\)/);
+  assert.match(block, /env\.DB\.batch\(statements\)/);
   assert.match(block, /diagnostic_service_schedule_bulk_published/);
   assert.match(adminUi, /id="genericDiagnosticBulkScheduleForm"/);
-  assert.match(adminUi, /schedules\\/publish-bulk/);
+  assert.match(adminUi, /schedules\/publish-bulk/);
 });
 test('schedule publication rejects invalid or overlapping weekly time ranges', () => {
   const start = worker.indexOf('/api/v1/admin/diagnostic-centre-foundation/schedules/publish');
