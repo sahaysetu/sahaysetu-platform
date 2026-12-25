@@ -54,3 +54,28 @@ test('legacy and generic diagnostic carts clear each other to prevent mixed-cent
   assert.match(generic, /DELETE FROM diagnostic_cart_items WHERE user_id=\?/);
   assert.match(legacy, /DELETE FROM diagnostic_cart_service_items WHERE user_id=\?/);
 });
+
+test('public department discovery reads active Admin departments and only exposes departments with eligible published centre offers', () => {
+  const start = worker.indexOf('if(p==="/api/v1/diagnostic-departments"&&m==="GET")');
+  const end = worker.indexOf('if(p==="/api/v1/diagnostic-departments/tests"&&m==="GET")', start);
+  assert.ok(start > 0 && end > start);
+  const block = worker.slice(start, end);
+  assert.match(block, /diagnostic_departments dp WHERE dp\.is_active=1/);
+  assert.match(block, /dp\.sort_order,dp\.display_name/);
+  assert.match(block, /s\.publication_status='published'/);
+  assert.match(block, /b\.verification_status='verified'/);
+  assert.match(block, /b\.is_active=1/);
+  assert.match(block, /ORDER BY dp\.sort_order,dp\.display_name/);
+});
+test('department test picker returns unique active published tests alphabetically and is read-only', () => {
+  const start = worker.indexOf('if(p==="/api/v1/diagnostic-departments/tests"&&m==="GET")');
+  const end = worker.indexOf('// Patient-facing generic Diagnostic Centre catalogue', start);
+  assert.ok(start > 0 && end > start);
+  const block = worker.slice(start, end);
+  assert.match(block, /SELECT DISTINCT d\.id service_definition_id,d\.display_name service_name/);
+  assert.match(block, /d\.department_id=\?/);
+  assert.match(block, /d\.is_active=1/);
+  assert.match(block, /s\.publication_status='published'/);
+  assert.match(block, /ORDER BY d\.display_name COLLATE NOCASE,d\.service_code/);
+  assert.doesNotMatch(block, /INSERT INTO|UPDATE |DELETE FROM/);
+});
