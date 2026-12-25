@@ -25,6 +25,7 @@ test('the captured Preview baseline already enforces global idempotency without 
 test('generic cart items are constrained to the existing cart centre', () => {
   assert.match(migration, /FOREIGN KEY\(user_id,provider_id\)\s+REFERENCES diagnostic_carts\(user_id,lab_id\)/);
   assert.match(migration, /FOREIGN KEY\(centre_service_id,provider_id\)\s+REFERENCES diagnostic_centre_services\(id,provider_id\)/);
+  assert.match(migration, /branch_id TEXT,[\s\S]*?FOREIGN KEY\\(branch_id,provider_id\\)\\s+REFERENCES diagnostic_centre_branches\\(id,provider_id\\)/);
   assert.match(migration, /uq_diagnostic_carts_user_centre/);
 
   const liveOfferTable = catalogueMigration.match(/CREATE TABLE IF NOT EXISTS diagnostic_centre_services \([\s\S]*?\n\);/)?.[0] || '';
@@ -102,11 +103,12 @@ test('generic diagnostic migrations execute against the captured Preview schema 
     ).run('offer-b','centre-b','branch-b','service-def-a',50000);
 
     db.prepare("INSERT INTO diagnostic_carts(user_id,lab_id) VALUES(?,?)").run('patient-a','centre-a');
-    db.prepare("INSERT INTO diagnostic_cart_service_items(user_id,provider_id,centre_service_id) VALUES(?,?,?)")
-      .run('patient-a','centre-a','offer-a');
+    db.prepare("INSERT INTO diagnostic_cart_service_items(user_id,provider_id,centre_service_id,branch_id) VALUES(?,?,?,?)")
+      .run('patient-a','centre-a','offer-a','branch-a');
+    assert.equal(db.prepare("SELECT branch_id FROM diagnostic_cart_service_items WHERE user_id=?").get('patient-a').branch_id,'branch-a');
     assert.throws(
-      () => db.prepare("INSERT INTO diagnostic_cart_service_items(user_id,provider_id,centre_service_id) VALUES(?,?,?)")
-        .run('patient-a','centre-b','offer-b'),
+      () => db.prepare("INSERT INTO diagnostic_cart_service_items(user_id,provider_id,centre_service_id,branch_id) VALUES(?,?,?,?)")
+        .run('patient-a','centre-b','offer-b','branch-b'),
       /FOREIGN KEY/
     );
 
