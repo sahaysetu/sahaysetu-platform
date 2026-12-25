@@ -30,7 +30,7 @@ This migration remains the generic cart/order-item persistence foundation. The c
 
 ## Verification performed
 
-An executable Node `node:sqlite` regression test applies the captured pre-0050 Preview schema snapshot followed by migrations 0049–0053 and exercises centre ownership, branch ownership, idempotency, order snapshots, schedule capacity and cancellation release. The Cloudflare Workers Build verification run `3ede885c-79f8-4c86-b382-1737a461c89f` executed `npm run verify`: **252 tests passed, 0 failed, 0 skipped**. The deploy command was temporarily replaced with a no-op for that run and restored afterward.
+An executable Node `node:sqlite` regression test applies the captured pre-0050 Preview schema snapshot followed by migrations 0049–0053 and exercises centre ownership, branch ownership, idempotency, order snapshots, schedule capacity and cancellation release. The latest Cloudflare Workers Build verification run `55f30791-5a2b-4512-9dd3-71aade4dee5e` executed `npm run verify`: **252 tests passed, 0 failed, 0 skipped**. Regression coverage includes branch preservation, published fulfilment support, Centre Visit address optionality, and explicit confirmation of the current payable amount. The deploy command was temporarily replaced with a no-op for that run and restored afterward.
 
 Migration 0051 has **not** been applied to Preview D1.
 
