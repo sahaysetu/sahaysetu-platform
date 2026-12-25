@@ -16,38 +16,25 @@ function between(source, startMarker, endMarker) {
   return source.slice(start, end);
 }
 
-test('patient centre discovery caller matches the verified-centre Worker route', () => {
-  assert.match(app, /api\('\/api\/v1\/labs\?q='/);
-  const route = between(worker, 'if(p==="/api/v1/labs"&&m==="GET")', 'if(p==="/api/v1/diagnostic-tests/search"');
+test('patient centre discovery and catalogue callers use the generic Diagnostic Centre platform', () => {
+  assert.match(app, /api\('\/api\/v1\/diagnostic-services\/search\?q='/);
+  assert.doesNotMatch(app, /api\('\/api\/v1\/labs\?/);
+  assert.doesNotMatch(app, /api\('\/api\/v1\/diagnostic-tests\/search/);
+  assert.match(app, /renderDiagnosticCentreCards/);
+  assert.match(app, /renderGenericServiceCard/);
+  const route = between(worker, 'if(p==="/api/v1/diagnostic-services/search"&&m==="GET")', 'if(p==="/api/v1/diagnostic-services/availability"');
   assert.match(route, /provider_type='laboratory'/);
-  assert.match(route, /verification_status='verified'/);
-  assert.match(route, /is_active=1/);
-  assert.match(route, /name LIKE \? OR description LIKE \? OR locality LIKE \?/);
+  assert.match(route, /s\.publication_status='published'/);
+  assert.match(route, /HAVING MAX\(CASE WHEN sp\.fulfilment_method='visit'/);
 });
-
-test('patient centre catalogue callers remain scoped to the selected centre for tests and packages', () => {
-  assert.match(app, /api\('\/api\/v1\/labs\/'\+encodeURIComponent\(x\.id\)\+'\/tests'\)/);
-  assert.match(app, /api\('\/api\/v1\/lab-packages\?labId='/);
-  const testRoute = between(worker, 'const labTestsMatch=p.match', 'if(p==="/api/v1/applications"');
-  assert.match(testRoute, /t\.lab_id=\?/);
-  assert.match(testRoute, /p\.id=t\.lab_id/);
-  assert.match(testRoute, /p\.provider_type='laboratory'/);
-  const packageRoute = between(worker, 'if(p==="/api/v1/lab-packages"&&m==="GET")', 'if(p==="/api/v1/doctors/availability"');
-  assert.match(packageRoute, /x\.lab_id=\?/);
-  assert.match(packageRoute, /p\.provider_type='laboratory'/);
-  assert.match(packageRoute, /pt\.package_id=\?/);
+test('generic patient cart and booking use one centre and one branch', () => {
+  assert.match(app, /api\('\/api\/v1\/account\/diagnostic-service-cart/);
+  assert.match(app, /api\(generic\?'\/api\/v1\/diagnostic-services\/book'/);
+  const cart = between(worker, 'if(p==="/api/v1/account/diagnostic-service-cart"', 'if(p==="/api/v1/account/diagnostic-cart"');
+  assert.match(cart, /selectedBranchIds=new Set/);
+  assert.match(cart, /diagnostic_cart_service_items/);
+  assert.match(cart, /s\.provider_id=\?/);
 });
-
-test('test comparison displays centre identity and uses the centre-owned offer ID for cart additions', () => {
-  assert.match(app, /api\('\/api\/v1\/diagnostic-tests\/search\?q='/);
-  const route = between(worker, 'if(p==="/api/v1/diagnostic-tests/search"&&m==="GET")', 'const labTestsMatch=p.match');
-  assert.match(route, /JOIN providers p ON p\.id=t\.lab_id/);
-  assert.match(route, /p\.name lab_name/);
-  assert.match(route, /p\.locality/);
-  assert.match(route, /p\.verification_status='verified'/);
-  assert.match(app, /data-test-id="'\+esc\(x\.id\)\+'" data-lab="'\+esc\(x\.lab_id\)/);
-});
-
 test('diagnostic checkout caller sends the selected centre and confirmed patient/price fields to the legacy booking route', () => {
   const submit = between(app, 'async function submitDiagnosticBooking()', 'function continueDiagnosticCheckout()');
   assert.match(submit, /b\.providerId=diagnosticCartLab\|\|b\.providerId/);
