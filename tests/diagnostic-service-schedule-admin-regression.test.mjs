@@ -29,6 +29,20 @@ test('Admin schedule publication requires a verified active offer and supported 
   assert.match(block, /env\.DB\.batch\(statements\)/);
 });
 
+test('bulk schedule publication is Super Admin-only, validates every offer, and commits one atomic batch', () => {
+  const start = worker.indexOf('/api/v1/admin/diagnostic-centre-foundation/schedules/publish-bulk');
+  const end = worker.indexOf('// Central Admin management for the additive Diagnostic Centre foundation.', start);
+  assert.ok(start > 0 && end > start);
+  const block = worker.slice(start, end);
+  assert.match(block, /requireAdmin\\(true\\)/);
+  assert.match(block, /offers.length>20/);
+  assert.match(block, /one Diagnostic Centre and one branch scope/);
+  assert.match(block, /Every selected offer and its parent Diagnostic Centre must be verified/);
+  assert.match(block, /env\\.DB\\.batch\\(statements\\)/);
+  assert.match(block, /diagnostic_service_schedule_bulk_published/);
+  assert.match(adminUi, /id="genericDiagnosticBulkScheduleForm"/);
+  assert.match(adminUi, /schedules\\/publish-bulk/);
+});
 test('schedule publication rejects invalid or overlapping weekly time ranges', () => {
   const start = worker.indexOf('/api/v1/admin/diagnostic-centre-foundation/schedules/publish');
   const end = worker.indexOf('// Central Admin management for the additive Diagnostic Centre foundation.', start);
@@ -41,9 +55,9 @@ test('schedule publication rejects invalid or overlapping weekly time ranges', (
 
 test('Admin UI exposes offer verification and service-specific operating hours', () => {
   assert.match(adminUi, /data-centre-review="service_offer"/);
-  assert.match(adminUi, /id="genericDiagnosticScheduleForm"/);
+  assert.match(adminUi, /id="genericDiagnosticBulkScheduleForm"/);
   assert.match(adminUi, /name="fulfilmentMethod"/);
-  assert.match(adminUi, /name="weekday"/);
+  assert.match(adminUi, /name="bulkWeekday"/);
   assert.match(adminUi, /schedules\/publish/);
   assert.match(adminUi, /centreSchedules:\s*'\/api\/v1\/admin\/diagnostic-centre-foundation\/schedules'/);
 });
