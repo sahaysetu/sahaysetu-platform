@@ -27,12 +27,14 @@ test('generic order item names are exposed to Diagnostic Centre, Admin and Agent
   assert.match(worker, /diagnostic_centre_name/);
 });
 
-test('Search Tests combines legacy tests and generic Diagnostic Centre services', () => {
-  assert.match(app, /api\('\/api\/v1\/diagnostic-tests\/search\?q=/);
-  assert.match(app, /api\('\/api\/v1\/diagnostic-services\/search\?q=/);
-  assert.match(app, /data-service-add/);
+test('patient Diagnostic Centre discovery, featured cards and Search Tests use only generic centre services', () => {
+  assert.ok(app.includes("api('/api/v1/diagnostic-services/search?q="));
+  assert.ok(!app.includes("api('/api/v1/diagnostic-tests/search"));
+  assert.ok(!app.includes("api('/api/v1/labs?"));
+  assert.ok(app.includes('renderDiagnosticCentreCards'));
+  assert.ok(app.includes('renderGenericServiceCard'));
+  assert.ok(app.includes('data-service-add'));
 });
-
 test('generic service cart uses one centre and submits through generic availability and booking APIs', () => {
   assert.match(app, /api\('\/api\/v1\/account\/diagnostic-service-cart/);
   assert.match(app, /api\('\/api\/v1\/diagnostic-services\/availability/);
