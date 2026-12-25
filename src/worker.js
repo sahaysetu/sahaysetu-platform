@@ -483,6 +483,17 @@ if(p==="/api/v1/featured-diagnostics"&&m==="GET"){
  const offers=[{id:row.test1_id,lab_id:row.lab1_id,lab_name:row.lab1_name,locality:row.lab1_locality,test_name:row.test1_name,price_paise:row.test1_price_paise,discount_percent:row.test1_discount_percent,home_collection:!!row.test1_home_collection},{id:row.test2_id,lab_id:row.lab2_id,lab_name:row.lab2_name,locality:row.lab2_locality,test_name:row.test2_name,price_paise:row.test2_price_paise,discount_percent:row.test2_discount_percent,home_collection:!!row.test2_home_collection}].filter(x=>x.id&&x.lab_id&&x.test_name);
  return json({labs:labs.map(withDiagnosticCentreIdentity),offers:offers.map(withDiagnosticCentreIdentity)});
 }
+// Public, read-only department and test catalogue sourced from the Admin Diagnostic Centre Platform.
+if(p==="/api/v1/diagnostic-departments"&&m==="GET"){
+ const rows=await env.DB.prepare("SELECT dp.id,dp.code,dp.display_name,dp.sort_order FROM diagnostic_departments dp WHERE dp.is_active=1 AND EXISTS (SELECT 1 FROM diagnostic_service_definitions d JOIN diagnostic_centre_services s ON s.service_definition_id=d.id JOIN providers pr ON pr.id=s.provider_id JOIN diagnostic_centre_branches b ON b.id=s.branch_id AND b.provider_id=s.provider_id WHERE d.department_id=dp.id AND d.is_active=1 AND pr.provider_type='laboratory' AND pr.verification_status='verified' AND pr.is_active=1 AND s.verification_status='verified' AND s.publication_status='published' AND s.is_active=1 AND s.price_paise IS NOT NULL AND b.verification_status='verified' AND b.is_active=1 AND ((s.supports_centre_visit=1 AND b.supports_centre_visit=1) OR (s.supports_home_collection=1 AND b.supports_home_collection=1))) ORDER BY dp.sort_order,dp.display_name").all();
+ return json({departments:rows.results||[]});
+}
+if(p==="/api/v1/diagnostic-departments/tests"&&m==="GET"){
+ const departmentId=clean(u.searchParams.get("departmentId"),80);
+ if(!departmentId)return json({ok:false,message:"Choose a department."},400);
+ const rows=await env.DB.prepare("SELECT DISTINCT d.id service_definition_id,d.display_name service_name,d.service_code FROM diagnostic_service_definitions d JOIN diagnostic_centre_services s ON s.service_definition_id=d.id JOIN providers pr ON pr.id=s.provider_id JOIN diagnostic_centre_branches b ON b.id=s.branch_id AND b.provider_id=s.provider_id WHERE d.department_id=? AND d.is_active=1 AND pr.provider_type='laboratory' AND pr.verification_status='verified' AND pr.is_active=1 AND s.verification_status='verified' AND s.publication_status='published' AND s.is_active=1 AND s.price_paise IS NOT NULL AND b.verification_status='verified' AND b.is_active=1 AND ((s.supports_centre_visit=1 AND b.supports_centre_visit=1) OR (s.supports_home_collection=1 AND b.supports_home_collection=1)) ORDER BY d.display_name COLLATE NOCASE,d.service_code").bind(departmentId).all();
+ return json({tests:rows.results||[]});
+}
 // Patient-facing generic Diagnostic Centre catalogue and date availability.
 if(p==="/api/v1/diagnostic-services/search"&&m==="GET"){
  const q=clean(u.searchParams.get("q"),100).toLowerCase(),departmentId=clean(u.searchParams.get("departmentId"),80),providerId=clean(u.searchParams.get("providerId"),80),method=clean(u.searchParams.get("method"),10);
