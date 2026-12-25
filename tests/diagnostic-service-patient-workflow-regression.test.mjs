@@ -37,3 +37,54 @@ test('generic checkout uses a plain time input rather than generated patient-fac
   assert.match(app, /Common available hours:/);
   assert.match(app, /Choose any time within these ranges/);
 });
+
+test('generic booking persists patient demographics, centre identity, service snapshots and home collection assignment', () => {
+  const route = between(worker, 'if(p==="/api/v1/diagnostic-services/book"&&m==="POST")', 'if(p==="/api/v1/requests"&&m==="POST")');
+  assert.ok(route.includes('patient_age,patient_sex'));
+  assert.ok(route.includes('key,age,sex'));
+  assert.ok(route.includes('INSERT INTO diagnostic_orders(request_ref,lab_id,collection_method'));
+  assert.ok(route.includes('INSERT INTO diagnostic_order_service_items'));
+  assert.ok(route.includes('service_name_snapshot'));
+  assert.ok(route.includes('INSERT INTO diagnostic_service_schedule_reservations'));
+  assert.ok(route.includes('if(method==="home")'));
+  assert.ok(route.includes('INSERT INTO collection_jobs'));
+  assert.ok(route.includes('diagnostic_service_booking_created'));
+});
+
+test('patient account and reference tracking resolve the Diagnostic Centre name and generic service labels', () => {
+  const account = between(worker, 'if(p==="/api/v1/account/requests"&&m==="GET")', 'if(p==="/api/v1/account/applications"&&m==="POST")');
+  const tracking = between(worker, 'if(p==="/api/v1/track"&&m==="POST")', 'if(p==="/api/v1/account/provider/document"');
+  assert.ok(account.includes('p.name diagnostic_lab_name'));
+  assert.ok(account.includes('sr.patient_age,sr.patient_sex'));
+  assert.ok(account.includes('withDiagnosticCentreIdentity(item)'));
+  assert.ok(account.includes('diagnostic_order_service_items'));
+  assert.ok(tracking.includes('p.name diagnostic_lab_name'));
+  assert.ok(tracking.includes('withDiagnosticCentreIdentity(r)'));
+  assert.ok(tracking.includes('diagnostic_order_service_items'));
+  assert.ok(app.includes('diagnostic_lab_name'));
+});
+
+test('Admin, Diagnostic Centre and Agent data feeds include patient age, sex, centre name and service names', () => {
+  const admin = between(worker, 'if(p==="/api/v1/admin/requests"&&m==="GET")', 'if(p==="/api/v1/admin/requests/status"&&m==="POST")');
+  const agent = between(worker, 'if(p==="/api/v1/agent/dashboard"&&m==="GET")', 'if(p==="/api/v1/agent/job/update"&&m==="POST")');
+  const centre = between(worker, 'if(p==="/api/v1/account/provider"&&m==="GET")', 'if(p==="/api/v1/lab-packages"&&m==="GET")');
+  for (const route of [admin, agent, centre]) {
+    assert.ok(route.includes('patient_age'));
+    assert.ok(route.includes('patient_sex'));
+    assert.ok(route.includes('lab_name'));
+  }
+  assert.ok(admin.includes('diagnostic_order_service_items'));
+  assert.ok(agent.includes('diagnostic_order_service_items'));
+  assert.ok(centre.includes('diagnostic_order_service_items'));
+});
+
+test('patient, Admin, Diagnostic Centre and Agent cards render age, sex and Diagnostic Centre identity', () => {
+  assert.ok(app.includes('<strong>Age / sex:</strong>'));
+  assert.ok(app.includes('diagnosticCentreName(r)'));
+  assert.ok(app.includes('Patient age / sex'));
+  assert.ok(app.includes('Diagnostic Centre'));
+  const adminUi = readFileSync(new URL('../public/admin-centre.js', import.meta.url), 'utf8');
+  assert.ok(adminUi.includes("['Age','patient_age'"));
+  assert.ok(adminUi.includes("['Sex','patient_sex'"));
+  assert.ok(adminUi.includes("['Diagnostic Centre','diagnostic_centre_name'"));
+});
