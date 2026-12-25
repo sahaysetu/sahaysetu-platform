@@ -16,6 +16,7 @@ Migration 0051 therefore adds a separate generic cart-item table, booking-contex
 - The captured Preview baseline already contains a global partial unique index on non-NULL `service_requests.idempotency_key`; migration 0051 does not create a duplicate index.
 
 - Generic cart items reference the existing cart header through the composite key `(user_id, provider_id) → (diagnostic_carts.user_id, diagnostic_carts.lab_id)`.
+- Generic cart items persist the selected branch as well as the centre. The Worker validates that every item belongs to one verified branch and restores that branch after account-cart sync, so branch-specific schedules are not lost.
 - Generic order context references the existing order header through `(request_ref, provider_id) → (diagnostic_orders.request_ref, diagnostic_orders.lab_id)`.
 - Each generic order item must match both its booking context centre and its centre-service offer centre.
 - Branch references must belong to the selected centre.
@@ -25,18 +26,11 @@ Migration 0051 therefore adds a separate generic cart-item table, booking-contex
 
 ## Deliberate boundary
 
-This migration is only the generic cart/order-item persistence foundation. It does **not** make generic services bookable. The next source phase must implement and test:
-1. service-specific schedule publication and date/time availability;
-2. patient catalogue search and one-centre cart operations;
-3. server-side price, branch, fulfilment and preparation validation;
-4. idempotent request/order creation and Admin/centre/agent read paths;
-5. patient tracking and history snapshots.
-
-Do not publish generic offers or expose them to patient checkout until those paths are complete. Existing pathology booking continues through its current routes and tables.
+This migration remains the generic cart/order-item persistence foundation. The current `main` Worker source includes generic service search, method-specific availability, branch-aware account carts, preparation acknowledgement, server-side price confirmation, idempotent booking, and generic order snapshots. Existing pathology booking continues through its current routes and tables. These paths remain source-only until the missing migrations are safely applied and the existing Preview runtime can be validated; do not treat source tests as proof of deployed behaviour.
 
 ## Verification performed
 
-An executable Node `node:sqlite` regression test has been added to apply the captured pre-0050 Preview schema snapshot followed by migrations 0050–0053 and exercise centre ownership, idempotency, order snapshots, schedule capacity and cancellation release. The repository execution container does not currently have a checkout and cannot reach GitHub directly, so this new test has **not yet been run**. The previous focused SQL check predates the latest 0051 edit and is not treated as validation of the current file.
+An executable Node `node:sqlite` regression test applies the captured pre-0050 Preview schema snapshot followed by migrations 0049–0053 and exercises centre ownership, branch ownership, idempotency, order snapshots, schedule capacity and cancellation release. The Cloudflare Workers Build verification run `3ede885c-79f8-4c86-b382-1737a461c89f` executed `npm run verify`: **252 tests passed, 0 failed, 0 skipped**. The deploy command was temporarily replaced with a no-op for that run and restored afterward.
 
 Migration 0051 has **not** been applied to Preview D1.
 
