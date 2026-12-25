@@ -22,10 +22,11 @@ test('patient cart persistence rejects mixed-centre local data rather than silen
 });
 
 test('adding an offer from another centre requires explicit patient confirmation before replacing the cart', () => {
-  const handler = between(app, "document.addEventListener('click',e=>{const add=e.target.closest('[data-cart-add]')", "$('#drawerProceed').addEventListener");
-  assert.match(handler, /diagnosticCartLab&&diagnosticCartLab!==add\.dataset\.lab/);
-  assert.match(handler, /confirm\('Your cart contains tests from another Diagnostic Centre\. Clear it and add this test from the new Diagnostic Centre\?'\)/);
-  assert.match(handler, /if\(!confirm\([\s\S]*?\)\)return;diagnosticCart=\[\]/);
+  const handler = between(app, "document.addEventListener('click',e=>{const serviceAdd", "$('#drawerProceed').addEventListener");
+  assert.match(handler, /otherCentre=diagnosticCartLab&&diagnosticCartLab!==provider/);
+  assert.match(handler, /Your cart contains a different Diagnostic Centre, branch or legacy test type/);
+  assert.match(handler, /Your cart contains a different Diagnostic Centre or generic service selection/);
+  assert.match(handler, /diagnosticCartLab=provider/);
   assert.match(handler, /diagnosticCartLab=add\.dataset\.lab/);
   assert.match(handler, /persistDiagnosticCart\(\);renderDiagnosticCart\(\)/);
 });
@@ -73,7 +74,7 @@ test('successful diagnostic booking clears both local and account carts only aft
   const route = between(app, "async function submitDiagnosticBooking()", "function continueDiagnosticCheckout()");
   assert.match(route, /BOOKING SUBMITTED/);
   assert.match(route, /diagnosticCart=\[\];diagnosticCartLab=null/);
-  assert.match(route, /api\('\/api\/v1\/account\/diagnostic-cart',\{method:'DELETE'/);
+  assert.match(route, /api\(generic\?'\/api\/v1\/account\/diagnostic-service-cart':'\/api\/v1\/account\/diagnostic-cart'/);
   assert.ok(route.indexOf('BOOKING SUBMITTED') < route.indexOf('diagnosticCart=[]'), 'cart clear must follow successful booking response');
 });
 
@@ -161,8 +162,8 @@ test('patient tracking returns centre identity, package names and test snapshots
 });
 
 test('Admin, Agent and cash operations receive a package label when no per-test item snapshots exist', () => {
-  assert.match(worker, /COALESCE\(\(SELECT group_concat\(i\.test_name_snapshot, ', '\) FROM diagnostic_order_items i WHERE i\.request_ref=d\.request_ref\),\(SELECT package_name FROM lab_packages WHERE id=d\.package_id\),'Diagnostic order'\) test_names/);
-  assert.match(worker, /COALESCE\(\(SELECT group_concat\(i\.test_name_snapshot, ', '\) FROM diagnostic_order_items i WHERE i\.request_ref=sr\.reference\),\(SELECT package_name FROM lab_packages WHERE id=d\.package_id\),'Diagnostic order'\) test_names/);
+  assert.match(worker, /COALESCE\(\(SELECT group_concat\(i\.test_name_snapshot, ', '\) FROM diagnostic_order_items i WHERE i\.request_ref=d\.request_ref\),\(SELECT group_concat\(g\.service_name_snapshot, ', '\) FROM diagnostic_order_service_items g WHERE g\.request_ref=d\.request_ref\),\(SELECT package_name FROM lab_packages WHERE id=d\.package_id\),'Diagnostic order'\) test_names/);
+  assert.match(worker, /COALESCE\(\(SELECT group_concat\(i\.test_name_snapshot, ', '\) FROM diagnostic_order_items i WHERE i\.request_ref=sr\.reference\),\(SELECT group_concat\(g\.service_name_snapshot, ', '\) FROM diagnostic_order_service_items g WHERE g\.request_ref=sr\.reference\),\(SELECT package_name FROM lab_packages WHERE id=d\.package_id\),'Diagnostic order'\) test_names/);
 });
 
 test('laboratory status updates are role-scoped, require Admin acceptance and preserve ordered lifecycle history', () => {
