@@ -273,3 +273,6 @@ body.admin-app .admin-stats{
 .section-table-search-count{color:#667b85;font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
 [data-section-table-row][hidden],[data-section-table-empty][hidden]{display:none!important}
 @media(max-width:520px){.section-table-search{grid-template-columns:minmax(0,1fr)}.section-table-search-count{white-space:normal}}
+
+/* Independent branch hours for each fulfilment method */
+.branch-fulfilment-schedule{display:grid;gap:12px;padding:16px;border:1px solid #d8e3e7;border-radius:12px;background:#fbfdfd;margin:12px 0}.branch-fulfilment-schedule h4{margin:0;color:#173447}.branch-fulfilment-schedule .schedule-weekdays{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.branch-fulfilment-schedule .schedule-time-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}@media(max-width:640px){.branch-fulfilment-schedule .schedule-weekdays{grid-template-columns:repeat(2,minmax(0,1fr))}.branch-fulfilment-schedule .schedule-time-row{grid-template-columns:minmax(0,1fr)}}
