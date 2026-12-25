@@ -22,16 +22,21 @@ CREATE TABLE IF NOT EXISTS diagnostic_cart_service_items (
  user_id TEXT NOT NULL,
  provider_id TEXT NOT NULL,
  centre_service_id TEXT NOT NULL,
+ branch_id TEXT,
  added_at TEXT NOT NULL DEFAULT (datetime('now')),
  PRIMARY KEY(user_id,centre_service_id),
  FOREIGN KEY(user_id,provider_id)
   REFERENCES diagnostic_carts(user_id,lab_id) ON DELETE CASCADE,
  FOREIGN KEY(centre_service_id,provider_id)
-  REFERENCES diagnostic_centre_services(id,provider_id) ON DELETE CASCADE
+  REFERENCES diagnostic_centre_services(id,provider_id) ON DELETE CASCADE,
+ FOREIGN KEY(branch_id,provider_id)
+  REFERENCES diagnostic_centre_branches(id,provider_id) ON DELETE RESTRICT
 );
 
 CREATE INDEX IF NOT EXISTS idx_diagnostic_cart_service_items_centre
  ON diagnostic_cart_service_items(provider_id,centre_service_id);
+CREATE INDEX IF NOT EXISTS idx_diagnostic_cart_service_items_branch
+ ON diagnostic_cart_service_items(provider_id,branch_id);
 
 -- Shared booking context is the authoritative centre/branch/fulfilment
 -- selection for all generic items in one request. It is tied to the existing
