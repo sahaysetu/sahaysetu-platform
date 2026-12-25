@@ -4,27 +4,31 @@ import { readFileSync } from 'node:fs';
 
 const worker = readFileSync(new URL('../src/worker.js', import.meta.url), 'utf8');
 
-test('patient discovery returns only verified, active, published services with published availability', () => {
+test('patient discovery returns only verified, active, published centre offers at active branches', () => {
   const start = worker.indexOf('/api/v1/diagnostic-services/search');
   const end = worker.indexOf('if(p==="/api/v1/diagnostic-services/availability"', start);
   assert.ok(start > 0 && end > start);
   const block = worker.slice(start, end);
-  for (const condition of ["p.verification_status='verified'","p.is_active=1","s.verification_status='verified'","s.publication_status='published'","s.is_active=1","sp.status='published'"]) assert.ok(block.includes(condition), condition);
+  for (const condition of ["p.verification_status='verified'","p.is_active=1","s.verification_status='verified'","s.publication_status='published'","s.is_active=1","s.branch_id IS NOT NULL","b.verification_status='verified'","b.is_active=1"]) assert.ok(block.includes(condition), condition);
   assert.match(block, /centre_visit_available/);
   assert.match(block, /home_collection_available/);
   assert.match(block, /final_price_paise/);
+  assert.match(block, /branch_opening_time/);
+  assert.match(block, /branch_operating_days/);
 });
 
-test('date availability is scoped to the selected centre service, branch and fulfilment method', () => {
+test('date availability is scoped to the selected centre service and branch operating hours', () => {
   const start = worker.indexOf('/api/v1/diagnostic-services/availability');
   const end = worker.indexOf('if(p==="/api/v1/labs"', start);
   assert.ok(start > 0 && end > start);
   const block = worker.slice(start, end);
-  assert.match(block, /sp\.branch_id IS \?/);
-  assert.match(block, /sp\.fulfilment_method=\?/);
-  assert.match(block, /diagnostic_service_schedule_exceptions/);
-  assert.match(block, /scheduleWindowId/);
-  assert.match(block, /scheduleExceptionId/);
+  assert.match(block, /s\.branch_id=\?/);
+  assert.match(block, /b\.provider_id=s\.provider_id/);
+  assert.match(block, /b\.operating_days/);
+  assert.match(block, /b\.opening_time/);
+  assert.match(block, /branch_operating_hours/);
+  assert.match(block, /Asia\/Kolkata/);
+  assert.doesNotMatch(block, /diagnostic_service_schedule_exceptions|scheduleWindowId|scheduleExceptionId/);
   assert.doesNotMatch(block, /remaining:Math\.max\(0,capacity-count\)/);
 });
 
