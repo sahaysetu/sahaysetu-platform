@@ -934,7 +934,7 @@ test("homepage presents two patient journeys and preserves diagnostic cart fulfi
   assert.match(app, /collectionAddress\.required=diagnostic/, "diagnostic checkout requires a complete address for both fulfilment methods");
   assert.match(app, /collectionPincode/);
   assert.match(app, /diagnosticCartLab&&diagnosticCartLab!==add\.dataset\.lab/, "cart remains restricted to one laboratory");
-  assert.match(app, /Both Centre Visit and Home Collection are available for this selection/);
+  assert.match(app, /Both Centre Visit and Home Collection are available for every selected service/);
 });
 
 
