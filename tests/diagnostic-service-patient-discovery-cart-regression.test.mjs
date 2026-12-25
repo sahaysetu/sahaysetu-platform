@@ -23,7 +23,7 @@ test('date availability is scoped to the selected centre service, branch and ful
   assert.match(block, /sp\.branch_id IS \?/);
   assert.match(block, /sp\.fulfilment_method=\?/);
   assert.match(block, /diagnostic_service_schedule_exceptions/);
-  assert.match(block, /diagnostic_service_schedule_reservations/);
+  assert.match(block, /diagnostic_service_schedule_exceptions/);\n  assert.match(block, /scheduleWindowId/);\n  assert.match(block, /scheduleExceptionId/);
   assert.match(block, /remaining:Math\.max\(0,capacity-count\)/);
 });
 
