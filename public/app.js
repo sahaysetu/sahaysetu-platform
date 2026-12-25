@@ -32,26 +32,12 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('input',e=>{const input=e.target.closest('[data-doctor-clinic-search]');if(!input)return;const panel=input.closest('.doctor-clinic-panel'),q=input.value.trim().toLowerCase();let count=0;panel.querySelectorAll('.doctor-clinic-item').forEach(item=>{const show=!q||item.textContent.toLowerCase().includes(q);item.hidden=!show;if(show)count++});panel.querySelector('.doctor-clinic-empty').hidden=count>0});
 function renderCards(target,items,type){
- const node=$(target);
- if(!items.length){node.innerHTML='<p class="muted">No verified '+(type==='doctor'?'doctors':'laboratories')+' are listed yet. Please check again later.</p>';return}
- if(type==='doctor')doctorDirectoryItems=items;node.innerHTML=items.map((x,i)=>type==='doctor'?renderDoctorCard(x,i):'<article class="provider-card"><span class="verified">✓ Verified listing</span><h3>'+esc(x.name)+'</h3><p>'+esc(type==='doctor'?(x.specialty||'Medical practitioner'):(x.description||'Diagnostic Centre services'))+'</p><small>'+esc(x.locality||'Locality not specified')+'</small>'+(type==='laboratory'?'<div class="test-catalogue" id="tests-'+esc(x.id)+'"><small>Loading catalogue…</small></div>':'')+'<button class="text-btn" data-book="'+esc(x.id)+'" data-type="'+type+'">Request '+(type==='doctor'?'appointment':'diagnostic service')+' →</button></article>').join('');
- if(type==='laboratory'){items.forEach(async x=>{
-  const target=$('#tests-'+CSS.escape(x.id));
-  try{
-   const responses=await Promise.all([api('/api/v1/labs/'+encodeURIComponent(x.id)+'/tests'),api('/api/v1/lab-packages?labId='+encodeURIComponent(x.id))]);
-   const tests=responses[0].items||[],packs=responses[1].items||[];
-   const entries=tests.map(t=>{
-    const price=t.price_paise===null?'Price on request':'₹'+(Number(t.price_paise)/100).toFixed(2),discount=Number(t.discount_percent)||0;
-    const final=t.price_paise===null?'':' · Pay ₹'+(Number(t.price_paise)*(100-discount)/10000).toFixed(2);
-    return '<div class="catalogue-result" data-catalogue-item data-search-text="'+esc(t.test_name.toLowerCase())+'"><div class="catalogue-result-info"><b>'+esc(t.test_name)+'</b><small>'+price+(discount>0?' · '+discount+'% OFF'+final:'')+(t.home_collection?' · Home collection':'')+'</small></div><button type="button" class="text-btn" data-cart-add data-test-id="'+esc(t.id)+'" data-lab="'+esc(x.id)+'" data-test-name="'+esc(t.test_name)+'" data-price-paise="'+Number(t.price_paise||0)+'" data-discount="'+discount+'" data-home="'+(t.home_collection?1:0)+'" '+(t.price_paise===null?'disabled':'')+'>Add to cart</button></div>';
-   }).join('');
-   const packageEntries=packs.map(pkg=>'<div class="catalogue-result" data-catalogue-item data-search-text="'+esc(pkg.package_name.toLowerCase())+'"><div class="catalogue-result-info"><b>'+esc(pkg.package_name)+'</b><small>Package · ₹'+(Number(pkg.price_paise)/100).toFixed(2)+(Number(pkg.discount_percent)>0?' · '+Number(pkg.discount_percent)+'% OFF':'')+(pkg.home_collection?' · Home collection':'')+'</small></div><button type="button" class="text-btn" data-select-package="'+esc(pkg.id)+'" data-lab="'+esc(x.id)+'" data-home="'+(pkg.home_collection?1:0)+'" data-package-name="'+esc(pkg.package_name)+'" data-price-paise="'+Number(pkg.price_paise||0)+'" data-discount="'+Number(pkg.discount_percent||0)+'">Select</button></div>').join('');
-   const count=tests.length+packs.length;
-   target.innerHTML=count?'<details class="lab-catalogue-dropdown"><summary><span>Browse tests & packages</span><span class="catalogue-count">'+count+' available</span></summary><div class="catalogue-dropdown-body"><label class="catalogue-search-wrap"><span class="sr-only">Search this Diagnostic Centre tests and packages</span><input type="search" class="catalogue-search" placeholder="Search tests or packages…" autocomplete="off"></label><div class="catalogue-results">'+entries+packageEntries+'</div><p class="catalogue-no-results" hidden>No matching tests or packages.</p></div></details>':'<small class="muted">No tests or packages currently published.</small>';
-  }catch{target.textContent='Test catalogue temporarily unavailable.'}
- })}
+ const node=$(target);if(!node)return;
+ if(type!=='doctor'){node.innerHTML='<p class="muted">Diagnostic discovery is provided by the Diagnostic Centre Platform.</p>';return;}
+ if(!items.length){node.innerHTML='<p class="muted">No verified doctors are listed yet. Please check again later.</p>';return;}
+ doctorDirectoryItems=items;
+ node.innerHTML=items.map((x,i)=>renderDoctorCard(x,i)).join('');
 }
-document.addEventListener('input',e=>{const input=e.target.closest('.catalogue-search');if(!input)return;const box=input.closest('.lab-catalogue-dropdown'),q=input.value.trim().toLowerCase();let shown=0;box.querySelectorAll('[data-catalogue-item]').forEach(item=>{const match=!q||item.dataset.searchText.includes(q);item.hidden=!match;if(match)shown++});box.querySelector('.catalogue-no-results').hidden=shown>0});
 async function loadDoctors(){try{const d=await api('/api/v1/doctors?q='+encodeURIComponent($('#doctorSearch').value));renderCards('#doctorList',d.items,'doctor')}catch(e){$('#doctorList').textContent=e.message}}
 function moveDoctorCarousel(direction){
  const rail=$('#doctorList');if(!rail)return;
