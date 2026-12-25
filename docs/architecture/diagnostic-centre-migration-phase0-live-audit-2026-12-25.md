@@ -21,7 +21,9 @@ All database checks below were read-only. D1 query metadata reported `changed_db
 |---|---:|
 | D1 migration ledger | 55 records |
 | Active canonical legacy diagnostic test catalogue | 37 |
-| Active legacy centre-specific test offers (`lab_tests`) | 185 |
+| Active legacy centre-specific test rows (`lab_tests`, including inactive provider) | 185 |
+| Active test offers at verified, active centres | 148 (37 each at Apollo, Lupin, ML Jain and Organ) |
+| Active test rows attached to pending/inactive Laldighi profile | 37 (must not be republished) |
 | Legacy package records | 30, all inactive |
 | Generic diagnostic departments | 6 |
 | Generic service definitions | 3 |
@@ -66,7 +68,7 @@ The current patient homepage still uses legacy endpoints:
 
 Live API checks confirmed that the legacy featured endpoint returns two featured centres and two featured offers. The legacy laboratory directory returns four centres. The generic catalogue search returns six offers in total (two matching CBC). Therefore the screenshot's featured cards/offers are still being supplied by the legacy catalogue, not the new platform.
 
-The 30 legacy package rows are currently all inactive. They must remain preserved, but they are not an active patient-facing migration blocker unless packages are reactivated or explicitly brought back into scope.
+The 30 legacy package rows are currently all inactive. They must remain preserved, but they are not an active patient-facing migration blocker unless packages are reactivated or explicitly brought back into scope. Of the 185 active legacy test rows, 148 belong to the four verified, active centres (37 each at Apollo, Lupin, ML Jain and Organ); the remaining 37 belong to Laldighi Medical Centre, whose provider profile is pending and inactive. Those 37 must not be republished by the migration.
 
 ## Backend call-chain findings
 
