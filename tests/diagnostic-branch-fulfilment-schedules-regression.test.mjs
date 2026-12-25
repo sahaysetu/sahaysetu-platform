@@ -36,9 +36,9 @@ test('patient availability and final booking validation use the selected fulfilm
   const availability = worker.slice(worker.indexOf('if(p==="/api/v1/diagnostic-services/availability"'), worker.indexOf('if(p==="/api/v1/labs"'));
   const booking = worker.slice(worker.indexOf('if(p==="/api/v1/diagnostic-services/book"'), worker.indexOf('if(p==="/api/v1/requests"'));
   for (const route of [availability, booking]) {
-    assert.match(route, /method==="visit"\?[^:]*centre_visit_operating_days/);
-    assert.match(route, /method==="visit"\?[^:]*centre_visit_opening_time/);
-    assert.match(route, /method==="visit"\?[^:]*centre_visit_closing_time/);
+    assert.ok(route.includes('method==="visit"?row.centre_visit_operating_days:row.home_collection_operating_days') || route.includes('method==="visit"?branch.centre_visit_operating_days:branch.home_collection_operating_days'));
+    assert.ok(route.includes('method==="visit"?row.centre_visit_opening_time:row.home_collection_opening_time') || route.includes('method==="visit"?branch.centre_visit_opening_time:branch.home_collection_opening_time'));
+    assert.ok(route.includes('method==="visit"?row.centre_visit_closing_time:row.home_collection_closing_time') || route.includes('method==="visit"?branch.centre_visit_closing_time:branch.home_collection_closing_time'));
     assert.match(route, /home_collection_operating_days/);
     assert.match(route, /home_collection_opening_time/);
     assert.match(route, /home_collection_closing_time/);
