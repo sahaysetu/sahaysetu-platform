@@ -100,18 +100,18 @@ test('Centre Visit does not require Home Collection address or PIN details', () 
   assert.match(checkout, /if\(home&&pinValue\.length!==6\)/);
   assert.match(checkout, /if\(!home&&pinValue&&pinValue\.length!==6\)/);
   const booking = between(worker, 'if(p==="/api/v1/diagnostic-services/book"', 'if(p==="/api/v1/requests"&&m==="POST")');
-  assert.match(booking, /method==="home"/);
-  assert.match(booking, /address\\.length<8/);
-  assert.match(booking, /\\\\d\\{6\\}\\\\s\\*\\$/);
+  assert.ok(booking.includes('method==="home"'));
+  assert.ok(booking.includes('address.length<8'));
+  assert.ok(booking.includes(String.raw`\d{6}\s*$`));
 });
 
 
 test('legacy diagnostic Centre Visit does not require an address or PIN, while Home Collection requires a six-digit PIN', () => {
   const route = between(worker, 'if(p==="/api/v1/requests"&&m==="POST")', 'if(p==="/api/v1/track"');
-  assert.match(route, /clean\\(b\\.collectionMethod,10\\)==='home'/);
-  assert.match(route, /addressSnapshot\\.length<10/);
-  assert.match(route, /\\\\d\\{6\\}\\\\s\\*\\$/);
-  assert.match(route, /if\\(!\\["visit","home"\\]\\.includes\\(method\\)/);
+  assert.ok(route.includes("clean(b.collectionMethod,10)==='home'"));
+  assert.ok(route.includes('addressSnapshot.length<10'));
+  assert.ok(route.includes(String.raw`\d{6}\s*$`));
+  assert.ok(route.includes('["visit","home"].includes(method)'));
 });
 
 test('generic booking review displays the Diagnostic Centre name, not its internal provider ID', () => {
