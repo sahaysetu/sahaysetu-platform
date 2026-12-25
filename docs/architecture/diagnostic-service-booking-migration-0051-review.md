@@ -13,7 +13,7 @@ Migration 0051 therefore adds a separate generic cart-item table, booking-contex
 
 ## Integrity rules
 
-- A partial unique index protects non-NULL booking idempotency keys across legacy and generic request submission paths.
+- The captured Preview baseline already contains a global partial unique index on non-NULL `service_requests.idempotency_key`; migration 0051 does not create a duplicate index.
 
 - Generic cart items reference the existing cart header through the composite key `(user_id, provider_id) → (diagnostic_carts.user_id, diagnostic_carts.lab_id)`.
 - Generic order context references the existing order header through `(request_ref, provider_id) → (diagnostic_orders.request_ref, diagnostic_orders.lab_id)`.
@@ -36,17 +36,11 @@ Do not publish generic offers or expose them to patient checkout until those pat
 
 ## Verification performed
 
-The SQL was executed against a disposable in-memory SQLite schema constructed from the exact parent table definitions returned by the read-only Preview D1 schema inspection. The check confirmed:
-- migration SQL executes successfully;
-- `PRAGMA foreign_key_check` returns no violations;
-- a cart item with a different provider is rejected;
-- a booking context with a different provider than its diagnostic order is rejected;
-- the legacy pathology order-item `lab_test_id` remains NOT NULL;
-- a valid generic order item can be inserted with price snapshots.
+An executable Node `node:sqlite` regression test has been added to apply the captured pre-0050 Preview schema snapshot followed by migrations 0050–0053 and exercise centre ownership, idempotency, order snapshots, schedule capacity and cancellation release. The repository execution container does not currently have a checkout and cannot reach GitHub directly, so this new test has **not yet been run**. The previous focused SQL check predates the latest 0051 edit and is not treated as validation of the current file.
 
-This is a focused SQLite compatibility check, not a full migration-suite or Worker integration test. Migration 0051 has **not** been applied to Preview D1.
+Migration 0051 has **not** been applied to Preview D1.
 
 
 ## Idempotency integrity
 
-Migration 0051 adds a partial unique index over non-NULL `service_requests.idempotency_key` values. The generic booking endpoint checks for an existing request before availability checks, then relies on the unique index as the final concurrency guard.
+The captured Preview baseline and current live Preview D1 both already contain `idx_service_requests_global_idempotency`, a partial unique index over non-NULL `service_requests.idempotency_key` values. Migration 0051 deliberately does not add a second index. The generic booking endpoint checks for an existing request before availability checks, then relies on the existing unique index as the final concurrency guard.
