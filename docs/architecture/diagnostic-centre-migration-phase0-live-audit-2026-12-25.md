@@ -129,18 +129,19 @@ Version 158 adds an explicit **Price on request** control to new and edited gene
 6. **Packages:** all 30 legacy package records are inactive. Preserve them; do not reactivate or migrate them without a separate product decision.
 7. **Single patient path:** after coverage and schedules pass acceptance, make the generic catalogue/cart/booking path authoritative for all new diagnostic bookings. Keep legacy read compatibility for historical bookings.
 8. **End-to-end verification:** verify Admin coordination, cash reconciliation, centre status/report workflow, home collection assignment, agent milestones, completion and patient tracking using the same generic booking reference.
-9. **Documentation drift:** earlier architecture notes describe generic migrations and routes as not yet applied/deployed. Those notes must be reconciled with the live 55-entry D1 ledger and current Preview version before future implementation decisions.
+9. **Migration source and documentation drift:** the live D1 ledger contains 55 entries, but the current repository tree has no SQL migration directory and `package.json` has no migration runner or Cloudflare Build configuration. Earlier architecture notes also describe generic migrations and routes as not yet applied/deployed. Reconstruct and review the migration source before authoring or applying another D1 migration; reconcile the old notes with the live ledger and Preview version.
 
 ## Safe implementation sequence
 
 1. Freeze the current Preview baseline and preserve the existing legacy tables/records.
-2. Build an explicit mapping from the 37 canonical test catalogue records to reviewed generic service definitions/departments.
-3. Map each active legacy centre-specific test offer to a generic offer, preserving provider identity, price, discount, fulfilment flags, activity state and offer history. Use a compatibility mapping table rather than changing historical IDs.
-4. Review branch coverage and publish generic schedules from Admin-approved hours/windows. Keep the patient booking UI unavailable for an offer/method until a real schedule is published.
-5. Add the patient-facing featured-centre/featured-offer read model on the new platform and switch homepage cards to it.
-6. Switch Search Tests to generic-only after all active offers are represented and searchable. Preserve the one-centre-per-cart rule and existing login/create-account overlay.
-7. Make all new bookings use the generic booking endpoint and verify the same reference across Admin, cash, centre, agent and tracking workflows.
-8. Retain legacy APIs/tables as read-only compatibility for historical requests until dependency scans and acceptance tests prove they are no longer required. Retire redundant code only after that gate passes.
+2. Reconstruct and review the missing migration source/ledger process before adding a new D1 schema change.
+3. Build an explicit mapping from the 37 canonical test catalogue records to reviewed generic service definitions/departments.
+4. Map each active legacy centre-specific test offer to a generic offer, preserving provider identity, price, discount, fulfilment flags, activity state and offer history. Use a compatibility mapping table rather than changing historical IDs.
+5. Review branch coverage and publish generic schedules from Admin-approved hours/windows. Keep the patient booking UI unavailable for an offer/method until a real schedule is published.
+6. Add the patient-facing featured-centre/featured-offer read model on the new platform and switch homepage cards to it.
+7. Switch Search Tests to generic-only after all active offers are represented and searchable. Preserve the one-centre-per-cart rule and existing login/create-account overlay.
+8. Make all new bookings use the generic booking endpoint and verify the same reference across Admin, cash, centre, agent and tracking workflows.
+9. Retain legacy APIs/tables as read-only compatibility for historical requests until dependency scans and acceptance tests prove they are no longer required. Retire redundant code only after that gate passes.
 
 ## Explicit non-actions
 
