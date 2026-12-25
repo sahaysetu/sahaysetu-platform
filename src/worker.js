@@ -3,7 +3,7 @@ const H={"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-st
 const json=(d,s=200)=>new Response(JSON.stringify(d),{status:s,headers:H});
 const clean=(v,n=200)=>String(v??"").trim().replace(/[<>]/g,"").slice(0,n);
 // Add canonical Diagnostic Centre identity fields without changing legacy provider, role, or database identifiers.
-const withDiagnosticCentreIdentity=row=>{if(!row)return row;const id=row.lab_id??row.provider_id??row.id??null,name=row.lab_name??row.diagnostic_lab_name??row.name??null;return {...row,diagnostic_centre_id:id,diagnostic_centre_name:name,diagnostic_centre:{id,name,type:"diagnostic_centre"}}};
+const withDiagnosticCentreIdentity=row=>{if(!row)return row;const id=row.lab_id??row.provider_id??row.diagnostic_centre_id??row.id??null,name=row.lab_name??row.diagnostic_lab_name??row.diagnostic_centre_name??row.name??null;return {...row,diagnostic_centre_id:id,diagnostic_centre_name:name,diagnostic_centre:{id,name,type:"diagnostic_centre"}}};
 const REF_ALPHABET="23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 const ref=()=>{const bytes=crypto.getRandomValues(new Uint8Array(6));return "SS-"+Array.from(bytes,b=>REF_ALPHABET[b&31]).join("");};
 const today=()=>{const d=new Date(Date.now()+330*60000);return `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,"0")}-${String(d.getUTCDate()).padStart(2,"0")}`};
