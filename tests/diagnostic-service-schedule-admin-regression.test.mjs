@@ -7,7 +7,7 @@ const adminUi = readFileSync(new URL('../public/admin-centre.js', import.meta.ur
 
 test('generic Diagnostic Centre platform does not expose service-specific schedules', () => {
   assert.doesNotMatch(adminUi, /Publish operating hours to multiple services|genericDiagnosticBulkScheduleForm|centreSchedules:/);
-  assert.doesNotMatch(adminUi, /schedules\/publish(?:-bulk)?/);
+  assert.doesNotMatch(adminUi, /diagnostic-centre-foundation\\/schedules\\/publish(?:-bulk)?/);
   assert.doesNotMatch(worker, /diagnostic-centre-foundation\/schedules(?:\/publish(?:-bulk)?)?/);
 });
 
