@@ -23,6 +23,8 @@ All database checks below were read-only. D1 query metadata reported `changed_db
 | Active canonical legacy diagnostic test catalogue | 37 |
 | Active legacy centre-specific test rows (`lab_tests`, including inactive provider) | 185 |
 | Active test offers at verified, active centres | 148 (37 each at Apollo, Lupin, ML Jain and Organ) |
+| Active verified-centre offers marked price-on-request | 143 of 148 (Apollo 35, Lupin 37, ML Jain 36, Organ 35) |
+| Active verified-centre offers with a numeric price | 5 of 148 |
 | Active test rows attached to pending/inactive Laldighi profile | 37 (must not be republished) |
 | Legacy package records | 30, all inactive |
 | Generic diagnostic departments | 6 |
@@ -68,7 +70,7 @@ The current patient homepage still uses legacy endpoints:
 
 Live API checks confirmed that the legacy featured endpoint returns two featured centres and two featured offers. The legacy laboratory directory returns four centres. The generic catalogue search returns six offers in total (two matching CBC). Therefore the screenshot's featured cards/offers are still being supplied by the legacy catalogue, not the new platform.
 
-The 30 legacy package rows are currently all inactive. They must remain preserved, but they are not an active patient-facing migration blocker unless packages are reactivated or explicitly brought back into scope. Of the 185 active legacy test rows, 148 belong to the four verified, active centres (37 each at Apollo, Lupin, ML Jain and Organ); the remaining 37 belong to Laldighi Medical Centre, whose provider profile is pending and inactive. Those 37 must not be republished by the migration.
+The 30 legacy package rows are currently all inactive. They must remain preserved, but they are not an active patient-facing migration blocker unless packages are reactivated or explicitly brought back into scope. Of the 185 active legacy test rows, 148 belong to the four verified, active centres (37 each at Apollo, Lupin, ML Jain and Organ); the remaining 37 belong to Laldighi Medical Centre, whose provider profile is pending and inactive. Those 37 must not be republished by the migration. Of the 148 verified-centre offers, 143 are currently price-on-request and only five have numeric prices. The generic offer UI/API can display a null price as price-on-request, but the current Admin create/edit handler converts a blank price to zero instead of supporting an explicit price-on-request state. That Admin capability must be fixed before migrating the 143 records.
 
 ## Backend call-chain findings
 
@@ -120,7 +122,8 @@ Those rendered featured cards/offers are still legacy-backed, as described above
 1. **Catalogue coverage:** the generic catalogue has only three definitions and six offers, compared with 37 active canonical legacy test names and 185 active centre-specific test offers. Two generic centres are represented; the patient directory currently returns four legacy centres.
 2. **Department mapping:** the generic department taxonomy exists (six departments), but the 37 canonical tests need reviewed mappings to those departments before they are exposed through the new catalogue.
 3. **Branch and offer mapping:** preserve each existing provider/test ID through an explicit compatibility mapping. Do not map by fuzzy name alone or invent centre-specific prices, fulfilment support or branch ownership.
-4. **Schedules:** generic schedule publications must be created and tested. Existing branch hours and legacy schedules are source evidence for an Admin-reviewed migration, not automatic permission to publish availability.
+4. **Price-on-request support:** preserve null prices as price-on-request. Do not coerce blank Admin price fields to ₹0. Add an explicit price-on-request control to generic offer create/edit before migrating the 143 existing records in that state. Existing generic prices also differ from legacy values for overlapping services (for example, CBC and Sputum AFB), so the migration must not overwrite the new platform's already-entered price/discount values.
+5. **Schedules:** generic schedule publications must be created and tested. Existing branch hours and legacy schedules are source evidence for an Admin-reviewed migration, not automatic permission to publish availability.
 5. **Packages:** all 30 legacy package records are inactive. Preserve them; do not reactivate or migrate them without a separate product decision.
 6. **Single patient path:** after coverage and schedules pass acceptance, make the generic catalogue/cart/booking path authoritative for all new diagnostic bookings. Keep legacy read compatibility for historical bookings.
 7. **End-to-end verification:** verify Admin coordination, cash reconciliation, centre status/report workflow, home collection assignment, agent milestones, completion and patient tracking using the same generic booking reference.
