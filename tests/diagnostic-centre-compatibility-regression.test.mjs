@@ -72,6 +72,11 @@ test('generic diagnostic search hides offers without a published fulfilment sche
   const route = between(worker, 'if(p==="/api/v1/diagnostic-services/search"', 'if(p==="/api/v1/diagnostic-services/availability"');
   assert.match(route, /HAVING MAX\(CASE WHEN sp\.fulfilment_method='visit' THEN 1 ELSE 0 END\)=1 OR MAX\(CASE WHEN sp\.fulfilment_method='home' THEN 1 ELSE 0 END\)=1/);
   assert.match(route, /final_price_paise:Number\(x\.price_paise\|\|0\)-Math\.round\(Number\(x\.price_paise\|\|0\)\*Number\(x\.discount_percent\|\|0\)\/100\)/);
+  assert.match(route, /sp\.fulfilment_method='visit' AND s\.supports_centre_visit=1/);
+  assert.match(route, /sp\.fulfilment_method='home' AND s\.supports_home_collection=1/);
+  const availability = between(worker, 'if(p==="/api/v1/diagnostic-services/availability"', 'if(p==="/api/v1/diagnostic-services/book"');
+  assert.match(availability, /sp\.fulfilment_method='visit' AND s\.supports_centre_visit=1/);
+  assert.match(availability, /sp\.fulfilment_method='home' AND s\.supports_home_collection=1/);
   assert.match(app, /api\('\/api\/v1\/diagnostic-services\/search\?q='/);
   assert.match(app, /x\.centre_visit_available\?'Centre Visit'/);
 });
