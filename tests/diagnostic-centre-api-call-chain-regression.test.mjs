@@ -25,7 +25,12 @@ test('patient centre discovery and catalogue callers use the generic Diagnostic 
   const route = between(worker, 'if(p==="/api/v1/diagnostic-services/search"&&m==="GET")', 'if(p==="/api/v1/diagnostic-services/availability"');
   assert.match(route, /provider_type='laboratory'/);
   assert.match(route, /s\.publication_status='published'/);
-  assert.match(route, /HAVING MAX\(CASE WHEN sp\.fulfilment_method='visit'/);
+  assert.ok(route.includes("s.branch_id IS NOT NULL"));
+  assert.ok(route.includes("b.verification_status='verified' AND b.is_active=1"));
+  assert.ok(route.includes('centre_visit_available'));
+  assert.ok(route.includes('home_collection_available'));
+  assert.ok(route.includes('b.operating_days branch_operating_days'));
+  assert.ok(route.includes('b.opening_time branch_opening_time'));
 });
 test('generic patient cart and booking use one centre and one branch', () => {
   assert.match(app, /api\('\/api\/v1\/account\/diagnostic-service-cart/);
