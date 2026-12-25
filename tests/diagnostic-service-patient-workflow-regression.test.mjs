@@ -100,3 +100,15 @@ test('patient, Admin, Diagnostic Centre and Agent cards render age, sex and Diag
   assert.ok(adminUi.includes("['Sex','patient_sex'"));
   assert.ok(adminUi.includes("['Diagnostic Centre','diagnostic_centre_name'"));
 });
+
+
+test('patient discovery carries preparation and screening requirements through cart and requires acknowledgement', () => {
+  const search = between(worker, 'if(p==="/api/v1/diagnostic-services/search"&&m==="GET")', 'if(p==="/api/v1/diagnostic-services/availability"');
+  assert.match(search, /r\\.screening_information/);
+  assert.match(search, /r\\.acknowledgement_text/);
+  assert.match(search, /screening_information:x\\.screening_information/);
+  assert.match(app, /data-screening=/);
+  assert.match(app, /screeningInformation:serviceAdd\\.dataset\\.screening/);
+  assert.match(app, /x\\.screeningInformation/);
+  assert.match(app, /Read and acknowledge the preparation and screening requirements/);
+});
