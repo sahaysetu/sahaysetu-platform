@@ -119,15 +119,15 @@ Those rendered featured cards/offers are still legacy-backed, as described above
 
 ## Migration gaps
 
-1. **Catalogue coverage:** the generic catalogue has only three definitions and six offers, compared with 37 active canonical legacy test names and 185 active centre-specific test offers. Two generic centres are represented; the patient directory currently returns four legacy centres.
+1. **Catalogue coverage:** the generic catalogue has only three definitions and six offers, compared with 37 active canonical legacy test names and 148 active offers at verified centres. Two generic centres are represented; the patient directory currently returns four verified legacy centres. The 37 active test rows attached to pending/inactive Laldighi must not be republished.
 2. **Department mapping:** the generic department taxonomy exists (six departments), but the 37 canonical tests need reviewed mappings to those departments before they are exposed through the new catalogue.
 3. **Branch and offer mapping:** preserve each existing provider/test ID through an explicit compatibility mapping. Do not map by fuzzy name alone or invent centre-specific prices, fulfilment support or branch ownership.
 4. **Price-on-request support:** preserve null prices as price-on-request. Do not coerce blank Admin price fields to ₹0. Add an explicit price-on-request control to generic offer create/edit before migrating the 143 existing records in that state. Existing generic prices also differ from legacy values for overlapping services (for example, CBC and Sputum AFB), so the migration must not overwrite the new platform's already-entered price/discount values.
 5. **Schedules:** generic schedule publications must be created and tested. Existing branch hours and legacy schedules are source evidence for an Admin-reviewed migration, not automatic permission to publish availability.
-5. **Packages:** all 30 legacy package records are inactive. Preserve them; do not reactivate or migrate them without a separate product decision.
-6. **Single patient path:** after coverage and schedules pass acceptance, make the generic catalogue/cart/booking path authoritative for all new diagnostic bookings. Keep legacy read compatibility for historical bookings.
-7. **End-to-end verification:** verify Admin coordination, cash reconciliation, centre status/report workflow, home collection assignment, agent milestones, completion and patient tracking using the same generic booking reference.
-8. **Documentation drift:** earlier architecture notes describe generic migrations and routes as not yet applied/deployed. Those notes must be reconciled with the live 55-entry D1 ledger and current Preview version before future implementation decisions.
+6. **Packages:** all 30 legacy package records are inactive. Preserve them; do not reactivate or migrate them without a separate product decision.
+7. **Single patient path:** after coverage and schedules pass acceptance, make the generic catalogue/cart/booking path authoritative for all new diagnostic bookings. Keep legacy read compatibility for historical bookings.
+8. **End-to-end verification:** verify Admin coordination, cash reconciliation, centre status/report workflow, home collection assignment, agent milestones, completion and patient tracking using the same generic booking reference.
+9. **Documentation drift:** earlier architecture notes describe generic migrations and routes as not yet applied/deployed. Those notes must be reconciled with the live 55-entry D1 ledger and current Preview version before future implementation decisions.
 
 ## Safe implementation sequence
 
