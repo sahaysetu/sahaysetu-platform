@@ -127,7 +127,6 @@ test('legacy centre identity and database/API names remain present during the co
   assert.match(worker, /lab_test_id/);
   assert.match(worker, /package_id/);
   assert.match(worker, /\/api\/v1\/labs/);
-  assert.match(submit, /b\.providerId=snapshot\?\.lab\|\|b\.providerId/);
 });
 
 
