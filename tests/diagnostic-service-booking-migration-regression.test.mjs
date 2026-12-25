@@ -102,10 +102,18 @@ test('generic diagnostic migrations execute against the captured Preview schema 
       "INSERT INTO diagnostic_centre_services(id,provider_id,branch_id,service_definition_id,price_paise,publication_status,verification_status,is_active) VALUES(?,?,?,?,?,'published','verified',1)"
     ).run('offer-b','centre-b','branch-b','service-def-a',50000);
 
+    db.prepare("INSERT INTO users(id,email,password_hash,password_salt,role,display_name) VALUES(?,?,?,?,?,?)")
+      .run('patient-b','patient-b@example.test','hash','salt','patient','Patient B');
     db.prepare("INSERT INTO diagnostic_carts(user_id,lab_id) VALUES(?,?)").run('patient-a','centre-a');
+    db.prepare("INSERT INTO diagnostic_carts(user_id,lab_id) VALUES(?,?)").run('patient-b','centre-a');
     db.prepare("INSERT INTO diagnostic_cart_service_items(user_id,provider_id,centre_service_id,branch_id) VALUES(?,?,?,?)")
       .run('patient-a','centre-a','offer-a','branch-a');
     assert.equal(db.prepare("SELECT branch_id FROM diagnostic_cart_service_items WHERE user_id=?").get('patient-a').branch_id,'branch-a');
+    assert.throws(
+      () => db.prepare("INSERT INTO diagnostic_cart_service_items(user_id,provider_id,centre_service_id,branch_id) VALUES(?,?,?,?)")
+        .run('patient-b','centre-a','offer-a','branch-b'),
+      /FOREIGN KEY/
+    );
     assert.throws(
       () => db.prepare("INSERT INTO diagnostic_cart_service_items(user_id,provider_id,centre_service_id,branch_id) VALUES(?,?,?,?)")
         .run('patient-a','centre-b','offer-b','branch-b'),
