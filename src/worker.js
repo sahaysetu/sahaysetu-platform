@@ -13,7 +13,7 @@ const enc=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,"-").
 const dec=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-s.length%4)%4)),c=>c.charCodeAt(0));
 async function sign(secret,payload){const k=await crypto.subtle.importKey("raw",new TextEncoder().encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);return enc(await crypto.subtle.sign("HMAC",k,new TextEncoder().encode(payload)))}
 async function verify(req,env){try{if(!env.ADMIN_SECRET)return false;const t=(req.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");const [p,s]=t.split(".");if(!p||!s||await sign(env.ADMIN_SECRET,p)!==s)return false;const x=JSON.parse(new TextDecoder().decode(dec(p)));return x.role==="admin"&&x.exp>Date.now()}catch{return false}}
-async function handle(req,env){const u=new URL(req.url),p=u.pathname,m=req.method;if(req.headers.has("Origin")&&req.headers.get("Origin")!==u.origin)return json({ok:false,message:"Cross-origin request blocked."},403);if(m==="OPTIONS")return new Response(null,{status:204,headers:{Allow:"GET, POST, PATCH, OPTIONS"}});
+async function handle(req,env){const u=new URL(req.url),p=u.pathname,m=req.method;if(req.headers.has("Origin")&&req.headers.get("Origin")!==u.origin)return json({ok:false,message:"Cross-origin request blocked."},403);if(m==="OPTIONS")return new Response(null,{status:204,headers:{Allow:"GET, POST, PATCH, DELETE, OPTIONS"}});
 if(p==="/admin-centre.html"||p==="/admin-centre"){
  if(m!=="GET"&&m!=="HEAD")return json({ok:false,message:"Admin page only supports GET."},405);
  if(!env.ASSETS)return json({ok:false,message:"Static assets are not configured."},503);
