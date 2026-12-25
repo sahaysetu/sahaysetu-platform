@@ -20,7 +20,8 @@ test('Centre branch and offer writes preserve centre-to-branch integrity', () =>
   assert.match(worker, /SELECT id FROM providers WHERE id=\? AND provider_type='laboratory'/);
   assert.match(worker, /SELECT id FROM diagnostic_centre_branches WHERE id=\? AND provider_id=\?/);
   assert.match(worker, /publication_status,verification_status,is_active\) VALUES\(\?,\?,\?,\?,\?,\?,\?,\?, 'draft','pending',0\)/);
-  assert.match(worker, /VALUES\\(\\?,\\?,\\?,\\?,\\?,\\?,\\?,\\?, 'draft','pending',0\\)/);\n  assert.match(worker, /publication_status='published'/);\n  assert.match(worker, /verification_status='verified'/);
+  assert.match(worker, /publication_status='published'/);
+  assert.match(worker, /verification_status='verified'/);
   assert.match(worker, /diagnostic-centre-foundation\/review/);
   assert.match(worker, /verified_by=\?,verified_at=CASE WHEN \?='verified'/);
 });
