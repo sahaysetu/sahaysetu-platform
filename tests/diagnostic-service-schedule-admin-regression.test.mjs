@@ -61,3 +61,12 @@ test('Admin UI exposes offer verification and service-specific operating hours',
   assert.match(adminUi, /schedules\/publish/);
   assert.match(adminUi, /centreSchedules:\s*'\/api\/v1\/admin\/diagnostic-centre-foundation\/schedules'/);
 });
+
+test('Diagnostic Centre operating hours have no capacity configuration or reservation semantics', () => {
+  const start = worker.indexOf('/api/v1/admin/diagnostic-centre-foundation/schedules/publish');
+  const end = worker.indexOf('// Central Admin management for the additive Diagnostic Centre foundation.', start);
+  const block = worker.slice(start, end);
+  assert.doesNotMatch(block, /capacity|reservation_number|diagnostic_service_schedule_reservations/i);
+  assert.doesNotMatch(adminUi, /name="capacity"|Capacity per (?:day|time range)/i);
+  assert.match(worker, /windows\(id,publication_id,provider_id,centre_service_id,weekday,start_time,end_time\) VALUES/);
+});
