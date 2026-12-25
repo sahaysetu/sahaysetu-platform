@@ -16,18 +16,20 @@ test('generic diagnostic booking requires patient demographics and a future sche
   assert.match(block, /prior=await env\.DB\.prepare/);
 });
 
-test('generic diagnostic booking validates each service against the same centre and selected branch', () => {
+test('generic diagnostic booking validates centre, branch, branch hours and fulfilment method', () => {
   const start = worker.indexOf('/api/v1/diagnostic-services/book');
   const end = worker.indexOf('if(p==="/api/v1/requests"', start);
   const block = worker.slice(start, end);
   assert.match(block, /s\.provider_id=\?/);
-  assert.match(block, /offer\.branch_id&&offer\.branch_id!==branchId/);
-  assert.match(block, /branch_id IS \\??/);
+  assert.match(block, /s\.branch_id IS \?/);
+  assert.match(block, /branch_id&&offer\.branch_id!==branchId/);
+  assert.match(block, /operatingDays\.includes\(bookingWeekday\)/);
+  assert.match(block, /time<branchOpen\|\|time>=branchClose/);
   assert.match(block, /supports_centre_visit/);
   assert.match(block, /supports_home_collection/);
 });
 
-test('generic booking uses published operating hours without capacity reservations and snapshots prices and schedules', () => {
+test('generic booking snapshots prices and services atomically without capacity reservations', () => {
   const start = worker.indexOf('/api/v1/diagnostic-services/book');
   const end = worker.indexOf('if(p==="/api/v1/requests"', start);
   const block = worker.slice(start, end);
@@ -42,15 +44,16 @@ test('generic booking uses published operating hours without capacity reservatio
   assert.match(block, /patient_sex/);
 });
 
-test('generic booking checks idempotency before checking published operating hours', () => {
+test('generic booking checks idempotency before validating mutable branch availability', () => {
   const start = worker.indexOf('/api/v1/diagnostic-services/book');
   const end = worker.indexOf('if(p==="/api/v1/requests"', start);
   const block = worker.slice(start, end);
-  assert.ok(block.indexOf('idempotency_key') < block.indexOf('diagnostic_service_schedule_publications'));
+  assert.ok(block.indexOf('idempotency_key') < block.indexOf('const branch='));
+  assert.doesNotMatch(block, /diagnostic_service_schedule_publications/);
   assert.match(block, /uq_service_requests_idempotency_key|idempotency_key/);
 });
 
-test('price-on-request offers remain visible but cannot enter a priced booking', () => {
+test('price-on-request offers cannot enter a priced booking', () => {
   const start = worker.indexOf('/api/v1/diagnostic-services/book');
   const end = worker.indexOf('if(p==="/api/v1/requests"', start);
   const block = worker.slice(start, end);
