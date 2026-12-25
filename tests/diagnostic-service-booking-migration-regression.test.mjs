@@ -24,6 +24,11 @@ test('generic cart items are constrained to the existing cart centre', () => {
   assert.match(migration, /FOREIGN KEY\(user_id,provider_id\)\s+REFERENCES diagnostic_carts\(user_id,lab_id\)/);
   assert.match(migration, /FOREIGN KEY\(centre_service_id,provider_id\)\s+REFERENCES diagnostic_centre_services\(id,provider_id\)/);
   assert.match(migration, /uq_diagnostic_carts_user_centre/);
+
+  const liveOfferTable = schemaSnapshot.match(/CREATE TABLE diagnostic_centre_services \([\s\S]*?\n\);/)?.[0] || '';
+  assert.ok(liveOfferTable, 'captured Preview offer table definition must be present');
+  assert.doesNotMatch(liveOfferTable, /UNIQUE\s*\(\s*id\s*,\s*provider_id\s*\)/);
+  assert.match(migration, /CREATE UNIQUE INDEX IF NOT EXISTS uq_diagnostic_centre_services_id_provider\s+ON diagnostic_centre_services\(id,provider_id\)/);
 });
 
 test('generic order items are constrained to the order centre and immutable snapshots', () => {
