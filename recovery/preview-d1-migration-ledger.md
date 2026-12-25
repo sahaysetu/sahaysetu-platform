@@ -54,10 +54,15 @@ This inventory was read from the existing Preview D1 `d1_migrations` table. It r
 | 0045 | `0045_backfill_shared_availability_v2.sql` | 2026-12-16 18:35:51 |
 | 0046 | `0046_shared_availability_capacity_guards.sql` | 2026-12-16 18:35:55 |
 | 0047 | `0047_shared_availability_v2_clinic_publication_authority.sql` | 2026-12-16 19:04:07 |
+| 0048 | `0048_diagnostic_schedule_publication.sql` | 2026-12-24 05:38:14 |
+| 0049 | `0049_diagnostic_patient_demographics.sql` | 2026-12-24 18:12:12 |
+| 0050 | `0050_diagnostic_centre_catalogue_foundation.sql` | 2026-12-24 20:13:29 |
 
 ## Recovery status
 
-- 47 applied migration records were observed.
+- 50 applied migration records were observed in the latest read-only Preview D1 ledger check.
 - Original SQL files have not yet been recovered.
-- No SQL was executed and no database rows were changed during this inventory.
+- This file records ledger metadata only; the 0050 SQL is present in the repository but this ledger is not proof of its exact execution body or command.
+- Migrations 0051–0053 were not present in the live ledger at the latest read-only check.
+- No SQL was executed and no database rows were changed during the current reconciliation.
 - Do not generate replacement migrations from this ledger alone. Recover the exact source SQL or perform a separately reviewed schema-diff reconstruction first.
