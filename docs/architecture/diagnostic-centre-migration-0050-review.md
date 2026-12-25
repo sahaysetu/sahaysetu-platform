@@ -1,7 +1,7 @@
 # Diagnostic Centre catalogue foundation — migration 0050
 
-**Status:** Authored on main; not applied to any database.
-**Target:** SAHAYSETU Preview only, after separate migration approval.
+**Status:** Applied to SAHAYSETU Preview D1 on 2026-12-24 20:13:29 (as recorded in the live `d1_migrations` ledger). This file remains a review record, not proof of the original migration execution command.
+**Target:** SAHAYSETU Preview D1.
 **Baseline:** 93d6007d195e7e67f181a74ccf49469733c47935.
 
 ## What this adds
@@ -31,6 +31,6 @@ This migration does not yet add preparation/screening requirements, generic orde
 2. Check foreign keys, indexes, and idempotent re-execution; confirm non-laboratory provider types are not blocked by ownership triggers.
 3. Verify no existing rows or schema objects are changed.
 4. Review the proposed initial department seeds.
-5. Obtain explicit approval before any Preview D1 migration.
+5. The 0050 migration is already recorded as applied in Preview D1. Do not reapply it or infer the execution command from this review file.
 
-No D1 migration was run while creating this file.
+The live ledger confirms 0050; migrations 0051–0053 remain unapplied. No additional D1 migration was run during the current reconciliation.
