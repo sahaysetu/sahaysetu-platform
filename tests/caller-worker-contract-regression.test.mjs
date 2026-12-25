@@ -63,14 +63,14 @@ test("Patient saved-address callers match patient-only, owner-scoped Worker meth
 });
 
 test("Patient diagnostic cart enforces one verified laboratory and the client clears it after booking", () => {
-  const start = worker.indexOf('if(p==="/api/v1/account/diagnostic-cart"');
-  const end = worker.indexOf('if(p==="/api/v1/requests"', start);
+  const start = worker.indexOf('if(p==="/api/v1/account/diagnostic-service-cart"');
+  const end = worker.indexOf('if(p==="/api/v1/account/diagnostic-cart"', start);
   const route = worker.slice(start, end);
   assert.match(route, /cartUser\.role!=="patient"/);
-  assert.match(route, /t\.lab_id=\?/);
+  assert.match(route, /s\.provider_id=\?/);
   assert.match(route, /p\.verification_status='verified'/);
-  assert.match(route, /A cart can contain up to 20 unique tests from one laboratory/);
-  assert.match(app, /api\('\/api\/v1\/account\/diagnostic-cart',\{method:'DELETE'/);
+  assert.match(route, /Choose up to 20 unique services from one Diagnostic Centre/);
+  assert.match(app, /api\(generic\?'\/api\/v1\/account\/diagnostic-service-cart':'\/api\/v1\/account\/diagnostic-cart',\{method:'DELETE'/);
 });
 
 test("Doctor consultation callers and laboratory diagnostic transitions match role-specific Worker contracts", () => {
