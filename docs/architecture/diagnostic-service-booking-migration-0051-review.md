@@ -40,6 +40,12 @@ An executable Node `node:sqlite` regression test has been added to apply the cap
 
 Migration 0051 has **not** been applied to Preview D1.
 
+## Application and Worker compatibility gate
+
+The migration files are stored under `recovery/migrations/`. The current `wrangler.jsonc` does not declare a `migrations_dir`, and `package.json` does not define a migration command. Do not assume a normal Wrangler deploy will apply these files. Any future application plan must explicitly execute 0051, 0052 and 0053 in order, after confirming the exact Preview baseline and the approved D1 execution method.
+
+The current Worker source already references the tables introduced by 0051–0053. In particular, legacy patient cart, request history, Admin request/payment and Collection Agent request reads include queries against `diagnostic_cart_service_items` or `diagnostic_order_service_items`. Until the missing tables exist, deploying that Worker against the current Preview schema is not backward-compatible. This is a hard release gate; no deployment or D1 migration is authorized by this review.
+
 
 ## Idempotency integrity
 
