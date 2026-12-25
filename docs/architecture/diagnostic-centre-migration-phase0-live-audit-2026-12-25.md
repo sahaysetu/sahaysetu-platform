@@ -4,7 +4,7 @@
 **Repository:** `sahaysetu/sahaysetu-platform`, default branch `main`  
 **Audited source baseline:** `c843e2b8ef234fa78e21db5b2c6b7eead4346761`  
 **Preview Worker:** `sahaysetu-platform-preview`  
-**Current Preview version after static-asset repair:** `19d7b9d3-4d77-46d4-a9b3-25a412092de2` (version 157)  
+**Current Preview version after static-asset repair:** `44b31c09-ff2b-4d95-8d19-bf116ae15a73` (version 158)  
 **Preview D1:** `c165200b-6ce6-4465-93ba-22da0b30a0bf`
 
 ## Executive finding
@@ -98,7 +98,7 @@ These are source-level integration findings, not proof of a successful generic e
 
 During the audit, the current version 156 asset manifest was found to omit `/app.js`. The Preview homepage consequently returned HTML for that JavaScript request and raised `SyntaxError: Unexpected token '<'`.
 
-This was repaired in Preview version 157 by restoring the repository's `public/app.js` asset and re-attaching the complete 23-path asset manifest while preserving the current Admin assets and Worker source. No D1 migration or D1 write was performed.
+This was repaired in Preview version 157 by restoring the repository's `public/app.js` asset and re-attaching the complete 23-path asset manifest while preserving the current Admin assets and Worker source. Version 158 then added explicit price-on-request support to the Diagnostic Centre offer create/edit form and API. No D1 migration or D1 write was performed.
 
 Cloudflare Browser Rendering verification after repair confirmed:
 
@@ -109,6 +109,8 @@ Cloudflare Browser Rendering verification after repair confirmed:
 - No browser page errors or console errors were reported.
 
 Those rendered featured cards/offers are still legacy-backed, as described above.
+
+Version 158 adds an explicit **Price on request** control to new and edited generic offers. The Worker now preserves a null `price_paise`, rejects an empty numeric price when that control is not selected, and continues to prevent null-price offers from entering priced checkout. The offer table labels null values as **Price on request**. Regression assertions were added for Admin offer create/edit and the booking guard. Admin JavaScript and Worker source passed static syntax parsing, and the Preview deployment metadata confirms version 158 is at 100%. Cloudflare Browser Rendering subsequently returned a rate-limit response, so the version-158 browser interaction check remains pending; no claim of browser verification is made for that feature.
 
 ## Logs and build verification limits
 
@@ -122,7 +124,7 @@ Those rendered featured cards/offers are still legacy-backed, as described above
 1. **Catalogue coverage:** the generic catalogue has only three definitions and six offers, compared with 37 active canonical legacy test names and 148 active offers at verified centres. Two generic centres are represented; the patient directory currently returns four verified legacy centres. The 37 active test rows attached to pending/inactive Laldighi must not be republished.
 2. **Department mapping:** the generic department taxonomy exists (six departments), but the 37 canonical tests need reviewed mappings to those departments before they are exposed through the new catalogue.
 3. **Branch and offer mapping:** preserve each existing provider/test ID through an explicit compatibility mapping. Do not map by fuzzy name alone or invent centre-specific prices, fulfilment support or branch ownership.
-4. **Price-on-request support:** preserve null prices as price-on-request. Do not coerce blank Admin price fields to ₹0. Add an explicit price-on-request control to generic offer create/edit before migrating the 143 existing records in that state. Existing generic prices also differ from legacy values for overlapping services (for example, CBC and Sputum AFB), so the migration must not overwrite the new platform's already-entered price/discount values.
+4. **Price-on-request support:** implemented in Preview version 158 and regression assertions added. The migration must preserve null prices and must not coerce blank Admin fields to ₹0. Existing generic prices also differ from legacy values for overlapping services (for example, CBC and Sputum AFB), so the migration must not overwrite the new platform's already-entered price/discount values.
 5. **Schedules:** generic schedule publications must be created and tested. Existing branch hours and legacy schedules are source evidence for an Admin-reviewed migration, not automatic permission to publish availability.
 6. **Packages:** all 30 legacy package records are inactive. Preserve them; do not reactivate or migrate them without a separate product decision.
 7. **Single patient path:** after coverage and schedules pass acceptance, make the generic catalogue/cart/booking path authoritative for all new diagnostic bookings. Keep legacy read compatibility for historical bookings.
