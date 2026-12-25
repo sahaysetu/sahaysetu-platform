@@ -79,7 +79,7 @@ test('generic diagnostic search returns only published offers at verified branch
   assert.match(route, /home_collection_available/);
   assert.match(route, /branch_operating_days/);
   assert.match(route, /branch_opening_time/);
-  assert.match(route, /final_price_paise:Number\\(x\\.price_paise\\|\\|0\\)-Math\\.round\\(Number\\(x\\.price_paise\\|\\|0\\)\\*Number\\(x\\.discount_percent\\|\\|0\\)\\/100\\)/);
+  assert.ok(route.includes('final_price_paise:Number(x.price_paise||0)-Math.round(Number(x.price_paise||0)*Number(x.discount_percent||0)/100)'));
   const availability = between(worker, 'if(p==="/api/v1/diagnostic-services/availability"', 'if(p==="/api/v1/diagnostic-services/book"');
   assert.match(availability, /sp\\.branch_id/);
   assert.match(availability, /b\\.operating_days/);
