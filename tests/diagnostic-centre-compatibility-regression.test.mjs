@@ -83,7 +83,7 @@ test('generic diagnostic search returns only published offers at verified branch
     "final_price_paise:Number(x.price_paise||0)-Math.round(Number(x.price_paise||0)*Number(x.discount_percent||0)/100)"
   ]) assert.ok(route.includes(expected), expected);
   const availability = between(worker, 'if(p==="/api/v1/diagnostic-services/availability"', 'if(p==="/api/v1/diagnostic-services/book"');
-  for (const expected of ["s.branch_id","b.operating_days","b.opening_time","branch_operating_hours"]) assert.ok(availability.includes(expected), expected);
+  for (const expected of ["s.branch_id","centre_visit_operating_days","home_collection_operating_days","centre_visit_opening_time","home_collection_opening_time","branch_operating_hours"]) assert.ok(availability.includes(expected), expected);
   assert.ok(app.includes("api('/api/v1/diagnostic-services/search?q="));
   assert.ok(app.includes("x.centre_visit_available?'Centre Visit'"));
 });
