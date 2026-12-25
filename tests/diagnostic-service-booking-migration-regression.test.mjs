@@ -16,7 +16,7 @@ test('generic diagnostic items use separate tables and preserve legacy pathology
 });
 
 test('the captured Preview baseline already enforces global idempotency without a duplicate migration index', () => {
-  assert.match(schemaSnapshot, /CREATE UNIQUE INDEX idx_service_requests_global_idempotency[\\s\\S]*?ON service_requests\\(idempotency_key\\)[\\s\\S]*?WHERE idempotency_key IS NOT NULL/);
+  assert.match(schemaSnapshot, /CREATE UNIQUE INDEX idx_service_requests_global_idempotency[\s\S]*?ON service_requests\(idempotency_key\)[\s\S]*?WHERE idempotency_key IS NOT NULL/);
   assert.doesNotMatch(migration, /uq_service_requests_idempotency_key/);
 });
 
