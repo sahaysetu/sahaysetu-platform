@@ -52,6 +52,30 @@ test('server cart read joins every item to the cart centre and verified provider
   assert.match(route, /labId:items\[0\]\?\.lab\|\|null/);
 });
 
+test('generic diagnostic cart preserves one selected branch across account sync and restore', () => {
+  const route = between(worker, 'if(p==="/api/v1/account/diagnostic-service-cart"', 'if(p==="/api/v1/account/diagnostic-cart"');
+  assert.match(route, /cartItems=Array\.isArray\(b\.items\)/);
+  assert.match(route, /selectedBranchIds=new Set/);
+  assert.match(route, /diagnostic_cart_service_items\(user_id,provider_id,centre_service_id,branch_id\)/);
+  assert.match(route, /COALESCE\(ci\.branch_id,s\.branch_id\) branch_id/);
+  assert.match(route, /COALESCE\(cb\.name,b\.name\) branch_name/);
+  assert.match(app, /items:diagnosticCart\.map\(x=>\(\{serviceId:x\.serviceId\|\|x\.id,branchId:x\.branchId\|\|null\}\)\)/);
+  assert.match(app, /branchId:x\.branch_id\|\|null/);
+});
+
+test('generic diagnostic search hides offers without a published fulfilment schedule', () => {
+  const route = between(worker, 'if(p==="/api/v1/diagnostic-services/search"', 'if(p==="/api/v1/diagnostic-services/availability"');
+  assert.match(route, /HAVING MAX\(CASE WHEN sp\.fulfilment_method='visit' THEN 1 ELSE 0 END\)=1 OR MAX\(CASE WHEN sp\.fulfilment_method='home' THEN 1 ELSE 0 END\)=1/);
+  assert.match(app, /api\('\/api\/v1\/diagnostic-services\/search\?q='/);
+  assert.match(app, /x\.centre_visit_available\?'Centre Visit'/);
+});
+
+test('generic booking review displays the Diagnostic Centre name, not its internal provider ID', () => {
+  const review = between(app, 'function showDiagnosticCheckoutReview()', 'async function submitDiagnosticBooking()');
+  assert.match(review, /diagnosticCart\[0\]\?\.centreName\|\|'Selected Diagnostic Centre'/);
+  assert.doesNotMatch(review, /diagnosticCart\[0\]\?\.lab\|\|'Selected Diagnostic Centre'/);
+});
+
 test('booking submission revalidates every pathology test against the single selected centre on the Worker', () => {
   const route = between(worker, 'if(p==="/api/v1/requests"&&m==="POST")', 'if(p==="/api/v1/track"');
   assert.match(route, /const expected=care==='diagnostic'\?'laboratory':'doctor'/);
