@@ -28,12 +28,12 @@ test("candidate Worker retains every explicit v112 route/method condition", () =
 
 test("candidate-only route conditions are limited to the documented V2 lifecycle additions", () => {
   assert.deepEqual(addedRoutes, [
+    "DELETE /api/v1/admin/diagnostic-centre-foundation/service-definitions",
+    "DELETE /api/v1/admin/diagnostic-centre-foundation/services",
     "GET /api/v1/account/provider/diagnostic-schedule",
     "GET /api/v1/admin/diagnostic-centre-foundation",
     "GET /api/v1/admin/diagnostic-centre-foundation/schedules",
     "GET /api/v1/admin/diagnostic-schedules",
-    "DELETE /api/v1/admin/diagnostic-centre-foundation/service-definitions",
-    "DELETE /api/v1/admin/diagnostic-centre-foundation/services",
     "GET /api/v1/diagnostic-services/availability",
     "GET /api/v1/diagnostic-services/search",
     "PATCH /api/v1/admin/clinic-sessions",
