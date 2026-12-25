@@ -70,23 +70,22 @@ test('generic diagnostic cart preserves one selected branch across account sync 
 
 test('generic diagnostic search returns only published offers at verified branches with supported fulfilment methods', () => {
   const route = between(worker, 'if(p==="/api/v1/diagnostic-services/search"', 'if(p==="/api/v1/diagnostic-services/availability"');
-  assert.match(route, /s\\.publication_status='published'/);
-  assert.match(route, /s\\.branch_id IS NOT NULL/);
-  assert.match(route, /b\\.verification_status='verified' AND b\\.is_active=1/);
-  assert.match(route, /s\\.supports_centre_visit=1 AND b\\.supports_centre_visit=1/);
-  assert.match(route, /s\\.supports_home_collection=1 AND b\\.supports_home_collection=1/);
-  assert.match(route, /centre_visit_available/);
-  assert.match(route, /home_collection_available/);
-  assert.match(route, /branch_operating_days/);
-  assert.match(route, /branch_opening_time/);
-  assert.ok(route.includes('final_price_paise:Number(x.price_paise||0)-Math.round(Number(x.price_paise||0)*Number(x.discount_percent||0)/100)'));
+  for (const expected of [
+    "s.publication_status='published'",
+    "s.branch_id IS NOT NULL",
+    "b.verification_status='verified' AND b.is_active=1",
+    "s.supports_centre_visit=1 AND b.supports_centre_visit=1",
+    "s.supports_home_collection=1 AND b.supports_home_collection=1",
+    "centre_visit_available",
+    "home_collection_available",
+    "b.operating_days branch_operating_days",
+    "b.opening_time branch_opening_time",
+    "final_price_paise:Number(x.price_paise||0)-Math.round(Number(x.price_paise||0)*Number(x.discount_percent||0)/100)"
+  ]) assert.ok(route.includes(expected), expected);
   const availability = between(worker, 'if(p==="/api/v1/diagnostic-services/availability"', 'if(p==="/api/v1/diagnostic-services/book"');
-  assert.match(availability, /sp\\.branch_id/);
-  assert.match(availability, /b\\.operating_days/);
-  assert.match(availability, /b\\.opening_time/);
-  assert.match(availability, /branch_operating_hours/);
-  assert.match(app, /api\\('\\/api\\/v1\\/diagnostic-services\\/search\\?q='/);
-  assert.match(app, /x\\.centre_visit_available\\?'Centre Visit'/);
+  for (const expected of ["s.branch_id","b.operating_days","b.opening_time","branch_operating_hours"]) assert.ok(availability.includes(expected), expected);
+  assert.ok(app.includes("api('/api/v1/diagnostic-services/search?q="));
+  assert.ok(app.includes("x.centre_visit_available?'Centre Visit'"));
 });
 
 test('generic booking rejects a changed payable amount until the patient reviews it', () => {
