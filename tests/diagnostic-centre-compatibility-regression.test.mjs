@@ -75,6 +75,16 @@ test('generic diagnostic search hides offers without a published fulfilment sche
   assert.match(app, /x\.centre_visit_available\?'Centre Visit'/);
 });
 
+test('generic booking rejects a changed payable amount until the patient reviews it', () => {
+  const route = between(worker, 'if(p==="/api/v1/diagnostic-services/book"', 'if(p==="/api/v1/requests"&&m==="POST")');
+  assert.match(route, /confirmedPrice=Number\(b\.confirmedFinalPricePaise\)/);
+  assert.match(route, /confirmedPrice!==totalPrice-totalDiscount/);
+  assert.match(route, /DIAGNOSTIC_PRICE_CHANGED/);
+  assert.match(route, /currentPricePaise:totalPrice-totalDiscount/);
+  const submit = between(app, 'async function submitDiagnosticBooking()', 'function continueDiagnosticCheckout()');
+  assert.match(submit, /b\.confirmedFinalPricePaise=quote\.final/);
+});
+
 test('Centre Visit does not require Home Collection address or PIN details', () => {
   const consent = between(app, 'function toggleConsent()', 'let genericAvailabilityByService');
   assert.match(consent, /collectionAddress\.required=home/);
