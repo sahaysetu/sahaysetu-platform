@@ -6,6 +6,14 @@ const worker = readFileSync(new URL('../src/worker.js', import.meta.url), 'utf8'
 const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
 const index = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
 
+function between(source, startMarker, endMarker) {
+  const start = source.indexOf(startMarker);
+  assert.notEqual(start, -1, 'missing start marker: ' + startMarker);
+  const end = source.indexOf(endMarker, start + startMarker.length);
+  assert.notEqual(end, -1, 'missing end marker: ' + endMarker);
+  return source.slice(start, end);
+}
+
 test('generic diagnostic service names appear in patient tracking and account request history', () => {
   assert.match(worker, /diagnostic_order_service_items WHERE request_ref=\?/);
   assert.match(worker, /r\.tests=\[\.\.\.\(r\.tests\|\|\[\]\),\.\.\.\(genericItems\.results\|\|\[\]\)/);
