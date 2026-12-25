@@ -12,9 +12,8 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_diagnostic_orders_request_centre
 CREATE UNIQUE INDEX IF NOT EXISTS uq_diagnostic_centre_services_id_provider
  ON diagnostic_centre_services(id,provider_id);
 
--- Make retry keys globally unique while retaining legacy rows with NULL keys.
-CREATE UNIQUE INDEX IF NOT EXISTS uq_service_requests_idempotency_key
- ON service_requests(idempotency_key) WHERE idempotency_key IS NOT NULL;
+-- The applied baseline already has a global partial unique index on
+-- service_requests(idempotency_key); do not create a duplicate index here.
 
 -- Generic services share the existing patient cart header, but not its
 -- legacy lab_test_id-only item table. The composite FK prevents a cart item
