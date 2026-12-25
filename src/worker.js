@@ -1022,6 +1022,21 @@ if(p==="/api/v1/admin/diagnostic-centre-foundation/service-definitions"&&m==="DE
  ]);if(!(results[0]?.meta?.changes>0))return json({ok:false,message:"The definition changed before deletion. Refresh and retry."},409);
  return json({ok:true,id,deleted:true});
 }
+if(p==="/api/v1/admin/diagnostic-centre-foundation/departments"&&m==="POST"){
+ const admin=await requireAdmin(true);if(admin instanceof Response)return admin;let b;try{b=await req.json()}catch{return json({ok:false,message:"Invalid department."},400)}
+ const name=clean(b.displayName,120).replace(/\\s+/g," ").trim();
+ if(name.length<2)return json({ok:false,message:"Enter a department name with at least 2 characters."},400);
+ const code=name.normalize("NFKD").replace(/[\\u0300-\\u036f]/g,"").toUpperCase().replace(/[^A-Z0-9]+/g,"_").replace(/^_+|_+$/g,"").slice(0,60);
+ if(!code)return json({ok:false,message:"Enter a valid department name."},400);
+ const duplicate=await env.DB.prepare("SELECT id FROM diagnostic_departments WHERE lower(display_name)=lower(?) OR code=? LIMIT 1").bind(name,code).first();
+ if(duplicate)return json({ok:false,message:"A department with this name or code already exists."},409);
+ const id="DD-"+crypto.randomUUID(),next=await env.DB.prepare("SELECT COALESCE(MAX(sort_order),0)+1 sort_order FROM diagnostic_departments").first();
+ try{await env.DB.batch([
+  env.DB.prepare("INSERT INTO diagnostic_departments(id,code,display_name,description,sort_order,is_active) VALUES(?,?,?,NULL,?,1)").bind(id,code,name,Number(next?.sort_order||1)),
+  env.DB.prepare("INSERT INTO audit_logs(actor,action,entity_ref,details) VALUES(?,?,?,?)").bind(admin.id,"diagnostic_department_created",id,JSON.stringify({code,displayName:name}))
+ ])}catch(error){if(String(error).includes("UNIQUE constraint failed"))return json({ok:false,message:"A department with this name or code already exists."},409);throw error}
+ return json({ok:true,id,code,displayName:name},201);
+}
 if(p==="/api/v1/admin/diagnostic-centre-foundation/service-definitions"&&m==="POST"){
  const admin=await requireAdmin(true);if(admin instanceof Response)return admin;let b;try{b=await req.json()}catch{return json({ok:false,message:"Invalid service definition."},400)}
  const code=clean(b.serviceCode,60).toUpperCase().replace(/[^A-Z0-9_-]/g,""),departmentId=clean(b.departmentId,80),name=clean(b.displayName,120),description=clean(b.description,600),modality=clean(b.modality,80);
