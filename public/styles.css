@@ -1306,3 +1306,31 @@ body.patient-account-active{overflow:hidden}
 #diagnosticCheckoutDialog #collectionAddressField{margin-top:8px}
 #diagnosticCheckoutDialog #collectionPincode{max-width:220px;margin-top:8px}
 @media(max-width:640px){#diagnosticCheckoutDialog{width:calc(100vw - 16px);max-height:96vh;border-radius:14px}#diagnosticCheckoutDialog .form-grid{grid-template-columns:1fr;gap:10px}#diagnosticCheckoutDialog>div{padding:16px!important}}
+
+
+/* Minimal Diagnostic Centre directory and test-offer cards */
+#featuredLabCards.cards,#moreLabCards.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+#featuredLabCards .provider-card,#moreLabCards .provider-card{display:flex;flex-direction:column;gap:10px;min-width:0;padding:16px;border:1px solid #dce8e6;border-radius:15px;background:#fff;box-shadow:0 2px 8px rgba(23,61,80,.035)}
+#featuredLabCards .provider-card h3,#moreLabCards .provider-card h3{margin:0;color:var(--navy);font-size:15px;line-height:1.35}
+#featuredLabCards .provider-card .verified,#moreLabCards .provider-card .verified{align-self:flex-start;font-size:10px;padding:5px 9px}
+#featuredLabCards .provider-card .centre-card-description,#moreLabCards .provider-card .centre-card-description{min-height:0;margin:0;color:var(--muted);font-size:12px;line-height:1.5}
+#featuredLabCards .provider-card .centre-card-locality,#moreLabCards .provider-card .centre-card-locality{font-size:12px;line-height:1.55;color:var(--muted)}
+.centre-service-details{border:1px solid #e1eae8;border-radius:12px;background:#fbfdfd;overflow:hidden}
+.centre-service-details>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 13px;cursor:pointer;list-style:none;color:var(--navy);font-size:13px;font-weight:750}
+.centre-service-details>summary::-webkit-details-marker{display:none}
+.centre-service-details>summary:after{content:"⌄";color:var(--teal);font-size:18px}
+.centre-service-details[open]>summary:after{content:"⌃"}
+.centre-service-details>summary small{flex:0 0 auto;color:var(--muted);font-size:11px;font-weight:650}
+.centre-service-list{display:grid;grid-template-columns:1fr;gap:9px;padding:0 9px 9px}
+.centre-service-list .comparison-card{padding:12px;border-radius:11px;box-shadow:none;gap:7px}
+.centre-service-list .comparison-card>b{font-size:13px}
+.centre-service-list .comparison-card .final-price{font-size:1.1rem}
+.centre-service-list .comparison-card .btn{font-size:12px;padding:9px}
+.centre-request-link{display:flex;align-items:center;gap:5px;margin-top:auto;padding-top:2px;color:var(--teal);font-size:12px;font-weight:750;text-decoration:none}
+.centre-request-link:hover{text-decoration:underline}
+.featured-test-grid .comparison-card{padding:15px;gap:9px;border-color:#dce8e6;border-radius:15px;box-shadow:0 2px 8px rgba(23,61,80,.035)}
+.featured-test-grid .comparison-card>b{font-size:15px;line-height:1.4;color:var(--navy)}
+.featured-test-grid .comparison-card .final-price{font-size:1.35rem}
+.featured-test-grid .comparison-card .offer-fulfilment{font-size:12px}
+.featured-test-grid .comparison-card .btn{margin-top:auto}
+@media(max-width:520px){#featuredLabCards.cards,#moreLabCards.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}#featuredLabCards .provider-card,#moreLabCards .provider-card{padding:11px}.centre-service-details>summary{padding:10px;font-size:12px}.featured-test-grid .comparison-card{padding:11px}}
