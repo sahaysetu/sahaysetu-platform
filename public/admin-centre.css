@@ -263,3 +263,13 @@ body.admin-app .admin-stats{
 .definition-edit-dialog .dialog-actions .primary{background:#126d68;color:#fff;border-color:#126d68}
 .action-row{display:flex;gap:6px;flex-wrap:wrap}
 @media(max-width:640px){.definition-edit-dialog{padding:18px}.action-row{min-width:210px}}
+
+/* Independent autocomplete search for each Admin data table */
+.section-table-search{display:grid;grid-template-columns:minmax(180px,1fr) auto;align-items:center;gap:6px 12px;margin:12px 0 14px;max-width:620px}
+.section-table-search label{grid-column:1/-1;color:#536a76;font-size:11px;font-weight:750;letter-spacing:.045em}
+.section-table-search input{width:100%;min-width:0;min-height:42px;padding:10px 13px;border:1px solid #cbd9df;border-radius:10px;background:#fff;color:#173447;font:inherit;outline:none}
+.section-table-search input:focus{border-color:var(--admin-teal,#147c78);box-shadow:0 0 0 3px rgba(20,124,120,.12)}
+.section-table-search input::placeholder{color:#91a1a9}
+.section-table-search-count{color:#667b85;font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
+[data-section-table-row][hidden],[data-section-table-empty][hidden]{display:none!important}
+@media(max-width:520px){.section-table-search{grid-template-columns:minmax(0,1fr)}.section-table-search-count{white-space:normal}}
