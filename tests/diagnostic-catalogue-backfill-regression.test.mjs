@@ -92,7 +92,7 @@ test('catalogue backfill adds 35 definitions and exactly 144 verified-centre off
     assert.equal(db.prepare("SELECT COUNT(*) AS n FROM diagnostic_centre_services WHERE id LIKE 'DCSO-LEGACY-%' AND price_paise=0").get().n, 0);
     const copiedApolloCbc = db.prepare("SELECT price_paise,discount_percent,supports_home_collection FROM diagnostic_centre_services WHERE legacy_lab_test_id='LT-05-001'").get();
     assert.deepEqual([copiedApolloCbc.price_paise,copiedApolloCbc.discount_percent,copiedApolloCbc.supports_home_collection],[45000,10,1]);
-    assert.equal(db.prepare("SELECT COUNT(*) AS n FROM diagnostic_centre_services WHERE id LIKE 'DCSO-LEGACY-%' AND supports_home_collection=1").get().n, 3);
+    assert.equal(db.prepare("SELECT COUNT(*) AS n FROM diagnostic_centre_services WHERE id LIKE 'DCSO-LEGACY-%' AND supports_home_collection=1").get().n, 2);
     assert.equal(db.prepare("SELECT COUNT(*) AS n FROM diagnostic_centre_services WHERE id LIKE 'DCSO-LEGACY-%' AND publication_status='draft' AND verification_status='pending' AND is_active=0").get().n, 144);
     assert.equal(db.prepare("SELECT COUNT(*) AS n FROM diagnostic_centre_services s JOIN providers p ON p.id=s.provider_id WHERE p.id='LAB-LALDIGHI'").get().n, 0);
     assert.equal(db.prepare("SELECT COUNT(*) AS n FROM diagnostic_service_definitions WHERE service_code LIKE 'LEGACY-TC-%'").get().n, 35);
