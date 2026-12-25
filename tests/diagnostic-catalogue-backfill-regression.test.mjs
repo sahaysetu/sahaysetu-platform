@@ -105,14 +105,14 @@ test('catalogue backfill preserves existing generic prices, discounts and inacti
   const db = fixture();
   try {
     db.exec(migration);
-    const rows = db.prepare("SELECT id,price_paise,discount_percent FROM diagnostic_centre_services WHERE id IN ('OLD-ML-CBC','OLD-ML-SPUTUM','OLD-OR-CBC','OLD-OR-SPUTUM','OLD-ML-XRAY','OLD-OR-XRAY') ORDER BY id").all();
+    const rows = db.prepare("SELECT id,price_paise,discount_percent FROM diagnostic_centre_services WHERE id IN ('OLD-ML-CBC','OLD-ML-SPUTUM','OLD-OR-CBC','OLD-OR-SPUTUM','OLD-ML-XRAY','OLD-OR-XRAY') ORDER BY id").all().map(row => [row.id,row.price_paise,row.discount_percent]);
     assert.deepEqual(rows, [
-      { id: 'OLD-ML-CBC', price_paise: 35000, discount_percent: 10 },
-      { id: 'OLD-ML-SPUTUM', price_paise: 80000, discount_percent: 20 },
-      { id: 'OLD-ML-XRAY', price_paise: 35000, discount_percent: 20 },
-      { id: 'OLD-OR-CBC', price_paise: 30000, discount_percent: 5 },
-      { id: 'OLD-OR-SPUTUM', price_paise: 60000, discount_percent: 10 },
-      { id: 'OLD-OR-XRAY', price_paise: 40000, discount_percent: 15 }
+      ['OLD-ML-CBC',35000,10],
+      ['OLD-ML-SPUTUM',80000,20],
+      ['OLD-ML-XRAY',35000,20],
+      ['OLD-OR-CBC',30000,5],
+      ['OLD-OR-SPUTUM',60000,10],
+      ['OLD-OR-XRAY',40000,15]
     ]);
     assert.equal(db.prepare('SELECT COUNT(*) AS n FROM lab_packages WHERE is_active=0').get().n, 30);
     assert.equal(db.prepare("SELECT COUNT(*) AS n FROM lab_packages WHERE is_active=1").get().n, 0);
