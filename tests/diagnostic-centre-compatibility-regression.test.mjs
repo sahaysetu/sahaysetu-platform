@@ -75,6 +75,18 @@ test('generic diagnostic search hides offers without a published fulfilment sche
   assert.match(app, /x\.centre_visit_available\?'Centre Visit'/);
 });
 
+test('Centre Visit does not require Home Collection address or PIN details', () => {
+  const consent = between(app, 'function toggleConsent()', 'let genericAvailabilityByService');
+  assert.match(consent, /collectionAddress\.required=home/);
+  assert.match(consent, /\$\('#collectionPincode'\)\.required=home/);
+  assert.match(consent, /Address \(optional for Centre Visit\)/);
+  const checkout = between(app, 'function continueDiagnosticCheckout()', "$('#checkoutLogin').addEventListener('submit'");
+  assert.match(checkout, /if\(home&&pinValue\.length!==6\)/);
+  assert.match(checkout, /if\(!home&&pinValue&&pinValue\.length!==6\)/);
+  const booking = between(worker, 'if(p==="/api/v1/diagnostic-services/book"', 'if(p==="/api/v1/requests"&&m==="POST")');
+  assert.match(booking, /method===\"home\"&&address\.length<8/);
+});
+
 test('generic booking review displays the Diagnostic Centre name, not its internal provider ID', () => {
   const review = between(app, 'function showDiagnosticCheckoutReview()', 'async function submitDiagnosticBooking()');
   assert.match(review, /diagnosticCart\[0\]\?\.centreName\|\|'Selected Diagnostic Centre'/);
