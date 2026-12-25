@@ -249,3 +249,17 @@ body.admin-app .admin-stats{
 .diagnostic-schedule-form>button{justify-self:start;min-height:42px;padding:10px 16px}
 #diagnosticScheduleCurrent{padding:12px 14px;border:1px solid #e8eef1;border-radius:10px;background:#f8fbfc}
 @media(max-width:760px){.diagnostic-schedule-methods{grid-template-columns:1fr}.schedule-weekdays{grid-template-columns:repeat(2,minmax(0,1fr))}.schedule-time-row{grid-template-columns:repeat(2,minmax(0,1fr))}.schedule-lab-field{max-width:none}}
+
+
+/* Unified service-definition editor */
+.definition-edit-dialog{width:min(560px,calc(100vw - 28px));max-width:560px;max-height:calc(100dvh - 32px);overflow:auto;border:1px solid #d8e3e7;border-radius:18px;padding:24px;background:#fff;color:#173447;box-shadow:0 24px 80px rgba(14,42,56,.24)}
+.definition-edit-dialog::backdrop{background:rgba(12,34,46,.48);backdrop-filter:blur(2px)}
+.definition-edit-dialog form{display:grid;gap:14px}
+.definition-edit-dialog h2{margin:0 0 4px;font-size:1.25rem}
+.definition-edit-dialog label{display:grid;gap:6px;font-weight:650;color:#405968}
+.definition-edit-dialog input,.definition-edit-dialog select,.definition-edit-dialog textarea{width:100%;min-width:0;border:1px solid #ccd9df;border-radius:10px;padding:11px 12px;background:#fff;color:#173447;font:inherit}
+.definition-edit-dialog .dialog-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+.definition-edit-dialog .dialog-actions button{border:1px solid #cbd8de;border-radius:9px;padding:10px 16px;background:#f5f8f9;color:#173447;font:inherit;font-weight:650}
+.definition-edit-dialog .dialog-actions .primary{background:#126d68;color:#fff;border-color:#126d68}
+.action-row{display:flex;gap:6px;flex-wrap:wrap}
+@media(max-width:640px){.definition-edit-dialog{padding:18px}.action-row{min-width:210px}}
