@@ -55,7 +55,7 @@ test('generic booking persists patient demographics, centre identity, service sn
   assert.ok(route.includes('INSERT INTO diagnostic_orders(request_ref,lab_id,collection_method'));
   assert.ok(route.includes('INSERT INTO diagnostic_order_service_items'));
   assert.ok(route.includes('service_name_snapshot'));
-  assert.ok(route.includes('INSERT INTO diagnostic_service_schedule_reservations'));
+  assert.ok(route.includes('INSERT INTO diagnostic_order_service_items'));\n  assert.ok(route.includes('schedule_publication_id,schedule_window_id,schedule_exception_id,schedule_revision'));
   assert.ok(route.includes('if(method==="home")'));
   assert.ok(route.includes('INSERT INTO collection_jobs'));
   assert.ok(route.includes('diagnostic_service_booking_created'));
