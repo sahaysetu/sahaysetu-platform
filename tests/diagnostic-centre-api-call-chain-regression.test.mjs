@@ -54,7 +54,9 @@ test('diagnostic checkout caller sends the selected centre and confirmed patient
   assert.match(submit, /b\.labTestIds=diagnosticCart\.map\(x=>x\.id\)/);
   assert.match(submit, /b\.confirmedFinalPricePaise=quote\.final/);
   assert.match(submit, /b\.idempotencyKey=getBookingIdempotencyKey/);
-  assert.match(submit, /api\(generic\?'\/api\/v1\/diagnostic-services\/book':'\/api\/v1\/requests'/);\n  assert.match(submit, /b\.items=diagnosticCart\.map/);\n  assert.match(submit, /b\.labTestIds=diagnosticCart\.map/);
+  assert.match(submit, /api\(generic\?'\/api\/v1\/diagnostic-services\/book':'\/api\/v1\/requests'/);
+  assert.match(submit, /b\.items=diagnosticCart\.map/);
+  assert.match(submit, /b\.labTestIds=diagnosticCart\.map/);
   assert.match(html, /name="patientAge"/);
   assert.match(html, /name="patientSex"/);
   const booking = between(worker, 'if(p==="/api/v1/requests"&&m==="POST")', 'if(p==="/api/v1/track"&&m==="POST")');
