@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 
 const snapshot = readFileSync(new URL('../recovery/preview-d1-schema-snapshot.sql', import.meta.url), 'utf8');
+const foundationMigration = readFileSync(new URL('../recovery/migrations/0050_diagnostic_centre_catalogue_foundation.sql', import.meta.url), 'utf8');
 const migration = readFileSync(new URL('../recovery/migrations/0056_diagnostic_catalogue_backfill.sql', import.meta.url), 'utf8');
 
 const testNames = [
@@ -24,6 +25,7 @@ function fixture() {
   const db = new DatabaseSync(':memory:');
   db.exec('PRAGMA foreign_keys=ON');
   db.exec(snapshot);
+  db.exec(foundationMigration);
 
   const centres = [
     { id: 'LAB-APOLLO', prefix: '05', name: 'APOLLO DIAGNOSTICS', active: 1, verified: 'verified' },
