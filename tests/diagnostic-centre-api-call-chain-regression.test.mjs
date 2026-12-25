@@ -128,7 +128,7 @@ test('legacy centre identity and database/API names remain present during the co
 
 test('canonical Diagnostic Centre identity is additive and preserves legacy identifiers', () => {
   assert.match(worker, /const withDiagnosticCentreIdentity=row=>/);
-  assert.match(worker, /const id=row\.lab_id\?\?row\.provider_id\?\?row\.id\?\?null,name=row\.lab_name\?\?row\.diagnostic_lab_name\?\?row\.name\?\?null/);
+  assert.match(worker, /const id=row\.lab_id\?\?row\.provider_id\?\?row\.diagnostic_centre_id\?\?row\.id\?\?null,name=row\.lab_name\?\?row\.diagnostic_lab_name\?\?row\.diagnostic_centre_name\?\?row\.name\?\?null/);
   assert.match(worker, /diagnostic_centre_id:id,diagnostic_centre_name:name,diagnostic_centre:\{id,name,type:"diagnostic_centre"\}/);
   assert.match(worker, /provider_type='laboratory'/);
   assert.match(worker, /user\.role!=="laboratory"/);
