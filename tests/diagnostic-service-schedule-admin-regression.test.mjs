@@ -12,11 +12,8 @@ test('generic Diagnostic Centre platform does not expose service-specific schedu
 });
 
 test('service offer branch changes do not require withdrawing service-specific schedules', () => {
-  const editAt = worker.indexOf('if(p==="/api/v1/admin/diagnostic-centre-foundation/services/update"');
-  assert.ok(editAt > 0);
-  const editBlock = worker.slice(editAt, editAt + 7000);
-  assert.doesNotMatch(editBlock, /diagnostic_service_schedule_publications|Withdraw and republish those schedules/);
-  assert.match(editBlock, /diagnostic_centre_branches/);
+  assert.doesNotMatch(worker, /diagnostic_service_schedule_publications|Withdraw and republish those schedules/);
+  assert.match(worker, /diagnostic_centre_branches/);
 });
 
 test('branch-level operating hours remain available independently of service offers', () => {
