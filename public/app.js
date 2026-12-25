@@ -70,7 +70,7 @@ function renderGenericServiceCard(x,nearest=false){
 function renderFeaturedTestOffers(offers){
  const host=$('#featuredTestOffers');
  if(!offers.length){host.innerHTML='<p class="muted featured-empty">Published Diagnostic Centre services will appear here when their offers and operating hours are ready.</p>';return}
- host.innerHTML=offers.slice(0,4).map((x,i)=>renderGenericServiceCard(x,i===0&&!!x.centre_visit_available||i===0&&!!x.home_collection_available)).join('');
+ const featuredByCentre=new Map();for(const offer of offers){const centreId=String(offer.provider_id||'');if(centreId&&!featuredByCentre.has(centreId))featuredByCentre.set(centreId,offer);if(featuredByCentre.size>=4)break;}host.innerHTML=[...featuredByCentre.values()].map((x,i)=>renderGenericServiceCard(x,i===0&&!!x.centre_visit_available||i===0&&!!x.home_collection_available)).join('');
 }
 function groupDiagnosticCentres(services){
  const groups=new Map();
