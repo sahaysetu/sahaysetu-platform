@@ -908,3 +908,49 @@ document.addEventListener('submit',async e=>{const f=e.target.closest('[data-lab
 // Restore the authenticated Admin workspace after a refresh in this tab.
 // The server validates the short-lived token; expired sessions return to sign-in.
 if(adminToken)showAdmin().then(startAdminLiveRefresh).catch(()=>{});
+
+/* Department-first diagnostic discovery: reads the existing Admin catalogue only. */
+let diagnosticDepartmentRows=[],diagnosticDepartmentTests=[],diagnosticDepartmentActive=null;
+async function loadDiagnosticDepartments(){
+ const rail=$('#diagnosticDepartmentRail');if(!rail)return;
+ try{
+  const data=await api('/api/v1/diagnostic-departments');diagnosticDepartmentRows=data.departments||[];
+  rail.innerHTML=diagnosticDepartmentRows.length?diagnosticDepartmentRows.map(d=>'<button type="button" class="department-chip" data-department-id="'+esc(d.id)+'" aria-haspopup="dialog">'+esc(d.display_name)+'</button>').join(''):'<p class="muted">No departments currently have published test offers.</p>';
+ }catch(error){rail.innerHTML='<p class="muted">Departments could not be loaded: '+esc(error.message)+'</p>';}
+}
+function renderDiagnosticDepartmentTests(){
+ const list=$('#diagnosticDepartmentTestList'),q=($('#diagnosticDepartmentTestSearch')?.value||'').trim().toLocaleLowerCase();
+ const filtered=diagnosticDepartmentTests.filter(x=>!q||x.service_name.toLocaleLowerCase().includes(q)||String(x.service_code||'').toLocaleLowerCase().includes(q));
+ list.innerHTML=filtered.length?filtered.map(x=>'<button type="button" class="department-test-option" role="option" data-definition-id="'+esc(x.service_definition_id)+'" data-test-name="'+esc(x.service_name)+'"><span>'+esc(x.service_name)+'</span><small>'+esc(x.service_code||'')+'</small></button>').join(''):'<p class="muted department-test-empty">No matching tests in this department.</p>';
+}
+async function openDiagnosticDepartment(id){
+ const department=diagnosticDepartmentRows.find(x=>String(x.id)===String(id));if(!department)return;
+ diagnosticDepartmentActive=department;const dialog=$('#diagnosticDepartmentDialog');
+ $('#diagnosticDepartmentDialogTitle').textContent=department.display_name;$('#diagnosticDepartmentTestSearch').value='';$('#diagnosticDepartmentTestList').innerHTML='<p class="muted">Loading published tests…</p>';
+ if(!dialog.open)dialog.showModal();
+ try{const data=await api('/api/v1/diagnostic-departments/tests?departmentId='+encodeURIComponent(id));diagnosticDepartmentTests=data.tests||[];renderDiagnosticDepartmentTests();$('#diagnosticDepartmentTestSearch').focus({preventScroll:true});}
+ catch(error){$('#diagnosticDepartmentTestList').innerHTML='<p class="muted">Tests could not be loaded: '+esc(error.message)+'</p>';}
+}
+async function selectDiagnosticDepartmentTest(testName){
+ const department=diagnosticDepartmentActive;if(!department)return;
+ const dialog=$('#diagnosticDepartmentDialog');if(dialog.open)dialog.close();
+ const results=$('#diagnosticDepartmentResults'),rail=$('#diagnosticDepartmentOfferRail');
+ $('#diagnosticDepartmentSelectedTest').textContent=testName;results.hidden=false;rail.innerHTML='<p class="muted">Finding eligible centres…</p>';
+ try{
+  const data=await api('/api/v1/diagnostic-services/search?q='+encodeURIComponent(testName)+'&departmentId='+encodeURIComponent(department.id));
+  const matches=(data.items||[]).filter(x=>String(x.service_definition_id||'')===String(diagnosticDepartmentTests.find(t=>t.service_name===testName)?.service_definition_id||''));
+  rail.innerHTML=matches.length?matches.map(x=>renderGenericServiceCard(x)).join(''):'<p class="muted">No currently eligible centre offers were found for this test. Try another test.</p>';
+  results.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'nearest'});
+ }catch(error){rail.innerHTML='<p class="muted">Centre offers could not be loaded: '+esc(error.message)+'</p>';}
+}
+function bindDiagnosticDepartmentDiscovery(){
+ const rail=$('#diagnosticDepartmentRail'),dialog=$('#diagnosticDepartmentDialog');if(!rail||!dialog||rail.dataset.bound)return;rail.dataset.bound='1';
+ rail.addEventListener('click',e=>{const button=e.target.closest('[data-department-id]');if(button)openDiagnosticDepartment(button.dataset.departmentId)});
+ $('#diagnosticDepartmentTestSearch')?.addEventListener('input',renderDiagnosticDepartmentTests);
+ $('#diagnosticDepartmentTestList')?.addEventListener('click',e=>{const button=e.target.closest('[data-definition-id]');if(button)selectDiagnosticDepartmentTest(button.dataset.testName)});
+ $('#diagnosticDepartmentDialogClose')?.addEventListener('click',()=>dialog.close());
+ dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
+ $('#diagnosticDepartmentClear')?.addEventListener('click',()=>{$('#diagnosticDepartmentResults').hidden=true;$('#diagnosticDepartmentOfferRail').innerHTML='';});
+ loadDiagnosticDepartments();
+}
+bindDiagnosticDepartmentDiscovery();
