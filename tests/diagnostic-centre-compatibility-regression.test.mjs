@@ -61,6 +61,11 @@ test('generic diagnostic cart preserves one selected branch across account sync 
   assert.match(route, /COALESCE\(cb\.name,b\.name\) branch_name/);
   assert.match(app, /items:diagnosticCart\.map\(x=>\(\{serviceId:x\.serviceId\|\|x\.id,branchId:x\.branchId\|\|null\}\)\)/);
   assert.match(app, /branchId:x\.branch_id\|\|null/);
+  assert.match(app, /branchName:x\.branch_name\|\|''/);
+  assert.match(app, /data-branch-name="'\+esc\(x\.branch_name\|\|''\)\+'"/);
+  assert.match(app, /branchName:serviceAdd\.dataset\.branchName\|\|''/);
+  assert.match(app, /centreName:add\.dataset\.centreName\|\|''/);
+  assert.match(app, /Selected Diagnostic Centre/);
 });
 
 test('generic diagnostic search hides offers without a published fulfilment schedule', () => {
