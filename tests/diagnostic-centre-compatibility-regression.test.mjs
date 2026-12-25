@@ -70,7 +70,7 @@ test('generic diagnostic cart preserves one selected branch across account sync 
 
 test('generic diagnostic search hides offers without a published fulfilment schedule', () => {
   const route = between(worker, 'if(p==="/api/v1/diagnostic-services/search"', 'if(p==="/api/v1/diagnostic-services/availability"');
-  assert.match(route, /HAVING MAX\(CASE WHEN sp\.fulfilment_method='visit' THEN 1 ELSE 0 END\)=1 OR MAX\(CASE WHEN sp\.fulfilment_method='home' THEN 1 ELSE 0 END\)=1/);
+  assert.match(route, /HAVING MAX\(CASE WHEN sp\.fulfilment_method='visit' AND s\.supports_centre_visit=1 THEN 1 ELSE 0 END\)=1 OR MAX\(CASE WHEN sp\.fulfilment_method='home' AND s\.supports_home_collection=1 THEN 1 ELSE 0 END\)=1/);
   assert.match(route, /final_price_paise:Number\(x\.price_paise\|\|0\)-Math\.round\(Number\(x\.price_paise\|\|0\)\*Number\(x\.discount_percent\|\|0\)\/100\)/);
   assert.match(route, /sp\.fulfilment_method='visit' AND s\.supports_centre_visit=1/);
   assert.match(route, /sp\.fulfilment_method='home' AND s\.supports_home_collection=1/);
