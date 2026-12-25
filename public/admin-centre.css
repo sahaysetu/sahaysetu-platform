@@ -276,3 +276,11 @@ body.admin-app .admin-stats{
 
 /* Independent branch hours for each fulfilment method */
 .branch-fulfilment-schedule{display:grid;gap:12px;padding:16px;border:1px solid #d8e3e7;border-radius:12px;background:#fbfdfd;margin:12px 0}.branch-fulfilment-schedule h4{margin:0;color:#173447}.branch-fulfilment-schedule .schedule-weekdays{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.branch-fulfilment-schedule .schedule-time-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}@media(max-width:640px){.branch-fulfilment-schedule .schedule-weekdays{grid-template-columns:repeat(2,minmax(0,1fr))}.branch-fulfilment-schedule .schedule-time-row{grid-template-columns:minmax(0,1fr)}}
+
+/* Clickable Diagnostic Centre platform overview cards */
+.admin-stats .stat-clickable{display:block;width:100%;text-align:left;font:inherit;cursor:pointer;transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease;padding-right:20px;}
+.admin-stats .stat-clickable:hover{transform:translateY(-2px);border-color:var(--admin-teal);box-shadow:0 7px 18px rgba(18,52,75,.10);}
+.admin-stats .stat-clickable:focus-visible{outline:3px solid var(--admin-teal);outline-offset:3px;}
+.admin-stats .stat-clickable i{display:block;margin-top:8px;color:var(--admin-teal);font-size:11px;font-style:normal;font-weight:750;}
+.admin-stats .stat-clickable:nth-child(n+5){min-height:84px;padding:15px 17px;background:#fff;}
+@media(prefers-reduced-motion:reduce){.admin-stats .stat-clickable{transition:none}}
