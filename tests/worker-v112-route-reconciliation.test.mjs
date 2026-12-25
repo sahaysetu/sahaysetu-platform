@@ -29,16 +29,28 @@ test("candidate Worker retains every explicit v112 route/method condition", () =
 test("candidate-only route conditions are limited to the documented V2 lifecycle additions", () => {
   assert.deepEqual(addedRoutes, [
     "GET /api/v1/account/provider/diagnostic-schedule",
+    "GET /api/v1/admin/diagnostic-centre-foundation",
+    "GET /api/v1/admin/diagnostic-centre-foundation/schedules",
     "GET /api/v1/admin/diagnostic-schedules",
+    "GET /api/v1/diagnostic-services/availability",
+    "GET /api/v1/diagnostic-services/search",
     "PATCH /api/v1/admin/clinic-sessions",
     "POST /api/v1/account/provider/config",
     "POST /api/v1/admin/clinic-closures/deactivate",
     "POST /api/v1/admin/clinic-closures/update",
     "POST /api/v1/admin/clinic-sessions/deactivate",
+    "POST /api/v1/admin/diagnostic-centre-foundation/branches",
+    "POST /api/v1/admin/diagnostic-centre-foundation/equipment",
+    "POST /api/v1/admin/diagnostic-centre-foundation/requirements",
+    "POST /api/v1/admin/diagnostic-centre-foundation/review",
+    "POST /api/v1/admin/diagnostic-centre-foundation/schedules/publish",
+    "POST /api/v1/admin/diagnostic-centre-foundation/service-definitions",
+    "POST /api/v1/admin/diagnostic-centre-foundation/services",
     "POST /api/v1/admin/diagnostic-schedules/publish",
     "POST /api/v1/admin/diagnostic-schedules/withdraw",
     "POST /api/v1/admin/doctor-exceptions/deactivate",
     "POST /api/v1/admin/doctor-exceptions/update",
+    "POST /api/v1/diagnostic-services/book",
   ]);
   for (const route of addedRoutes) {
     const [method, path] = route.split(" ");
@@ -124,7 +136,11 @@ test("diagnostic checkout keeps fulfilment, availability and patient authenticat
   const formStart = html.indexOf('<form id="requestForm"');
   const form = html.slice(formStart, html.indexOf("</form>", formStart));
   assert.ok(form.indexOf('id="collectionMethodWrap"') < form.indexOf('id="preferredDateWrap"'), "collection method must appear before date/time availability");
-  assert.ok(app.includes("collectionSelect.addEventListener('change',()=>{toggleConsent();refreshSlots();})"), "changing fulfilment method must reload matching availability");
+  assert.ok(app.includes("collectionSelect.addEventListener('change',toggleConsent)"), "changing fulfilment method must run the shared checkout refresh");
+  const consent = app.slice(app.indexOf("function toggleConsent()"), app.indexOf("let genericAvailabilityByService"));
+  assert.ok(consent.includes("if(diagnostic)refreshSlots()"), "the shared checkout refresh must run after the fulfilment method changes");
+  const availability = app.slice(app.indexOf("async function refreshSlots()"), app.indexOf("careSelect.addEventListener('change',toggleConsent"));
+  assert.ok(availability.includes("if(isGenericDiagnosticCart())") && availability.includes("await refreshGenericAvailability()") && availability.includes("refreshGenericServiceDates()"), "generic services reload method-specific availability while legacy tests retain their published schedule path");
   const submitHandler = app.slice(app.indexOf("function continueDiagnosticCheckout()"), app.indexOf("$('#checkoutLogin').addEventListener('submit'"));
   assert.ok(submitHandler.includes("if(accountToken&&accountUser?.role==='patient'){showDiagnosticCheckoutReview();return}showDiagnosticCheckoutAuth()"), "signed-in patients skip login; guests see in-dialog login/register immediately after Submit");
   assert.ok(submitHandler.includes("diagnosticSubmitButton.addEventListener('click'"), "visible Submit button directly invokes the checkout transition");
