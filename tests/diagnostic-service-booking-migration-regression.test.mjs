@@ -26,7 +26,7 @@ test('generic cart items are constrained to the existing cart centre', () => {
   assert.match(migration, /FOREIGN KEY\(centre_service_id,provider_id\)\s+REFERENCES diagnostic_centre_services\(id,provider_id\)/);
   assert.match(migration, /uq_diagnostic_carts_user_centre/);
 
-  const liveOfferTable = schemaSnapshot.match(/CREATE TABLE diagnostic_centre_services \([\s\S]*?\n\);/)?.[0] || '';
+  const liveOfferTable = catalogueMigration.match(/CREATE TABLE IF NOT EXISTS diagnostic_centre_services \([\s\S]*?\n\);/)?.[0] || '';
   assert.ok(liveOfferTable, 'captured Preview offer table definition must be present');
   assert.doesNotMatch(liveOfferTable, /UNIQUE\s*\(\s*id\s*,\s*provider_id\s*\)/);
   assert.match(migration, /CREATE UNIQUE INDEX IF NOT EXISTS uq_diagnostic_centre_services_id_provider\s+ON diagnostic_centre_services\(id,provider_id\)/);
@@ -90,15 +90,21 @@ test('generic diagnostic migrations execute against the captured Preview schema 
       "INSERT INTO diagnostic_centre_branches(id,provider_id,branch_code,name,address_line,locality) VALUES(?,?,?,?,?,?)"
     ).run('branch-a','centre-a','A1','Centre A Main','1 Main Road','Kolkata');
     db.prepare(
+      "INSERT INTO diagnostic_centre_branches(id,provider_id,branch_code,name,address_line,locality) VALUES(?,?,?,?,?,?)"
+    ).run('branch-b','centre-b','B1','Centre B Main','2 Main Road','Kolkata');
+    db.prepare(
       "INSERT INTO diagnostic_centre_services(id,provider_id,branch_id,service_definition_id,price_paise,publication_status,verification_status,is_active) VALUES(?,?,?,?,?,'published','verified',1)"
     ).run('offer-a','centre-a','branch-a','service-def-a',50000);
+    db.prepare(
+      "INSERT INTO diagnostic_centre_services(id,provider_id,branch_id,service_definition_id,price_paise,publication_status,verification_status,is_active) VALUES(?,?,?,?,?,'published','verified',1)"
+    ).run('offer-b','centre-b','branch-b','service-def-a',50000);
 
     db.prepare("INSERT INTO diagnostic_carts(user_id,lab_id) VALUES(?,?)").run('patient-a','centre-a');
     db.prepare("INSERT INTO diagnostic_cart_service_items(user_id,provider_id,centre_service_id) VALUES(?,?,?)")
       .run('patient-a','centre-a','offer-a');
     assert.throws(
       () => db.prepare("INSERT INTO diagnostic_cart_service_items(user_id,provider_id,centre_service_id) VALUES(?,?,?)")
-        .run('patient-a','centre-b','offer-a'),
+        .run('patient-a','centre-b','offer-b'),
       /FOREIGN KEY/
     );
 
