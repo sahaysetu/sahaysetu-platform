@@ -1464,3 +1464,17 @@ body.patient-account-active{overflow:hidden}
  .department-chip,.diagnostic-entry-tabs .btn{transition:none}
  .department-chip:hover,.diagnostic-entry-tabs .btn:hover{transform:none}
 }
+
+/* Inline add-department control and compact creation dialog. */
+.department-select-row{display:flex;align-items:end;gap:10px}
+.department-select-row>label{flex:1;min-width:0}
+.department-add-trigger{min-height:44px;white-space:nowrap;font-weight:800}
+.department-create-dialog{width:min(460px,calc(100vw - 28px));max-width:460px;border:1px solid #d7e5e8;border-radius:18px;padding:24px;box-shadow:0 24px 80px #102f4e35;color:#17364c}
+.department-create-dialog::backdrop{background:#10283d80;backdrop-filter:blur(3px)}
+.department-create-dialog h2{margin:0 0 8px;font-size:22px}
+.department-create-dialog form{display:grid;gap:15px}
+.department-create-dialog label{display:grid;gap:7px;font-weight:700}
+.department-create-dialog input{width:100%;min-height:46px;border:1px solid #cad9df;border-radius:10px;padding:11px 13px;font:inherit}
+.department-create-dialog input:focus{outline:2px solid #16877f55;border-color:#16877f}
+.department-create-dialog .action-row{display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap}
+@media(max-width:520px){.department-select-row{align-items:stretch}.department-add-trigger{padding-inline:12px}.department-create-dialog{padding:19px}}
