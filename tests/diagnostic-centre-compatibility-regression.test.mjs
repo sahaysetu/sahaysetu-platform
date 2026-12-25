@@ -68,17 +68,25 @@ test('generic diagnostic cart preserves one selected branch across account sync 
   assert.match(app, /Selected Diagnostic Centre/);
 });
 
-test('generic diagnostic search hides offers without a published fulfilment schedule', () => {
+test('generic diagnostic search returns only published offers at verified branches with supported fulfilment methods', () => {
   const route = between(worker, 'if(p==="/api/v1/diagnostic-services/search"', 'if(p==="/api/v1/diagnostic-services/availability"');
-  assert.match(route, /HAVING MAX\(CASE WHEN sp\.fulfilment_method='visit' AND s\.supports_centre_visit=1 THEN 1 ELSE 0 END\)=1 OR MAX\(CASE WHEN sp\.fulfilment_method='home' AND s\.supports_home_collection=1 THEN 1 ELSE 0 END\)=1/);
-  assert.match(route, /final_price_paise:Number\(x\.price_paise\|\|0\)-Math\.round\(Number\(x\.price_paise\|\|0\)\*Number\(x\.discount_percent\|\|0\)\/100\)/);
-  assert.match(route, /sp\.fulfilment_method='visit' AND s\.supports_centre_visit=1/);
-  assert.match(route, /sp\.fulfilment_method='home' AND s\.supports_home_collection=1/);
+  assert.match(route, /s\\.publication_status='published'/);
+  assert.match(route, /s\\.branch_id IS NOT NULL/);
+  assert.match(route, /b\\.verification_status='verified' AND b\\.is_active=1/);
+  assert.match(route, /s\\.supports_centre_visit=1 AND b\\.supports_centre_visit=1/);
+  assert.match(route, /s\\.supports_home_collection=1 AND b\\.supports_home_collection=1/);
+  assert.match(route, /centre_visit_available/);
+  assert.match(route, /home_collection_available/);
+  assert.match(route, /branch_operating_days/);
+  assert.match(route, /branch_opening_time/);
+  assert.match(route, /final_price_paise:Number\\(x\\.price_paise\\|\\|0\\)-Math\\.round\\(Number\\(x\\.price_paise\\|\\|0\\)\\*Number\\(x\\.discount_percent\\|\\|0\\)\\/100\\)/);
   const availability = between(worker, 'if(p==="/api/v1/diagnostic-services/availability"', 'if(p==="/api/v1/diagnostic-services/book"');
-  assert.match(availability, /sp\.fulfilment_method='visit' AND s\.supports_centre_visit=1/);
-  assert.match(availability, /sp\.fulfilment_method='home' AND s\.supports_home_collection=1/);
-  assert.match(app, /api\('\/api\/v1\/diagnostic-services\/search\?q='/);
-  assert.match(app, /x\.centre_visit_available\?'Centre Visit'/);
+  assert.match(availability, /sp\\.branch_id/);
+  assert.match(availability, /b\\.operating_days/);
+  assert.match(availability, /b\\.opening_time/);
+  assert.match(availability, /branch_operating_hours/);
+  assert.match(app, /api\\('\\/api\\/v1\\/diagnostic-services\\/search\\?q='/);
+  assert.match(app, /x\\.centre_visit_available\\?'Centre Visit'/);
 });
 
 test('generic booking rejects a changed payable amount until the patient reviews it', () => {
