@@ -27,13 +27,13 @@ test('generic diagnostic booking validates each service against the same centre 
   assert.match(block, /supports_home_collection/);
 });
 
-test('generic booking reserves capacity for every service and snapshots prices and schedules', () => {
+test('generic booking uses published operating hours without capacity reservations and snapshots prices and schedules', () => {
   const start = worker.indexOf('/api/v1/diagnostic-services/book');
   const end = worker.indexOf('if(p==="/api/v1/requests"', start);
   const block = worker.slice(start, end);
   assert.match(block, /diagnostic_order_service_items/);
-  assert.match(block, /diagnostic_service_schedule_reservations/);
-  assert.match(block, /reservation_number/);
+  assert.doesNotMatch(block, /diagnostic_service_schedule_reservations/);
+  assert.doesNotMatch(block, /reservation_number|capacity/i);
   assert.match(block, /offer_revision_snapshot/);
   assert.match(block, /schedule_revision/);
   assert.match(block, /env\.DB\.batch\(statements\)/);
@@ -42,7 +42,7 @@ test('generic booking reserves capacity for every service and snapshots prices a
   assert.match(block, /patient_sex/);
 });
 
-test('generic booking checks idempotency before checking schedule capacity', () => {
+test('generic booking checks idempotency before checking published operating hours', () => {
   const start = worker.indexOf('/api/v1/diagnostic-services/book');
   const end = worker.indexOf('if(p==="/api/v1/requests"', start);
   const block = worker.slice(start, end);
