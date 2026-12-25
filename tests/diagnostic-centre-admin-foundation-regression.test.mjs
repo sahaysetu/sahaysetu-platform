@@ -37,3 +37,14 @@ test('Admin workspace exposes departments, branches, offers and equipment withou
   assert.match(adminJs, /data-centre-review="equipment"/);
   assert.match(adminJs, /diagnostic-centre-foundation\/review/);
 });
+
+test('Diagnostic Centre offers preserve explicit price-on-request without coercing a blank price to zero', () => {
+  assert.ok(adminJs.includes('data-price-on-request'));
+  assert.ok(adminJs.includes('priceOnRequest:form.elements.priceOnRequest.checked'));
+  assert.ok(adminJs.includes('priceRupees:form.elements.priceOnRequest.checked?null:Number(v.priceRupees)'));
+  assert.ok(adminJs.includes("v===null?'Price on request'"));
+  assert.ok(worker.includes('priceOnRequest=b.priceOnRequest===true'));
+  assert.ok(worker.includes('pricePaise=price===null?null:Math.round(price*100)'));
+  assert.ok(worker.includes("b.priceRupees===''?NaN:Number(b.priceRupees)"));
+  assert.ok(worker.includes('pricePaise,discount,visit?1:0,home?1:0'));
+});
