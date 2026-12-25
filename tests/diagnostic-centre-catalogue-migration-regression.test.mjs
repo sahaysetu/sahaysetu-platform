@@ -54,3 +54,12 @@ test('Diagnostic Centre migration executes idempotently against the captured Pre
     db.close();
   }
 });
+
+test('patient Diagnostic Centre catalogue and booking use branch operating hours, not per-service schedules', () => {
+  assert.match(worker, /b\\.operating_days branch_operating_days/);
+  assert.match(worker, /b\\.opening_time branch_opening_time/);
+  assert.match(worker, /branch_operating_hours/);
+  assert.match(worker, /const branch=await env\\.DB\\.prepare\\("SELECT id,operating_days,opening_time,closing_time,supports_centre_visit,supports_home_collection FROM diagnostic_centre_branches/);
+  assert.match(worker, /time<branchOpen\\|\\|time>=branchClose/);
+  assert.doesNotMatch(worker, /has no published availability for this branch/);
+});
