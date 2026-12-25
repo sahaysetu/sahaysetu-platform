@@ -32,9 +32,12 @@ test("candidate-only route conditions are limited to the documented V2 lifecycle
     "GET /api/v1/admin/diagnostic-centre-foundation",
     "GET /api/v1/admin/diagnostic-centre-foundation/schedules",
     "GET /api/v1/admin/diagnostic-schedules",
+    "DELETE /api/v1/admin/diagnostic-centre-foundation/service-definitions",
+    "DELETE /api/v1/admin/diagnostic-centre-foundation/services",
     "GET /api/v1/diagnostic-services/availability",
     "GET /api/v1/diagnostic-services/search",
     "PATCH /api/v1/admin/clinic-sessions",
+    "PATCH /api/v1/admin/diagnostic-centre-foundation/service-definitions",
     "POST /api/v1/account/provider/config",
     "POST /api/v1/admin/clinic-closures/deactivate",
     "POST /api/v1/admin/clinic-closures/update",
@@ -44,6 +47,7 @@ test("candidate-only route conditions are limited to the documented V2 lifecycle
     "POST /api/v1/admin/diagnostic-centre-foundation/requirements",
     "POST /api/v1/admin/diagnostic-centre-foundation/review",
     "POST /api/v1/admin/diagnostic-centre-foundation/schedules/publish",
+    "POST /api/v1/admin/diagnostic-centre-foundation/schedules/publish-bulk",
     "POST /api/v1/admin/diagnostic-centre-foundation/service-definitions",
     "POST /api/v1/admin/diagnostic-centre-foundation/services",
     "POST /api/v1/admin/diagnostic-schedules/publish",
@@ -51,6 +55,7 @@ test("candidate-only route conditions are limited to the documented V2 lifecycle
     "POST /api/v1/admin/doctor-exceptions/deactivate",
     "POST /api/v1/admin/doctor-exceptions/update",
     "POST /api/v1/diagnostic-services/book",
+    "PUT /api/v1/admin/diagnostic-centre-foundation/services",
   ]);
   for (const route of addedRoutes) {
     const [method, path] = route.split(" ");
