@@ -83,6 +83,7 @@ test('Admin, Diagnostic Centre and Agent data feeds include patient age, sex, ce
   }
   assert.ok(admin.includes('diagnostic_order_service_items'));
   assert.ok(agent.includes('diagnostic_order_service_items'));
+  assert.ok(!agent.includes('sr.patient_user_id'));
   assert.ok(centre.includes('diagnostic_order_service_items'));
 });
 
@@ -90,6 +91,7 @@ test('patient, Admin, Diagnostic Centre and Agent cards render age, sex and Diag
   assert.ok(app.includes('<strong>Age / sex:</strong>'));
   assert.ok(app.includes('diagnosticCentreName(r)'));
   assert.ok(app.includes('Patient age / sex'));
+  assert.ok(!app.includes('Patient ID: '+esc(j.patient_user_id'));
   assert.ok(app.includes('Diagnostic Centre'));
   const adminUi = readFileSync(new URL('../public/admin-centre.js', import.meta.url), 'utf8');
   assert.ok(adminUi.includes("['Age','patient_age'"));
