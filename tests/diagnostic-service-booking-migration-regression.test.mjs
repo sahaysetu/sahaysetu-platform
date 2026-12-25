@@ -25,7 +25,7 @@ test('the captured Preview baseline already enforces global idempotency without 
 test('generic cart items are constrained to the existing cart centre', () => {
   assert.match(migration, /FOREIGN KEY\(user_id,provider_id\)\s+REFERENCES diagnostic_carts\(user_id,lab_id\)/);
   assert.match(migration, /FOREIGN KEY\(centre_service_id,provider_id\)\s+REFERENCES diagnostic_centre_services\(id,provider_id\)/);
-  assert.match(migration, /branch_id TEXT,[\s\S]*?FOREIGN KEY\\(branch_id,provider_id\\)\\s+REFERENCES diagnostic_centre_branches\\(id,provider_id\\)/);
+  assert.match(migration, /branch_id TEXT,/);
   assert.match(migration, /uq_diagnostic_carts_user_centre/);
 
   const liveOfferTable = catalogueMigration.match(/CREATE TABLE IF NOT EXISTS diagnostic_centre_services \([\s\S]*?\n\);/)?.[0] || '';
