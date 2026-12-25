@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 
 const catalogueMigration = readFileSync(new URL('../recovery/migrations/0050_diagnostic_centre_catalogue_foundation.sql', import.meta.url), 'utf8');
+const demographicsMigration = readFileSync(new URL('../recovery/migrations/0049_diagnostic_patient_demographics.sql', import.meta.url), 'utf8');
 const migration = readFileSync(new URL('../recovery/migrations/0051_generic_diagnostic_cart_order_items.sql', import.meta.url), 'utf8');
 const scheduleMigration = readFileSync(new URL('../recovery/migrations/0052_diagnostic_service_schedules.sql', import.meta.url), 'utf8');
 const requirementsMigration = readFileSync(new URL('../recovery/migrations/0053_diagnostic_service_requirements.sql', import.meta.url), 'utf8');
@@ -56,6 +57,7 @@ test('generic diagnostic migrations execute against the captured Preview schema 
   try {
     db.exec('PRAGMA foreign_keys=ON');
     db.exec(schemaSnapshot);
+    db.exec(demographicsMigration);
     db.exec(catalogueMigration);
     db.exec(migration);
     db.exec(scheduleMigration);
