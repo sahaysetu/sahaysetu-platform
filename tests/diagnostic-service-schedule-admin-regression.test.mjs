@@ -18,9 +18,9 @@ test('service offer branch changes do not require withdrawing service-specific s
 
 test('branch-level operating hours remain available independently of service offers', () => {
   assert.match(adminUi, /Branch operating hours · optional/);
-  assert.match(adminUi, /name="operatingDay"/);
-  assert.match(adminUi, /name="openingTime"/);
-  assert.match(adminUi, /name="closingTime"/);
+  assert.match(adminUi, /name="centreVisitOperatingDay"/);\n  assert.match(adminUi, /name="homeCollectionOperatingDay"/);
+  assert.match(adminUi, /name="centreVisitOpeningTime"/);\n  assert.match(adminUi, /name="homeCollectionOpeningTime"/);
+  assert.match(adminUi, /name="centreVisitClosingTime"/);\n  assert.match(adminUi, /name="homeCollectionClosingTime"/);
   assert.match(worker, /operating_days/);
   assert.match(worker, /opening_time/);
   assert.match(worker, /closing_time/);
