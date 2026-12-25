@@ -49,3 +49,10 @@ test('generic booking checks idempotency before checking schedule capacity', () 
   assert.ok(block.indexOf('idempotency_key') < block.indexOf('diagnostic_service_schedule_publications'));
   assert.match(block, /uq_service_requests_idempotency_key|idempotency_key/);
 });
+
+test('price-on-request offers remain visible but cannot enter a priced booking', () => {
+  const start = worker.indexOf('/api/v1/diagnostic-services/book');
+  const end = worker.indexOf('if(p==="/api/v1/requests"', start);
+  const block = worker.slice(start, end);
+  assert.match(block, /s\.price_paise IS NOT NULL/);
+});
