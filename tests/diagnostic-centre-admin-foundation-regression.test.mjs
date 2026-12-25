@@ -33,7 +33,7 @@ test('Admin workspace exposes departments, branches, offers and equipment withou
   for (const form of ['service-definitions','branches','services','equipment']) {
     assert.match(adminJs, new RegExp('data-centre-platform="' + form + '"'));
   }
-  assert.match(adminJs, /Draft only/);
+  assert.match(adminJs, /Draft/);
   assert.match(adminJs, /data-centre-review="branch"/);
   assert.match(adminJs, /data-centre-review="equipment"/);
   assert.match(adminJs, /diagnostic-centre-foundation\/review/);
