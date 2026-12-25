@@ -10,9 +10,9 @@
 <section id="loginView" class="login-wrap">
  <div class="login-card">
   <p class="eyebrow">RESTRICTED ACCESS</p><h1>Admin sign in</h1><p class="muted">This is a separate operations application. Sign in using your existing Super Admin or staff-admin credentials.</p>
-  <form id="superLoginForm"><h2>Super Admin</h2><label>Admin secret<input name="secret" type="password" autocomplete="current-password" required=""></label><button type="submit" class="btn primary" id="superLoginButton">Sign in as Super Admin</button></form>
+  <form id="superLoginForm" method="post"><h2>Super Admin</h2><label>Admin secret<input name="secret" type="password" autocomplete="current-password" required=""></label><button type="submit" class="btn primary" id="superLoginButton">Sign in as Super Admin</button></form>
   <div class="login-divider"><span>OR</span></div>
-  <form id="staffLoginForm"><h2>Staff Admin</h2><label>Email address<input name="email" type="email" autocomplete="username" required=""></label><label>Password<input name="password" type="password" autocomplete="current-password" required=""></label><button type="submit" class="btn light" id="staffLoginButton">Sign in as Staff</button></form>
+  <form id="staffLoginForm" method="post"><h2>Staff Admin</h2><label>Email address<input name="email" type="email" autocomplete="username" required=""></label><label>Password<input name="password" type="password" autocomplete="current-password" required=""></label><button type="submit" class="btn light" id="staffLoginButton">Sign in as Staff</button></form>
   <p id="loginMessage" class="form-message" role="status"></p>
  </div>
 </section>
