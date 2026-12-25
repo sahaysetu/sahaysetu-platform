@@ -42,6 +42,16 @@ test('generic service cart uses one centre and submits through generic availabil
   assert.match(app, /isGenericDiagnosticCart/);
 });
 
+test('diagnostic checkout submits the immutable cart and price snapshot that was shown on the review screen', () => {
+  assert.match(app, /let diagnosticCheckoutReviewSnapshot=null/);
+  assert.match(app, /diagnosticCheckoutReviewSnapshot=\{cart:diagnosticCart\.map\(x=>\(\{\.\.\.x\}\)\),lab:diagnosticCartLab/);
+  assert.match(app, /bookingPriceEstimateFromSnapshot\(diagnosticCheckoutReviewSnapshot\)/);
+  assert.match(app, /snapshot=diagnosticCheckoutReviewSnapshot,quote=bookingPriceEstimateFromSnapshot\(snapshot\)/);
+  assert.match(app, /b\.branchId=reviewCart\[0\]\?\.branchId\|\|null;b\.items=reviewCart\.map/);
+  const route = between(worker, 'if(p==="/api/v1/diagnostic-services/book"&&m==="POST")', 'if(p==="/api/v1/requests"&&m==="POST")');
+  assert.match(route, /confirmedPrice!==totalPrice-totalDiscount/);
+  assert.match(route, /published price for /);
+});
 test('generic checkout uses a plain time input rather than generated patient-facing slots', () => {
   assert.match(index, /id="genericPreferredTime" name="preferredTimeGeneric" type="time"/);
   assert.match(app, /Common available hours:/);
