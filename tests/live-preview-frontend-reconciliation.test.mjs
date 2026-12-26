@@ -10,7 +10,9 @@ const css = readFileSync(new URL("../public/styles.css", import.meta.url), "utf8
 const mobileNavigation = readFileSync(new URL("../public/mobile-navigation.js", import.meta.url), "utf8");
 const worker = readFileSync(new URL("../src/worker.js", import.meta.url), "utf8");
 const doctorWorkspace = readFileSync(new URL("../public/doctor-workspace.js", import.meta.url), "utf8");
-const doctorPage = readFileSync(new URL("../public/doctor-dashboard.html", import.meta.url), "utf8");
+const doctorPageHtml = readFileSync(new URL("../public/doctor-dashboard.html", import.meta.url), "utf8");
+const doctorPageBootstrap = readFileSync(new URL("../public/doctor-dashboard-bootstrap.js", import.meta.url), "utf8");
+const doctorPage = doctorPageHtml + "\n" + doctorPageBootstrap;
 const prescription = readFileSync(new URL("../public/prescription.js", import.meta.url), "utf8");
 const consumerBooking = readFileSync(new URL("../public/consumer-booking.js", import.meta.url), "utf8");
 
@@ -339,7 +341,7 @@ test("Doctor workspace has one controller for entry, shell ownership and teardow
   assert.ok(bookingSource.includes("clinicSelect.required=false"));
   assert.ok(bookingSource.includes("diagnostic-availability"));
   assert.ok(doctorPage.indexOf('doctor-workspace.js') < doctorPage.indexOf('app.js'));
-  assert.ok(doctorPage.includes('app.js?v=20261226-doctor-handoff-4'));
+  assert.ok(doctorPage.includes('app.js?v=20261226-doctor-handoff-5'));
   assert.ok(html.indexOf('doctor-workspace.js') < html.indexOf('app.js'));
   assert.ok(!doctorPage.includes("setTimeout(()=>{if(!document.body.classList.contains('doctor-dashboard-mode'))location.replace('/#join')"));
   assert.ok(app.includes("location.replace('/doctor-dashboard.html')"));
