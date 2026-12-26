@@ -36,7 +36,7 @@ test('patient centre discovery and catalogue callers use the generic Diagnostic 
   assert.ok(route.includes('b.opening_time branch_opening_time'));
 });
 test('diagnostic cart renderer updates the actual drawer even when the optional inline cart host is absent', () => {
-  const render = between(app, 'function renderDiagnosticCart(){', '\\nlet diagnosticCheckoutDialog=');
+  const render = between(app, 'function renderDiagnosticCart(){', 'let diagnosticCheckoutDialog=');
   assert.match(render, /const drawerContent=\\$\\('#drawerCartContent'\\)/);
   assert.match(render, /if\\(drawerContent\\)drawerContent\\.innerHTML=contents/);
   assert.doesNotMatch(render, /if\\(!el\\)return/);
