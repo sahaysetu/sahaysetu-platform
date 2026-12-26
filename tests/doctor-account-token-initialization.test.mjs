@@ -24,6 +24,13 @@ test("Doctor dashboard bootstrap can call the shared account loader", () => {
   assert.match(app, /if\(d\.user\.role==='doctor'\)\{location\.replace\('\/doctor-dashboard\.html'\);return;\}/);
 });
 
+test("professional sign-in rejects cross-role credentials and revokes the rejected session", () => {
+  assert.match(app, /d\.user\.role!==activeProfessionalRole/);
+  assert.match(app, /await api\('\/api\/v1\/auth\/logout'/);
+  assert.match(app, /This is Doctor-only access/);
+  assert.match(app, /This is Diagnostic Laboratory-only access/);
+});
+
 test("Doctor-only portal activation remains role-gated", () => {
   assert.match(dashboard, /user\?\.role==='doctor'/);
   assert.match(app, /accountUser\.role==='doctor'&&providerApproved/);
