@@ -426,13 +426,6 @@ body.admin-dashboard-mode .admin-sidebar{position:sticky;top:76px;height:calc(10
 body.admin-dashboard-mode .admin-main-workspace{min-height:calc(100dvh - 76px);padding:26px clamp(18px,2.5vw,38px) 48px}
 body.admin-dashboard-mode .admin-content-heading{position:sticky;top:0;z-index:4;background:#fff;padding-top:5px}
 @media(max-width:850px){
- .lab-workspace-main{padding:18px 13px 32px}
- .lab-workspace-main .lab-search-toolbar{grid-template-columns:1fr 1fr}
- .lab-workspace-main .lab-search-toolbar .lab-search{grid-column:1/-1}
- .lab-workspace-main .lab-order-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
- .lab-workspace-main .lab-patient-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
- .lab-workspace-top{align-items:flex-start}
- .lab-workspace-top .agent-dashboard-user{flex-wrap:wrap;justify-content:flex-end}
  body.admin-dashboard-mode #adminPanel>.admin-head{padding:10px 12px}
  body.admin-dashboard-mode .admin-shell{grid-template-columns:1fr;min-height:0}
  body.admin-dashboard-mode .admin-sidebar{top:66px;height:auto;max-height:72dvh}
@@ -440,15 +433,6 @@ body.admin-dashboard-mode .admin-content-heading{position:sticky;top:0;z-index:4
  body.admin-dashboard-mode .admin-content-heading{top:0}
 }
 @media(max-width:560px){
- .lab-workspace-top{padding:10px 12px;flex-wrap:wrap}
- .lab-workspace-top .agent-dashboard-brand img{width:34px;height:34px}
- .lab-workspace-top .agent-dashboard-brand span{font-size:12px}
- .lab-workspace-top .agent-dashboard-user{width:100%;justify-content:flex-end;gap:6px}
- .lab-workspace-top .agent-dashboard-user>div{margin-right:auto;text-align:left}
- .lab-workspace-top .agent-dashboard-user .btn{font-size:11px;padding:8px 9px}
- .lab-workspace-main .lab-patient-grid{grid-template-columns:1fr}
- .lab-workspace-main .lab-search-toolbar{grid-template-columns:1fr}
- .lab-workspace-main .lab-search-toolbar .lab-search{grid-column:auto}
 }
 
 
