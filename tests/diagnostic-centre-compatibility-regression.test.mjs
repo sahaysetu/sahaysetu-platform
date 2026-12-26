@@ -56,7 +56,7 @@ test('generic diagnostic cart preserves each service branch across account sync 
   const route = between(worker, 'if(p==="/api/v1/account/diagnostic-service-cart"', 'if(p==="/api/v1/account/diagnostic-cart"');
   assert.match(route, /cartItems=Array\.isArray\(b\.items\)/);
   assert.match(route, /branchByService=new Map/);
-  assert.match(route, /Each selected service must retain its own verified Diagnostic Centre branch/);
+  assert.match(route, /The selected service or its Diagnostic Centre branch is no longer available/);
   assert.match(route, /diagnostic_cart_service_items\(user_id,provider_id,centre_service_id,branch_id\)/);
   assert.match(route, /COALESCE\(ci\.branch_id,s\.branch_id\) branch_id/);
   assert.match(route, /COALESCE\(cb\.name,b\.name\) branch_name/);
