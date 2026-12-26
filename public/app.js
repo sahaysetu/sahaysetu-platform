@@ -737,6 +737,38 @@ if(isDoctorDashboardPath()&&accountUser.role==='doctor'){
 // The dedicated Doctor dashboard boot page calls this after the shared app bundle loads.
 // Export the existing loader without changing its authentication or role behaviour.
 window.loadAccount=loadAccount;
+// A successful /auth/login response is already server-verified. Reuse that identity
+// to open the Doctor shell immediately instead of blocking first paint on a second /auth/me call.
+window.bootstrapDoctorWorkspaceFromLogin=function(identity){
+ if(!accountToken||identity?.role!=='doctor')return {ok:false,error:'A verified Doctor session is required.'};
+ accountUser={...identity,display_name:identity.display_name||identity.name||'',email_verified:identity.email_verified??identity.emailVerified??false};
+ window.sahaysetuAccountUser={role:'doctor',display_name:accountUser.display_name};
+ document.body.classList.add('doctor-dashboard-mode');
+ const ops=$('#doctorOperations');if(ops)ops.hidden=false;
+ window.sahaysetuDoctorData=window.sahaysetuDoctorData||{requests:[],provider:null};
+ const requestsMetric=$('#doctorRequestMetric'),confirmedMetric=$('#doctorConfirmedMetric');
+ if(requestsMetric)requestsMetric.textContent='—';if(confirmedMetric)confirmedMetric.textContent='—';
+ if(typeof window.activateDoctorPortal!=='function')return {ok:false,error:'Doctor workspace controller is unavailable.'};
+ window.activateDoctorPortal();
+ const bootPanel=$('#doctorBootStatus');if(bootPanel)bootPanel.hidden=true;
+ const status=$('#doctorWorkspaceRefreshStatus');if(status)status.textContent='Signed in securely. Loading appointments and clinic information…';
+ if(!window.__doctorWorkspaceHydration){
+  window.__doctorWorkspaceHydration=(async()=>{
+   try{
+    const d=await api('/api/v1/account/provider',{headers:accountHeaders()});
+    const provider=d.provider||null,requests=Array.isArray(d.requests)?d.requests:[];
+    window.sahaysetuDoctorData={requests,provider};
+    if(requestsMetric)requestsMetric.textContent=String(requests.length);
+    if(confirmedMetric)confirmedMetric.textContent=String(requests.filter(x=>x.status==='confirmed').length);
+    window.renderDoctorTelemedicine?.(requests,provider);
+    const ready=$('#doctorWorkspaceRefreshStatus');if(ready)ready.textContent='Doctor workspace ready · operational data refreshed';
+   }catch(error){
+    const notice=$('#doctorWorkspaceRefreshStatus');if(notice)notice.textContent='Doctor workspace is open. Operational data could not be refreshed: '+(error?.message||'Please retry.');
+   }finally{window.__doctorWorkspaceHydration=null;}
+  })();
+ }
+ return {ok:true,pending:true};
+};
 const labOrderGrid=$('#diagnosticOrders');labOrderGrid?.addEventListener('toggle',e=>{const opened=e.target;if(opened.matches('.lab-order-card')&&opened.open)labOrderGrid.querySelectorAll('.lab-order-card').forEach(card=>{if(card!==opened)card.open=false})},true);
 document.addEventListener('click',e=>{const k=e.target.closest('[data-lab-kpi]');if(k){labDetailFilter=k.dataset.labKpi;renderLaboratoryDashboard(labDiagnosticOrders);$('#diagnosticOrders')?.scrollIntoView({behavior:'smooth',block:'start'});return;}if(e.target.closest('#labDetailClose')){labDetailFilter='';renderLaboratoryDashboard(labDiagnosticOrders);}});$('#labOrderSearch')?.addEventListener('input',()=>renderLaboratoryDashboard(labDiagnosticOrders));
 $('#labOrderSort')?.addEventListener('change',()=>renderLaboratoryDashboard(labDiagnosticOrders));
@@ -871,7 +903,7 @@ $('#showProviderLogin').addEventListener('click',()=>{$('#providerRegisterForm')
 $('#showProviderRegister').addEventListener('click',()=>{$('#providerLoginForm').hidden=true;$('#providerForgotForm').hidden=true;$('#providerRegisterForm').hidden=false});
 $('#showProviderForgot').addEventListener('click',()=>{$('#providerLoginForm').hidden=true;$('#providerForgotForm').hidden=false});
 $('#backToProviderLogin').addEventListener('click',()=>{$('#providerForgotForm').hidden=true;$('#providerLoginForm').hidden=false});
-$('#providerLoginForm').addEventListener('submit',async e=>{e.preventDefault();const form=e.currentTarget;const submit=form.querySelector('button[type=submit],button:not([type])');if(submit){submit.disabled=true;submit.textContent='Opening workspace…'}try{const d=await api('/api/v1/auth/login',{method:'POST',body:JSON.stringify(Object.fromEntries(new FormData(form)))});if(!['doctor','laboratory'].includes(d.user?.role)||d.user.role!==activeProfessionalRole){await api('/api/v1/auth/logout',{method:'POST',headers:{Authorization:'Bearer '+d.token}});throw new Error(activeProfessionalRole==='doctor'?'This is Doctor-only access. Please use a Doctor account.':'This is Diagnostic Laboratory-only access. Please use a laboratory account.')}accountToken=d.token;sessionStorage.setItem('ss_account_token',accountToken);if(d.user.role==='doctor'){location.replace('/doctor-dashboard.html');return;}const loaded=await loadAccount(d.user);if(!loaded?.ok||!accountUser)throw new Error(loaded?.error||'Your account was authenticated, but its workspace could not be fully loaded. Please retry.');if(accountUser.role==='doctor'){closeProviderAccessMenus();return;}form.hidden=true;$('#providerRegisterForm').hidden=true;$('#providerForgotForm').hidden=true;closeProviderAccessMenus();accountMsg('#providerLoginMessage','Signed in successfully. Your '+(accountUser.role==='laboratory'?'laboratory':'doctor')+' workspace is open below.',true);$('#accountPanel').scrollIntoView({behavior:'smooth',block:'start'});}catch(x){accountMsg('#providerLoginMessage',x.message)}finally{if(submit){submit.disabled=false;submit.textContent='Sign in'}}});
+$('#providerLoginForm').addEventListener('submit',async e=>{e.preventDefault();const form=e.currentTarget;const submit=form.querySelector('button[type=submit],button:not([type])');if(submit){submit.disabled=true;submit.textContent='Opening workspace…'}try{const d=await api('/api/v1/auth/login',{method:'POST',body:JSON.stringify(Object.fromEntries(new FormData(form)))});if(!['doctor','laboratory'].includes(d.user?.role)||d.user.role!==activeProfessionalRole){await api('/api/v1/auth/logout',{method:'POST',headers:{Authorization:'Bearer '+d.token}});throw new Error(activeProfessionalRole==='doctor'?'This is Doctor-only access. Please use a Doctor account.':'This is Diagnostic Laboratory-only access. Please use a laboratory account.')}accountToken=d.token;sessionStorage.setItem('ss_account_token',accountToken);if(d.user.role==='doctor'){sessionStorage.setItem('ss_account_user',JSON.stringify({id:d.user.id,role:d.user.role,display_name:d.user.display_name||d.user.name||'',email:d.user.email||'',phone:d.user.phone||''}));location.replace('/doctor-dashboard.html');return;}const loaded=await loadAccount(d.user);if(!loaded?.ok||!accountUser)throw new Error(loaded?.error||'Your account was authenticated, but its workspace could not be fully loaded. Please retry.');if(accountUser.role==='doctor'){closeProviderAccessMenus();return;}form.hidden=true;$('#providerRegisterForm').hidden=true;$('#providerForgotForm').hidden=true;closeProviderAccessMenus();accountMsg('#providerLoginMessage','Signed in successfully. Your '+(accountUser.role==='laboratory'?'laboratory':'doctor')+' workspace is open below.',true);$('#accountPanel').scrollIntoView({behavior:'smooth',block:'start'});}catch(x){accountMsg('#providerLoginMessage',x.message)}finally{if(submit){submit.disabled=false;submit.textContent='Sign in'}}});
 $('#providerForgotForm').addEventListener('submit',async e=>{e.preventDefault();const form=e.currentTarget,b=Object.fromEntries(new FormData(form));b.manualRecoveryConsent=form.elements.manualRecoveryConsent.checked;try{const d=await api('/api/v1/auth/forgot-password',{method:'POST',body:JSON.stringify(b)});accountMsg('#providerForgotMessage',d.message,true);form.reset()}catch(x){accountMsg('#providerForgotMessage',x.message)}});
 $('#agentApplyForm').addEventListener('submit',async e=>{e.preventDefault();const form=e.currentTarget;try{const d=await api('/api/v1/agent/apply',{method:'POST',body:JSON.stringify(Object.fromEntries(new FormData(form)))});msg($('#agentApplyMessage'),d.message+' Reference: '+d.reference,true);form.reset()}catch(x){msg($('#agentApplyMessage'),x.message)}});
 $('#showAgentLogin').addEventListener('click',()=>{$('#agentApplyForm').hidden=true;$('#agentLoginForm').hidden=false;$('#agentForgotForm').hidden=true;$('#agentLoginForm').scrollIntoView({behavior:'smooth',block:'center'});$('#agentLoginForm').querySelector('[name=email]').focus()});
