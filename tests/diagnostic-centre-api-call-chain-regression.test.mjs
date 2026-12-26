@@ -35,7 +35,7 @@ test('patient centre discovery and catalogue callers use the generic Diagnostic 
   assert.ok(route.includes('b.centre_visit_opening_time'));
   assert.ok(route.includes('b.home_collection_opening_time'));
 });
-test('generic patient cart and booking use one centre and one branch', () => {
+test('generic patient cart and booking use one centre with independently retained group branches', () => {
   assert.match(app, /api\('\/api\/v1\/account\/diagnostic-service-cart/);
   assert.match(app, /api\(generic\?'\/api\/v1\/diagnostic-services\/book'/);
   const cart = between(worker, 'if(p==="/api/v1/account/diagnostic-service-cart"', 'if(p==="/api/v1/account/diagnostic-cart"');
