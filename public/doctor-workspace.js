@@ -93,8 +93,11 @@
      const clinicPanel=$('#doctorAvailabilityPanel');
      if(clinicPanel&&typeof window.loadDoctorClinicWorkspace==='function'&&(!clinicPanel.querySelector('#dcaForm')||window.__dcaForceRefresh)){
       window.__dcaForceRefresh=false;
-      try{await window.loadDoctorClinicWorkspace();}
-      catch(error){const message=$('#dcaMessage');if(message){message.textContent='Clinic availability could not be loaded: '+error.message;message.className='dca-message error';}else{clinicPanel.textContent='Clinic availability could not be loaded: '+error.message;}}
+      // Availability is secondary hydration; never await it in the authentication handoff.
+      Promise.resolve().then(()=>window.loadDoctorClinicWorkspace()).catch(error=>{
+       const message=$('#dcaMessage');if(message){message.textContent='Clinic availability could not be loaded: '+error.message;message.className='dca-message error';}
+       else{clinicPanel.textContent='Clinic availability could not be loaded: '+error.message;}
+      });
      }
      restoreDrafts(ops,drafts);
      const status=$('#doctorWorkspaceRefreshStatus');if(status)status.textContent=result?.ok===false?'Workspace refresh failed; session retained. '+(result.error||''):'Workspace updated · '+new Date().toLocaleTimeString();
