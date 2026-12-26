@@ -52,7 +52,7 @@ test('server cart read joins every item to the cart centre and verified provider
   assert.match(route, /labId:items\[0\]\?\.lab\|\|null/);
 });
 
-test('generic diagnostic cart preserves one selected branch across account sync and restore', () => {
+test('generic diagnostic cart preserves each service branch across account sync and restore', () => {
   const route = between(worker, 'if(p==="/api/v1/account/diagnostic-service-cart"', 'if(p==="/api/v1/account/diagnostic-cart"');
   assert.match(route, /cartItems=Array\.isArray\(b\.items\)/);
   assert.match(route, /branchByService=new Map/);
