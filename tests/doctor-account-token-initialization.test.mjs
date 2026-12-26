@@ -24,7 +24,7 @@ test("Doctor dashboard bootstrap can call the shared account loader", () => {
   assert.match(dashboard, /await window\.loadAccount\(\)/);
   assert.match(dashboard, /document\.addEventListener\('DOMContentLoaded',bootDoctorWorkspace/);
   assert.doesNotMatch(dashboard, /window\.addEventListener\('load'/);
-  assert.match(app, /if\(d\.user\.role==='doctor'\)\{location\.replace\('\/doctor-dashboard\.html'\);return;\}/);
+  assert.ok(app.includes("if(d.user.role==='doctor'){sessionStorage.setItem('ss_account_user'"));
 });
 
 test("professional sign-in rejects cross-role credentials and revokes the rejected session", () => {
