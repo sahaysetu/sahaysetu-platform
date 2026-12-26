@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 
 const app = readFileSync(new URL("../public/app.js", import.meta.url), "utf8");
 const dashboard = readFileSync(new URL("../public/doctor-dashboard.html", import.meta.url), "utf8");
+const doctorWorkspace = readFileSync(new URL("../public/doctor-workspace.js", import.meta.url), "utf8");
 
 test("shared account state is initialized before startup controllers", () => {
   const tokenDeclaration = app.indexOf("let accountToken=sessionStorage.getItem('ss_account_token');");
@@ -60,4 +61,24 @@ test("Doctor dashboard is excluded from the shared automatic account bootstrap",
   assert.match(app, /Doctor workspace request timed out/);
   assert.match(dashboard, /const bootDoctorWorkspace=async\(\)=>/);
   assert.match(dashboard, /await window\.loadAccount\(\)/);
+});
+
+test("Doctor sign-in opens the verified role shell before provider operational hydration", () => {
+  const start = app.indexOf("if(isDoctorDashboardPath()&&accountUser.role==='doctor'){");
+  const end = app.indexOf("const labOps=$('#labOperations')", start);
+  assert.ok(start >= 0 && end > start, "Doctor fast handoff exists before shared dashboard hydration");
+  const fast = app.slice(start, end);
+  assert.match(fast, /window\.activateDoctorPortal\?\.\(\)/);
+  assert.match(fast, /return \{ok:true,pending:true\}/);
+  assert.match(fast, /window\.__doctorWorkspaceHydration=/);
+  assert.doesNotMatch(fast, /await api\('\/api\/v1\/account\/provider\/documents'/);
+});
+
+test("Doctor workspace wrapper never waits for clinic availability before returning", () => {
+  const start = doctorWorkspace.indexOf("const wrapped=async function(...args)");
+  const end = doctorWorkspace.indexOf("wrapped.__doctorDraftSafe=true", start);
+  assert.ok(start >= 0 && end > start);
+  const wrapped = doctorWorkspace.slice(start, end);
+  assert.doesNotMatch(wrapped, /await window\.loadDoctorClinicWorkspace\(\)/);
+  assert.match(wrapped, /Promise\.resolve\(\)\.then\(\(\)=>window\.loadDoctorClinicWorkspace\(\)\)/);
 });
