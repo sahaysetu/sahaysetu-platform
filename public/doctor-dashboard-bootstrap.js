@@ -1,52 +1,97 @@
-// Doctor login has already been authenticated by POST /api/v1/auth/login.
-// Use that server-issued identity to open the isolated shell immediately; independently
-// revalidate the bearer session in the background. Every data API remains server-authorized.
-const bootDoctorWorkspace=()=>{
- const panel=document.getElementById('doctorBootStatus');
- const say=(heading,detail,showLink=true)=>{
-  if(!panel)return;
-  const title=panel.querySelector('strong'),message=panel.querySelector('p'),link=panel.querySelector('a');
-  if(title)title.textContent=heading;
-  if(message)message.textContent=detail;
-  if(link)link.hidden=!showLink;
- };
- const token=sessionStorage.getItem('ss_account_token');
- if(!token){say('Doctor sign-in required','Your secure Doctor session was not found. Please sign in again.');return;}
- let identity=null;
- try{identity=JSON.parse(sessionStorage.getItem('ss_account_user')||'null');}catch{}
- if(!identity||identity.role!=='doctor'){say('Doctor sign-in required','Please sign in with a Doctor account to open this workspace.');return;}
- try{
-  window.sahaysetuAccountUser={...identity,display_name:identity.display_name||identity.name||''};
-  if(typeof window.activateDoctorPortal!=='function')throw new Error('The Doctor workspace controller did not initialize. Please return to professional sign-in.');
-  document.body.classList.add('doctor-dashboard-mode');
-  window.activateDoctorPortal();
-  if(panel)panel.hidden=true;
- }catch(error){
-  say('Doctor workspace could not be opened',error?.message||'The Doctor workspace could not initialize.',true);
-  return;
- }
- const status=document.getElementById('doctorWorkspaceRefreshStatus');
- if(status)status.textContent='Doctor workspace opened · verifying secure session…';
+(()=>{'use strict';
+const $=s=>document.querySelector(s);
+const TOKEN_KEY='ss_account_token',USER_KEY='ss_account_user';
+let busy=false,refreshing=false;
+const headers=()=>({Authorization:'Bearer '+(sessionStorage.getItem(TOKEN_KEY)||'')});
+async function request(path,options={}){
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
- fetch('/api/v1/auth/me',{method:'GET',headers:{Authorization:'Bearer '+token},cache:'no-store',signal:controller.signal})
-  .then(async response=>{
-   let data;try{data=await response.json();}catch{throw new Error('Unexpected response while validating your session.');}
-   if(!response.ok||data?.ok!==true||data?.user?.role!=='doctor')throw new Error(data?.message||'Your Doctor session is invalid or expired. Please sign in again.');
-   window.sahaysetuAccountUser={...data.user,display_name:data.user.display_name||data.user.name||''};
-   if(status)status.textContent='Doctor workspace ready · secure session verified';
-   if(typeof window.loadAccount==='function')return window.loadAccount(data.user);
-  })
-  .catch(error=>{
-   if(error?.name==='AbortError'){
-    if(status)status.textContent='Workspace opened, but session verification timed out. Refresh your sign-in to continue securely.';
-    return;
-   }
-   if(status)status.textContent='Session verification failed: '+(error?.message||'Please sign in again.');
-   // Do not leave a cached identity with access to the dashboard after server rejection.
-   document.body.classList.remove('doctor-dashboard-mode');
-   say('Doctor sign-in required',error?.message||'Please sign in again.',true);
-  })
-  .finally(()=>clearTimeout(timer));
-};
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bootDoctorWorkspace,{once:true});
-else queueMicrotask(bootDoctorWorkspace);
+ try{
+  const response=await fetch(path,{...options,cache:'no-store',signal:options.signal||controller.signal,headers:{...(options.body?{'Content-Type':'application/json'}:{}),...headers(),...(options.headers||{})}});
+  let data={};try{data=await response.json()}catch{throw new Error('The server returned an unreadable response ('+response.status+').')}
+  if(!response.ok||data?.ok===false)throw new Error(data.message||'Request failed ('+response.status+').');
+  return data;
+ }catch(error){if(error.name==='AbortError')throw new Error('The server did not respond in time. Check your connection and retry.');throw error}
+ finally{clearTimeout(timer)}
+}
+function showBoot(title,detail,showLink=true){
+ const panel=$('#doctorBootStatus');if(!panel)return;
+ panel.hidden=false;panel.querySelector('strong').textContent=title;panel.querySelector('p').textContent=detail;
+ const link=panel.querySelector('a');if(link)link.hidden=!showLink;
+}
+function message(text,ok=false){const el=$('#doctorAccountStatus');if(el){el.textContent=text;el.style.color=ok?'#08765d':'#a32929';}}
+function setIdentity(user){
+ window.sahaysetuAccountUser={...user,display_name:user.display_name||user.name||''};
+ window.accountUser=window.sahaysetuAccountUser;
+}
+async function loadOperationalData(){
+ const d=await request('/api/v1/account/provider');
+ const provider=d.provider||null,application=d.application||null,requests=Array.isArray(d.requests)?d.requests:[];
+ window.sahaysetuDoctorData={provider,requests};
+ const approved=!!(provider&&provider.verification_status==='verified'&&Number(provider.is_active)===1);
+ const status=$('#providerStatus');
+ if(status)status.innerHTML=provider
+  ?'<p><b>'+escapeHtml(provider.name||'Doctor profile')+'</b> · '+escapeHtml(provider.locality||'')+'</p><p>Verification: <b>'+escapeHtml(provider.verification_status||'pending')+'</b> · '+(approved?'Public listing active':'Not publicly listed')+'</p>'
+  :application
+   ?'<p>Application <b>'+escapeHtml(application.reference||'')+'</b> is <b>'+escapeHtml(application.status||'pending')+'</b>. Public listing remains unavailable until Admin approval and activation.</p>'
+   :'<p class="notice">Your Doctor account is active. Complete the professional application below for Admin review.</p>';
+ const form=$('#providerApplyForm');if(form){form.hidden=!!provider||application?.status==='pending';form.querySelectorAll('[name=specialty],[name=qualification],[name=registration],[name=experienceYears]').forEach(x=>x.required=true);}
+ const ops=$('#doctorOperations');if(ops)ops.hidden=false;
+ $('#doctorRequestMetric').textContent=String(requests.length);
+ $('#doctorConfirmedMetric').textContent=String(requests.filter(x=>x.status==='confirmed').length);
+ $('#doctorScheduleMetric').textContent='—';
+ window.renderDoctorRequests?.(requests);
+ window.renderDoctorTelemedicine?.(requests,provider);
+ const consults=requests.filter(x=>['in_person','video'].includes(x.care_type)&&x.status==='confirmed');
+ const notes=$('#doctorEncounterForms');
+ if(notes)notes.innerHTML=consults.length?consults.map(x=>'<form class="encounter-form account-list-item" data-encounter-ref="'+escapeHtml(x.reference)+'"><b>Clinical note · '+escapeHtml(x.reference)+'</b><label>Consultation summary<textarea name="summary" required maxlength="3000"></textarea></label><label>Advice<textarea name="advice" maxlength="2000"></textarea></label><label>Follow-up<input name="followUp" maxlength="500"></label><button class="btn primary small">Save clinical note</button><p class="form-message" aria-live="polite"></p></form>').join(''):'<p class="muted">Confirmed consultations will appear here for clinical documentation.</p>';
+ const list=$('#providerRequests');if(list)list.textContent=requests.length?requests.length+' assigned appointment/service requests.':'No assigned requests yet.';
+ const statusLine=$('#doctorWorkspaceRefreshStatus');if(statusLine)statusLine.textContent='Workspace ready · operational data refreshed';
+ if(!approved&&form)form.hidden=!!provider||application?.status==='pending';
+}
+function escapeHtml(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+async function refresh(){if(refreshing)return;refreshing=true;try{await loadOperationalData();message('Your Doctor workspace is up to date.',true)}catch(e){message('Workspace opened, but data refresh failed: '+e.message)}finally{refreshing=false}}
+async function signOut(){
+ const token=sessionStorage.getItem(TOKEN_KEY);
+ try{if(token)await fetch('/api/v1/auth/logout',{method:'POST',headers:{Authorization:'Bearer '+token},cache:'no-store'})}catch{}
+ sessionStorage.removeItem(TOKEN_KEY);sessionStorage.removeItem(USER_KEY);
+ window.sahaysetuAccountUser=null;window.accountUser=null;window.doctorSignOut=null;
+ location.replace('/#join');
+}
+async function boot(){
+ if(busy)return;busy=true;
+ const token=sessionStorage.getItem(TOKEN_KEY);
+ if(!token){showBoot('Doctor sign-in required','Your secure sign-in session was not found. Please return to Doctor access.');busy=false;return}
+ showBoot('Verifying Doctor access','Checking your secure session with SAHAYSETU.');
+ try{
+  const auth=await request('/api/v1/auth/me');
+  if(auth.user?.role!=='doctor')throw new Error('This account is not authorised for the Doctor workspace.');
+  setIdentity(auth.user);
+  const root=$('#doctorWorkspaceRoot');if(root)root.hidden=false;
+  $('#doctorWelcome').textContent='Welcome, '+(auth.user.display_name||auth.user.name||'Doctor');
+  showBoot('Opening your Doctor workspace','Your secure session is verified.',false);
+  window.doctorSignOut=signOut;
+  $('#doctorSignOut')?.addEventListener('click',signOut);
+  $('#refreshDoctorWorkspace')?.addEventListener('click',refresh);
+  window.activateDoctorPortal?.();
+  $('#doctorBootStatus').hidden=true;
+  await refresh();
+ }catch(error){
+  showBoot('Doctor sign-in could not be verified',error.message);
+  if(/not authorised|sign in|session/i.test(error.message)){
+   sessionStorage.removeItem(TOKEN_KEY);sessionStorage.removeItem(USER_KEY);
+  }
+ }finally{busy=false}
+}
+document.addEventListener('submit',async event=>{
+ const form=event.target;
+ if(form.id==='providerApplyForm'){
+  event.preventDefault();const button=form.querySelector('[type=submit]');button.disabled=true;
+  try{const result=await request('/api/v1/account/applications',{method:'POST',body:JSON.stringify(Object.fromEntries(new FormData(form)))});message('Application submitted. Reference: '+result.reference+'. Your Doctor account will be available after Admin review and activation.',true);form.hidden=true;await signOut();}
+  catch(e){const status=$('#providerApplyMessage');if(status)status.textContent=e.message}
+  finally{button.disabled=false}
+ }
+ const encounter=form.closest('[data-encounter-ref]');if(encounter){event.preventDefault();const button=form.querySelector('[type=submit]');button.disabled=true;try{const payload=Object.fromEntries(new FormData(form));payload.reference=form.dataset.encounterRef;await request('/api/v1/account/provider/encounter',{method:'POST',body:JSON.stringify(payload)});form.querySelector('.form-message').textContent='Clinical note saved.'}catch(e){form.querySelector('.form-message').textContent=e.message}finally{button.disabled=false}}
+});
+document.addEventListener('DOMContentLoaded',boot,{once:true});
+if(document.readyState!=='loading')queueMicrotask(boot);
+})();
