@@ -332,7 +332,7 @@ test("Doctor workspace has one controller for entry, shell ownership and teardow
   assert.ok(doctorPage.includes('class="doctor-standalone"'));
   assert.ok(doctorPage.includes('id="doctorBootStatus"'));
   assert.ok(doctorPage.includes("window.loadAccount(identity)"));
-  assert.ok(doctorPage.includes("user?.role==='doctor'"));
+  assert.ok(doctorPage.includes("data?.user?.role!=='doctor'"));
   assert.ok(doctorPage.includes("Doctor sign-in required"));
   const bookingSource = app;
   assert.match(html, /<option value="diagnostic">Diagnostic service<\/option>/);assert.doesNotMatch(html, /<option value="in_person">In-person doctor appointment<\/option>/);assert.doesNotMatch(html, /<option value="video">WhatsApp video consultation request<\/option>/);assert.ok(bookingSource.includes("function openDoctorBooking(index)"));assert.ok(bookingSource.includes("DOCTOR APPOINTMENT"));assert.ok(bookingSource.includes("if(b.dataset.type==='doctor')"));
