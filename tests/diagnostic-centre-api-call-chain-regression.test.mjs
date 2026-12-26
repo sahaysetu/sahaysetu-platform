@@ -37,7 +37,7 @@ test('generic patient cart and booking use one centre and one branch', () => {
   assert.match(app, /api\('\/api\/v1\/account\/diagnostic-service-cart/);
   assert.match(app, /api\(generic\?'\/api\/v1\/diagnostic-services\/book'/);
   const cart = between(worker, 'if(p==="/api/v1/account/diagnostic-service-cart"', 'if(p==="/api/v1/account/diagnostic-cart"');
-  assert.match(cart, /selectedBranchIds=new Set/);
+  assert.match(cart, /branchByService=new Map/);\n  assert.match(cart, /Each selected service must retain its own verified Diagnostic Centre branch/);
   assert.match(cart, /diagnostic_cart_service_items/);
   assert.match(cart, /s\.provider_id=\?/);
 });
