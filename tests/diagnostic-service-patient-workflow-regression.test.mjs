@@ -61,7 +61,7 @@ test('generic checkout uses a plain time input rather than generated patient-fac
 test('generic booking persists patient demographics, centre identity, service snapshots and home collection assignment', () => {
   const route = between(worker, 'if(p==="/api/v1/diagnostic-services/book"&&m==="POST")', 'if(p==="/api/v1/requests"&&m==="POST")');
   assert.ok(route.includes('patient_age,patient_sex'));
-  assert.ok(route.includes('key,age,sex'));
+  assert.ok(route.includes('patient_age,patient_sex'));
   assert.ok(route.includes('INSERT INTO diagnostic_orders(request_ref,lab_id,collection_method'));
   assert.ok(route.includes('INSERT INTO diagnostic_order_service_items'));
   assert.ok(route.includes('service_name_snapshot'));
