@@ -22,8 +22,10 @@ test("shared account state is initialized before startup controllers", () => {
 
 test("Doctor dashboard bootstrap can call the shared account loader", () => {
   assert.match(app, /window\.loadAccount\s*=\s*loadAccount\s*;/);
-  assert.match(dashboard, /typeof window\.loadAccount\s*!==\s*'function'/);
-  assert.match(dashboard, /await window\.loadAccount\(\)/);
+  assert.match(dashboard, /fetch\('\/api\/v1\/auth\/me'/);
+  assert.match(dashboard, /data\?\.user\?\.role!=='doctor'/);
+  assert.match(dashboard, /window\.activateDoctorPortal\(\)/);
+  assert.match(dashboard, /window\.loadAccount\(identity\)/);
   assert.match(dashboard, /document\.addEventListener\('DOMContentLoaded',bootDoctorWorkspace/);
   assert.doesNotMatch(dashboard, /window\.addEventListener\('load'/);
   assert.ok(app.includes("if(d.user.role==='doctor'){sessionStorage.setItem('ss_account_user'"));
@@ -62,7 +64,8 @@ test("Doctor dashboard is excluded from the shared automatic account bootstrap",
   assert.match(app, /if\(!isDoctorDashboardPath\(\)\)loadAccount\(\)/);
   assert.match(app, /Doctor workspace request timed out/);
   assert.match(dashboard, /const bootDoctorWorkspace=async\(\)=>/);
-  assert.match(dashboard, /await window\.loadAccount\(\)/);
+  assert.match(dashboard, /fetch\('\/api\/v1\/auth\/me'/);
+  assert.match(dashboard, /window\.activateDoctorPortal\(\)/);
 });
 
 test("Doctor sign-in opens the verified role shell before provider operational hydration", () => {
@@ -96,9 +99,10 @@ test("Doctor login persists the server-authenticated identity for immediate work
 });
 
 test("Doctor page uses the cached role only to enter a session-validated workspace bootstrap", () => {
-  const fast = dashboard.indexOf("if(cachedIdentity?.role==='doctor')");
-  const slow = dashboard.indexOf("const result=await window.loadAccount()");
-  assert.ok(fast >= 0 && slow > fast);
-  assert.match(dashboard, /window\.bootstrapDoctorWorkspaceFromLogin\(cachedIdentity\)/);
-  assert.match(dashboard, /if\(fast\?\.ok\)return/);
+  assert.match(dashboard, /const token=sessionStorage\.getItem\('ss_account_token'\)/);
+  assert.match(dashboard, /const controller=new AbortController\(\)/);
+  assert.match(dashboard, /response=await fetch\('\/api\/v1\/auth\/me'/);
+  assert.match(dashboard, /data\?\.user\?\.role!=='doctor'/);
+  assert.match(dashboard, /window\.activateDoctorPortal\(\)/);
+  assert.match(dashboard, /window\.loadAccount\(identity\)/);
 });
