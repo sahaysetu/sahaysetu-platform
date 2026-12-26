@@ -109,5 +109,5 @@
  document.addEventListener('click',e=>{if(e.target.closest('#refreshDoctorWorkspace')){window.__dcaForceRefresh=true;const status=$('#doctorWorkspaceRefreshStatus');if(status)status.textContent='Refreshing account, appointments, clinic affiliations and availability…';}});
  const observer=new MutationObserver(()=>{if(document.body.classList.contains('doctor-dashboard-mode'))install();});observer.observe(document.body,{attributes:true,attributeFilter:['class']});
  install();setTimeout(install,800);setTimeout(install,2000);
- setInterval(()=>{if(document.body.classList.contains('doctor-dashboard-mode')&&document.visibilityState==='visible'&&!document.querySelector('#doctorOperations :focus')&&typeof window.loadAccount==='function')window.loadAccount().catch(()=>{});},30000);
+ setInterval(()=>{if(document.body.classList.contains('doctor-dashboard-mode')&&document.visibilityState==='visible'&&!document.querySelector('#doctorOperations :focus')&&typeof window.refreshDoctorWorkspaceData==='function')window.refreshDoctorWorkspaceData().catch(()=>{});},30000);
 })();
