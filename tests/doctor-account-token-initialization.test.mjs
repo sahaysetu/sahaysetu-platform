@@ -101,7 +101,7 @@ test("Doctor page opens the role-scoped shell immediately and revalidates the be
   assert.match(dashboard, /const token=sessionStorage\.getItem\('ss_account_token'\)/);
   assert.match(dashboard, /const controller=new AbortController\(\),timer=setTimeout/);
   assert.match(dashboard, /fetch\('\/api\/v1\/auth\/me'/);
-  assert.match(dashboard, /data\?\.user\?\.role!=='doctor'/);
+  assert.match(dashboard, /identity\.role!=='doctor'/);
   assert.match(dashboard, /window\.activateDoctorPortal\(\)/);
-  assert.match(dashboard, /window\.loadAccount\(identity\)/);
+  assert.match(dashboard, /window\.loadAccount\(data\.user\)/);
 });
