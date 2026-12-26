@@ -88,12 +88,11 @@ test("Doctor workspace wrapper never waits for clinic availability before return
   assert.match(wrapped, /Promise\.resolve\(\)\.then\(\(\)=>window\.loadDoctorClinicWorkspace\(\)\)/);
 });
 
-test("Doctor login persists the server-authenticated identity for immediate workspace handoff", () => {
+test("Doctor login persists its identity and the standalone page independently validates the bearer session", () => {
   assert.match(app, /sessionStorage\.setItem\('ss_account_user',JSON\.stringify\(\{id:d\.user\.id,role:d\.user\.role/);
-  assert.match(doctorWorkspace, /window\.bootstrapDoctorWorkspaceFromLogin=function\(cachedIdentity\)/);
-  assert.doesNotMatch(app, /window\.bootstrapDoctorWorkspaceFromLogin\s*=/);
-  assert.match(doctorWorkspace, /if\(cachedIdentity\?\.role!=='doctor'\)/);
-  assert.match(doctorWorkspace, /if\(!sessionStorage\.getItem\('ss_account_token'\)\)/);
+  assert.match(dashboard, /const token=sessionStorage\.getItem\('ss_account_token'\)/);
+  assert.match(dashboard, /response=await fetch\('\/api\/v1\/auth\/me'/);
+  assert.match(dashboard, /data\?\.user\?\.role!=='doctor'/);
   assert.match(doctorWorkspace, /window\.activateDoctorPortal=function\(\)/);
   assert.match(app, /api\('\/api\/v1\/account\/provider'/);
 });
