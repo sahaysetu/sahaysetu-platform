@@ -331,7 +331,7 @@ test("Doctor workspace has one controller for entry, shell ownership and teardow
   assert.ok(doctorPage.includes("<title>SAHAYSETU | Doctor Dashboard</title>"));
   assert.ok(doctorPage.includes('class="doctor-standalone"'));
   assert.ok(doctorPage.includes('id="doctorBootStatus"'));
-  assert.ok(doctorPage.includes("window.loadAccount()"));
+  assert.ok(doctorPage.includes("window.loadAccount(identity)"));
   assert.ok(doctorPage.includes("user?.role==='doctor'"));
   assert.ok(doctorPage.includes("Doctor sign-in required"));
   const bookingSource = app;
@@ -348,14 +348,12 @@ test("Doctor workspace has one controller for entry, shell ownership and teardow
   assert.ok(app.includes("isDoctorDashboardPath()&&accountUser.role!=='doctor'"));
 });
 
-test("Doctor successful login snapshot starts a session-validated workspace bootstrap", () => {
+test("Doctor successful login validates the bearer session directly before revealing the workspace", () => {
   assert.ok(app.includes("sessionStorage.setItem('ss_account_user'"));
-  assert.ok(doctorWorkspace.includes("window.bootstrapDoctorWorkspaceFromLogin=function(cachedIdentity)"));
-  assert.ok(doctorWorkspace.includes("const result=await window.loadAccount()"));
-  assert.ok(doctorWorkspace.includes("identity?.role!=='doctor'"));
-  assert.ok(doctorWorkspace.includes("window.activateDoctorPortal()"));
-  assert.doesNotMatch(app, /window\.bootstrapDoctorWorkspaceFromLogin\s*=/, "shared app must not overwrite the session-validated Doctor bootstrap");
-  assert.ok(doctorPage.includes("window.bootstrapDoctorWorkspaceFromLogin(cachedIdentity)"));
-  assert.ok(doctorPage.indexOf("window.bootstrapDoctorWorkspaceFromLogin(cachedIdentity)") < doctorPage.indexOf("window.loadAccount()"));
-  assert.ok(doctorPage.includes("if(fast?.ok)return;"));
+  assert.ok(doctorPage.includes("const token=sessionStorage.getItem('ss_account_token')"));
+  assert.ok(doctorPage.includes("response=await fetch('/api/v1/auth/me'"));
+  assert.ok(doctorPage.includes("data?.user?.role!=='doctor'"));
+  assert.ok(doctorPage.includes("window.activateDoctorPortal()"));
+  assert.ok(doctorPage.includes("window.loadAccount(identity)"));
+  assert.ok(doctorPage.includes("const controller=new AbortController()"));
 });
