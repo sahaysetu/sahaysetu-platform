@@ -1525,3 +1525,14 @@ body.patient-account-active{overflow:hidden}
  #requestForm.diagnostic-checkout-form .diagnostic-price-review{position:static!important}
  #requestForm.diagnostic-checkout-form .diagnostic-submit-area{position:sticky!important;bottom:0!important;z-index:5!important;background:#fff!important;padding:10px 0 calc(8px + env(safe-area-inset-bottom))!important}
 }
+
+/* The grouped Home Collection / Centre Visit cards are the only fulfilment and schedule UI. */
+#requestForm.diagnostic-checkout-form #collectionMethodWrap,
+#requestForm.diagnostic-checkout-form #preferredDateWrap,
+#requestForm.diagnostic-checkout-form #preferredTimeWrap,
+#requestForm.diagnostic-checkout-form #genericPreferredTimeWrap,
+#requestForm.diagnostic-checkout-form #collectionAddressWrap,
+#requestForm.diagnostic-checkout-form #clinicChoiceWrap{display:none!important}
+#requestForm.diagnostic-checkout-form [hidden]{display:none!important}
+#requestForm.diagnostic-checkout-form #diagnosticGroupSchedulers{display:flex!important;flex-direction:column!important;gap:12px!important;width:100%!important}
+#requestForm.diagnostic-checkout-form .diagnostic-schedule-group{display:grid!important;grid-template-columns:minmax(0,1fr)!important;width:100%!important}
