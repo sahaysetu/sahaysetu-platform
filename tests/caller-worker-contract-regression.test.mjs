@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 
 const worker = readFileSync(new URL("../src/worker.js", import.meta.url), "utf8");
 const app = readFileSync(new URL("../public/app.js", import.meta.url), "utf8");
+const laboratoryApp = readFileSync(new URL("../public/laboratory-dashboard.js", import.meta.url), "utf8");
 const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
 const doctorAvailability = readFileSync(new URL("../public/doctor-clinic-workspace.js", import.meta.url), "utf8");
 const telemedicine = readFileSync(new URL("../public/telemedicine.js", import.meta.url), "utf8");
@@ -82,14 +83,14 @@ test("Doctor consultation callers and laboratory diagnostic transitions match ro
   ]) assert.ok(telemedicine.includes(path), path);
   assert.match(telemedicine, /Authorization:'Bearer '/);
   assert.match(worker, /if\(user\.role!=="doctor"\)return json\(\{ok:false,message:"Doctor accounts only\."/);
-  assert.match(app, /data-diagnostic-status=/);
+  assert.match(laboratoryApp, /data-diagnostic-status=/);
   const start = worker.indexOf('if(p==="/api/v1/account/provider/diagnostic-status"&&m==="POST")');
   const end = worker.indexOf('// Admin login is handled', start);
   const route = worker.slice(start, end);
   assert.match(route, /user\.role!=="laboratory"/);
   for (const status of ["sample_received", "sampling_done", "processing", "test_done", "report_ready"]) {
     assert.ok(route.includes(status), status);
-    assert.ok(app.includes(status), "laboratory UI missing " + status);
+    assert.ok(laboratoryApp.includes(status), "laboratory UI missing " + status);
   }
 });
 
