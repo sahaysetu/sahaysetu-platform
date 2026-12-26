@@ -35,3 +35,11 @@ test("Doctor-only portal activation remains role-gated", () => {
   assert.match(dashboard, /user\?\.role==='doctor'/);
   assert.match(app, /accountUser\.role==='doctor'&&providerApproved/);
 });
+
+
+test("Doctor dashboard is excluded from the shared automatic account bootstrap", () => {
+  assert.match(app, /location\.pathname!=='\/doctor-dashboard\.html'\)loadAccount\(\)/);
+  assert.match(app, /Doctor workspace request timed out/);
+  assert.match(dashboard, /window\.addEventListener\('load',async\(\)=>/);
+  assert.match(dashboard, /await window\.loadAccount\(\)/);
+});
