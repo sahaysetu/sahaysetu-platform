@@ -101,43 +101,33 @@
  };
  function install(){
   const ops=$('#doctorOperations');if(!ops)return;
-  if(document.body.classList.contains('doctor-dashboard-mode')){ops.classList.add('doctor-fullscreen');renderRequests(window.sahaysetuDoctorData?.requests||[]);}
-  if(!$('#doctorAppointmentsList')){const h=document.createElement('section');h.innerHTML='<h4>Appointment requests & patient details</h4><div id="doctorAppointmentsList" class="doctor-appointments"></div><p class="doctor-workspace-refresh-status" id="doctorWorkspaceRefreshStatus" role="status" aria-live="polite">Workspace ready.</p>';ops.insertBefore(h,ops.querySelector('.doctor-workspace-metrics'));}
-  window.activateDoctorPortal=function(){document.body.classList.add('doctor-dashboard-mode');ops.hidden=false;buildWorkspace(ops);const shell=$('#doctorWorkspaceShell');if(shell){shell.hidden=false;shell.removeAttribute('aria-hidden');shell.style.cssText+=';display:grid!important;visibility:visible!important;position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;z-index:2147483647!important;';shell.querySelector('.dw-main')?.style.setProperty('overflow','auto','important');document.querySelectorAll('body> *:not(#doctorWorkspaceShell)').forEach(el=>{el.setAttribute('data-doctor-hidden','1');el.setAttribute('aria-hidden','true');el.style.setProperty('display','none','important');});}renderRequests(window.sahaysetuDoctorData?.requests||[]);
+  if(!$('#doctorAppointmentsList')){
+   const h=document.createElement('section');
+   h.innerHTML='<h4>Appointment requests & patient details</h4><div id="doctorAppointmentsList" class="doctor-appointments"></div><p class="doctor-workspace-refresh-status" id="doctorWorkspaceRefreshStatus" role="status" aria-live="polite">Workspace ready.</p>';
+   ops.insertBefore(h,ops.querySelector('.doctor-workspace-metrics'));
+  }
+  window.renderDoctorRequests=renderRequests;
+  window.activateDoctorPortal=function(){
+   const root=$('#doctorWorkspaceRoot');if(root)root.hidden=false;
+   ops.hidden=false;document.body.classList.add('doctor-dashboard-mode');buildWorkspace(ops);
+   const shell=$('#doctorWorkspaceShell');
+   if(shell){shell.hidden=false;shell.removeAttribute('aria-hidden');shell.style.cssText+=';display:grid!important;visibility:visible!important;position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;z-index:2147483647!important;';shell.querySelector('.dw-main')?.style.setProperty('overflow','auto','important');}
+   renderRequests(window.sahaysetuDoctorData?.requests||[]);
    const clinicPanel=$('#doctorAvailabilityPanel');
    if(clinicPanel&&typeof window.loadDoctorClinicWorkspace==='function'&&!clinicPanel.querySelector('#dcaForm')){
     window.loadDoctorClinicWorkspace().catch(error=>{const message=$('#dcaMessage');if(message){message.textContent='Clinic availability could not be loaded: '+error.message;message.className='dca-message error';}else{clinicPanel.textContent='Clinic availability could not be loaded: '+error.message;}});
    }
   };
-  window.deactivateDoctorPortal=function(){document.body.classList.remove('doctor-dashboard-mode');const shell=$('#doctorWorkspaceShell');const currentOps=$('#doctorOperations');if(currentOps&&shell?.contains(currentOps)){const host=$('#providerDashboard');if(host)host.append(currentOps);currentOps.hidden=false;}shell?.remove();document.querySelectorAll('[data-doctor-hidden="1"]').forEach(el=>{el.removeAttribute('data-doctor-hidden');el.removeAttribute('aria-hidden');el.style.removeProperty('display');el.hidden=false;});};
-  if(document.body.classList.contains('doctor-dashboard-mode'))window.activateDoctorPortal();
-  const original=window.loadAccount;
-  if(typeof original==='function'&&!original.__doctorDraftSafe){
-   const wrapped=async function(...args){
-    const drafts=captureDrafts(ops);
-    const result=await original.apply(this,args);
-    const user=window.accountUser||window.sahaysetuAccountUser;
-    if(user?.role==='doctor'||document.body.classList.contains('doctor-dashboard-mode')){
-     ops.classList.add('doctor-fullscreen');
-     renderRequests(window.sahaysetuDoctorData?.requests||[]);
-     const clinicPanel=$('#doctorAvailabilityPanel');
-     if(clinicPanel&&typeof window.loadDoctorClinicWorkspace==='function'&&(!clinicPanel.querySelector('#dcaForm')||window.__dcaForceRefresh)){
-      window.__dcaForceRefresh=false;
-      // Availability is secondary hydration; never await it in the authentication handoff.
-      Promise.resolve().then(()=>window.loadDoctorClinicWorkspace()).catch(error=>{
-       const message=$('#dcaMessage');if(message){message.textContent='Clinic availability could not be loaded: '+error.message;message.className='dca-message error';}
-       else{clinicPanel.textContent='Clinic availability could not be loaded: '+error.message;}
-      });
-     }
-     restoreDrafts(ops,drafts);
-     const status=$('#doctorWorkspaceRefreshStatus');if(status)status.textContent=result?.ok===false?'Workspace refresh failed; session retained. '+(result.error||''):'Workspace updated · '+new Date().toLocaleTimeString();
-    }
-    return result;
-   };wrapped.__doctorDraftSafe=true;window.loadAccount=wrapped;
-  }
+  window.deactivateDoctorPortal=function(){
+   document.body.classList.remove('doctor-dashboard-mode');
+   const shell=$('#doctorWorkspaceShell');const currentOps=$('#doctorOperations');
+   if(currentOps&&shell?.contains(currentOps)){const host=$('#doctorWorkspaceRoot');if(host)host.append(currentOps);currentOps.hidden=false;}
+   shell?.remove();
+  };
+  shellLogout();
+  function shellLogout(){document.addEventListener('click',e=>{if(e.target.closest('#doctorWorkspaceLogout'))window.doctorSignOut?.();},{once:false});}
  }
- document.addEventListener('click',e=>{if(e.target.closest('#refreshDoctorWorkspace')){window.__dcaForceRefresh=true;const status=$('#doctorWorkspaceRefreshStatus');if(status)status.textContent='Refreshing account, appointments, clinic affiliations and availability…';}});
- const observer=new MutationObserver(()=>{if(document.body.classList.contains('doctor-dashboard-mode'))install();});observer.observe(document.body,{attributes:true,attributeFilter:['class']});
- install();setTimeout(install,800);setTimeout(install,2000);
- setInterval(()=>{if(document.body.classList.contains('doctor-dashboard-mode')&&document.visibilityState==='visible'&&!document.querySelector('#doctorOperations :focus')&&typeof window.loadAccount==='function')window.loadAccount().catch(()=>{});},30000);
+ document.addEventListener('click',e=>{const b=e.target.closest('[data-doctor-section]');if(b){e.preventDefault();doctorWorkspaceSection(b.dataset.doctorSection)}});
+ document.addEventListener('click',e=>{const k=e.target.closest('[data-doctor-kpi]');if(k){e.preventDefault();doctorWorkspaceSection(k.dataset.doctorKpi)}});
+ install();
 })();
