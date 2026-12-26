@@ -346,9 +346,13 @@ test("Doctor workspace has one controller for entry, shell ownership and teardow
   assert.ok(app.includes("isDoctorDashboardPath()&&accountUser.role!=='doctor'"));
 });
 
-test("Doctor successful login snapshot is consumed before the fallback auth-me bootstrap", () => {
+test("Doctor successful login snapshot starts a session-validated workspace bootstrap", () => {
   assert.ok(app.includes("sessionStorage.setItem('ss_account_user'"));
-  assert.ok(app.includes("window.bootstrapDoctorWorkspaceFromLogin=function(identity)"));
+  assert.ok(doctorWorkspace.includes("window.bootstrapDoctorWorkspaceFromLogin=function(cachedIdentity)"));
+  assert.ok(doctorWorkspace.includes("const result=await window.loadAccount()"));
+  assert.ok(doctorWorkspace.includes("identity?.role!=='doctor'"));
+  assert.ok(doctorWorkspace.includes("window.activateDoctorPortal()"));
   assert.ok(doctorPage.includes("window.bootstrapDoctorWorkspaceFromLogin(cachedIdentity)"));
   assert.ok(doctorPage.indexOf("window.bootstrapDoctorWorkspaceFromLogin(cachedIdentity)") < doctorPage.indexOf("window.loadAccount()"));
+  assert.ok(doctorPage.includes("if(fast?.ok)return;"));
 });
