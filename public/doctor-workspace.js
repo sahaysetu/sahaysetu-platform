@@ -87,6 +87,87 @@
   .dw-toolbar{display:block}.dw-toolbar input{max-width:none!important}
  }
  @media(prefers-reduced-motion:reduce){.dw-nav,#doctorOperations .doctor-kpi{transition:none}.dw-nav:hover,#doctorOperations .doctor-kpi:hover{transform:none}}
+ 
+ /* Doctor workspace refinement: presentation only; preserve all existing actions and API contracts. */
+ #doctorWorkspaceShell{grid-template-columns:248px minmax(0,1fr)!important;background:#f4f8f7!important}
+ .dw-sidebar{padding:22px 14px!important;gap:7px!important}
+ .dw-brand{padding:4px 10px 22px!important}
+ .dw-nav{min-height:46px!important;border-radius:11px!important;font-size:13px!important}
+ .dw-nav.active{box-shadow:inset 3px 0 #69d4c2}
+ .dw-main{padding:clamp(16px,3vw,38px)!important}
+ .dw-top{max-width:1240px!important;margin:0 auto 20px!important;padding-bottom:16px!important}
+ .dw-top h1{font-size:clamp(25px,3vw,34px)!important}
+ #dwWorkspaceContent{max-width:1240px!important}
+ #doctorWorkspaceRoot .doctor-intro{margin-bottom:14px!important;padding:16px 20px!important;border-radius:14px!important}
+ #doctorWorkspaceRoot .doctor-intro .eyebrow{font-size:9px!important}
+ #doctorWorkspaceRoot .doctor-intro h1{font-size:20px!important}
+ #doctorOperations .doctor-workspace-metrics{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:12px!important;margin-bottom:14px!important}
+ #doctorOperations .doctor-kpi{min-height:116px!important;padding:17px!important;border-radius:14px!important}
+ #doctorOperations .doctor-kpi small{font-size:11px!important}
+ #doctorOperations .doctor-kpi b{font-size:29px!important}
+ .dw-panel{padding:20px!important;border-radius:15px!important;margin-bottom:14px!important}
+ .dw-panel h2{font-size:19px!important;margin-bottom:12px!important}
+ .dw-overview-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-bottom:16px}
+ .dw-overview-heading h2{margin:0 0 6px!important}
+ .dw-overview-heading p:not(.eyebrow){margin:0;color:#718493;font-size:12px;line-height:1.55}
+ .dw-overview-heading .eyebrow{margin:0 0 6px}
+ .dw-secure-pill{flex:0 0 auto;padding:7px 10px;border-radius:30px;background:#eef8f5;color:#14796f;font-size:10px;font-weight:750}
+ .dw-quick-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .dw-quick-actions button{display:grid;gap:5px;min-width:0;padding:14px;text-align:left;border:1px solid #e0e9e6;border-radius:12px;background:#fbfdfc;color:#244b56;font:inherit;cursor:pointer}
+ .dw-quick-actions button:hover{border-color:#9ccfc4;background:#f3faf8}
+ .dw-quick-actions b{font-size:12px}
+ .dw-quick-actions small{font-size:10px;line-height:1.45;color:#718493}
+ #doctorAppointmentsList{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+ #doctorAppointmentsList .doctor-appointment-card{padding:15px!important;border-radius:12px!important;background:#fbfdfc!important}
+ #doctorAppointmentsList .doctor-appointment-card> b{font-size:14px;color:#1a3b4e}
+ #doctorAppointmentsList .doctor-appointment-card p{margin:7px 0;font-size:11px;line-height:1.5}
+ #doctorAppointmentsList .doctor-appointment-card .status{background:#eaf5f2!important;color:#16796f!important;font-weight:750}
+ .dw-toolbar input{min-height:44px!important;border-radius:10px!important}
+ #doctorAvailabilityPanel .dca-card{padding:16px!important;border-radius:12px!important}
+ #doctorAvailabilityPanel .dca-button{min-height:44px!important}
+ #doctorTelemedicineRequests,#doctorEncounterForms,#doctorSecurityContent{display:grid;gap:10px}
+ #doctorTelemedicineRequests>* ,#doctorEncounterForms>*{margin:0!important;border-radius:12px!important}
+ @media(max-width:760px){
+  #doctorWorkspaceShell{display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important}
+  #doctorWorkspaceShell .dw-main{grid-row:1;grid-column:1;padding:14px 12px calc(84px + env(safe-area-inset-bottom))!important}
+  #doctorWorkspaceShell .dw-sidebar{position:fixed!important;left:0!important;right:0!important;bottom:0!important;top:auto!important;z-index:20!important;display:flex!important;flex-direction:row!important;align-items:center!important;gap:4px!important;height:auto!important;min-height:64px;padding:7px 8px calc(7px + env(safe-area-inset-bottom))!important;overflow-x:auto!important;overflow-y:hidden!important;border-top:1px solid #dce8e5!important;border-bottom:0!important;background:#fff!important;box-shadow:0 -5px 20px #173d5010!important;white-space:nowrap!important}
+  #doctorWorkspaceShell .dw-brand,#doctorWorkspaceShell .dw-sidefoot{display:none!important}
+  #doctorWorkspaceShell .dw-nav{display:grid!important;flex:1 0 auto!important;justify-items:center!important;align-content:center!important;gap:3px!important;min-width:64px!important;min-height:48px!important;padding:6px 7px!important;border:0!important;border-radius:10px!important;background:transparent!important;color:#526c78!important;text-align:center!important;font-size:9px!important;white-space:normal!important}
+  #doctorWorkspaceShell .dw-nav:before{display:none!important}
+  #doctorWorkspaceShell .dw-nav.active{background:#eaf5f2!important;color:#11796f!important;box-shadow:none!important}
+  #doctorWorkspaceShell .dw-nav#doctorWorkspaceLogout{margin:0!important;border:0!important;padding:6px 7px!important}
+  .dw-top{align-items:flex-start!important;flex-direction:row!important;gap:10px!important;margin-bottom:14px!important}
+  .dw-top h1{font-size:23px!important}
+  .dw-top p{font-size:11px!important;line-height:1.4}
+  #dwHeaderActions .btn{min-height:38px;padding:8px 10px;font-size:10px}
+  #doctorWorkspaceRoot .doctor-intro{grid-template-columns:minmax(0,1fr) auto!important;padding:13px!important}
+  #doctorWorkspaceRoot .doctor-intro h1{font-size:18px!important}
+  #doctorWorkspaceRoot #doctorWelcome{font-size:11px!important}
+  #doctorWorkspaceRoot #doctorSignOut{min-height:36px;padding:7px 10px;font-size:10px}
+  #doctorOperations .doctor-workspace-metrics{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+  #doctorOperations .doctor-kpi{min-height:94px!important;padding:12px!important;gap:5px!important}
+  #doctorOperations .doctor-kpi b{font-size:25px!important}
+  #doctorOperations .doctor-kpi span{font-size:10px!important}
+  .dw-panel{padding:14px!important;margin-bottom:10px!important}
+  .dw-panel h2{font-size:17px!important}
+  .dw-overview-heading{display:block}
+  .dw-secure-pill{display:inline-flex;margin-top:10px}
+  .dw-quick-actions{grid-template-columns:1fr 1fr;gap:8px}
+  .dw-quick-actions button{padding:11px;min-height:78px}
+  .dw-quick-actions b{font-size:11px}
+  .dw-quick-actions small{font-size:9px}
+  #doctorAppointmentsList{grid-template-columns:1fr!important}
+  .dw-toolbar{display:block!important}
+  .dw-toolbar input{width:100%!important;max-width:none!important;min-height:44px!important}
+  #doctorProviderApplication{padding:13px!important}
+  #doctorProviderApplication .doctor-section-heading{flex-direction:row!important;align-items:center!important}
+ }
+ @media(max-width:380px){
+  #doctorOperations .doctor-workspace-metrics{grid-template-columns:1fr 1fr!important}
+  .dw-quick-actions{grid-template-columns:1fr}
+  #doctorWorkspaceShell .dw-nav{min-width:58px!important;font-size:8px!important}
+ }
+ @media(prefers-reduced-motion:reduce){.dw-quick-actions button{transition:none}}
  `;document.head.appendChild(style);
  function buildWorkspace(ops){
   const existing=$('#doctorWorkspaceShell');
@@ -112,7 +193,7 @@
    node.parentNode.insertBefore(panel,node);panel.append(node);
   }
   const metrics=ops.querySelector('.doctor-workspace-metrics');
-  if(metrics){const overview=document.createElement('section');overview.className='dw-panel';overview.dataset.dwSection='overview';overview.innerHTML='<h2>Today at a glance</h2><p>Review assigned requests and confirmed consultations. Booking decisions remain with SAHAYSETU Admin/Staff Admin.</p>';overview.append(metrics);content.insertBefore(overview,content.firstChild);}
+  if(metrics){const overview=document.createElement('section');overview.className='dw-panel';overview.dataset.dwSection='overview';overview.innerHTML='<div class="dw-overview-heading"><div><p class="eyebrow">YOUR DAY</p><h2>Today at a glance</h2><p>Review your workload, manage availability and document confirmed consultations. Appointment decisions remain with SAHAYSETU Admin/Staff Admin.</p></div><span class="dw-secure-pill">Secure Doctor workspace</span></div><div class="dw-quick-actions"><button type="button" data-dw-tab="appointments"><b>Appointments</b><small>Review requests and patient details →</small></button><button type="button" data-dw-tab="availability"><b>Manage availability</b><small>Weekly sessions, clinics and fees →</small></button><button type="button" data-dw-tab="video"><b>Video consultations</b><small>Open confirmed consultations →</small></button><button type="button" data-dw-tab="notes"><b>Clinical records</b><small>Notes and documentation →</small></button></div>';overview.append(metrics);content.insertBefore(overview,content.firstChild);}
   const status=ops.querySelector('#doctorWorkspaceRefreshStatus');if(status)status.style.display='block';
   const selectTab=id=>{
    shell.querySelectorAll('[data-dw-tab]').forEach(button=>button.classList.toggle('active',button.dataset.dwTab===id));
