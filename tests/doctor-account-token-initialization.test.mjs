@@ -87,7 +87,8 @@ test("Doctor login persists the server-authenticated identity for immediate work
   assert.match(app, /sessionStorage\.setItem\('ss_account_user',JSON\.stringify\(\{id:d\.user\.id,role:d\.user\.role/);
   assert.match(doctorWorkspace, /window\.bootstrapDoctorWorkspaceFromLogin=function\(cachedIdentity\)/);
   assert.doesNotMatch(app, /window\.bootstrapDoctorWorkspaceFromLogin\s*=/);
-  assert.match(app, /if\(!accountToken\|\|identity\?\.role!=='doctor'\)/);
+  assert.match(doctorWorkspace, /if\(cachedIdentity\?\.role!=='doctor'\)/);
+  assert.match(doctorWorkspace, /if\(!sessionStorage\.getItem\('ss_account_token'\)\)/);
   assert.match(app, /window\.activateDoctorPortal\(\)/);
   assert.match(app, /api\('\/api\/v1\/account\/provider'/);
 });
