@@ -149,7 +149,7 @@ test("Admin availability writes use the revision-checked V2 publisher, not the r
 
 test("public header keeps patient journeys and professional entry points distinct", () => {
   const header = html.slice(html.indexOf('<header class="top site-header">'), html.indexOf('</header>') + 9);
-  assert.match(html, /styles\.css\?v=three-role-professional-access-20261226-1/);
+  assert.match(html, /styles\.css\?v=doctor-login-handoff-20261226-1/);
   assert.match(html, /mobile-navigation\.js\?v=20261223-stage2-nav-2/);
   assert.match(header, /id="mobileNavToggle"[^>]*aria-expanded="false"[^>]*aria-controls="siteNavigation"/);
   assert.match(header, /class="patient-nav-group"[^>]*role="group"[^>]*aria-label="Patient services"/);
@@ -221,6 +221,8 @@ test("Professional sign-in rejects patient accounts and revokes the mismatched s
   assert.match(login, /\/api\/v1\/auth\/logout/);
   assert.match(login, /Authorization:'Bearer '\+d\.token/);
   assert.ok(login.indexOf("!['doctor','laboratory'].includes(d.user?.role)") < login.indexOf("sessionStorage.setItem('ss_account_token'"));
+  assert.match(login, /if\(d\.user\.role==='doctor'\)\{location\.replace\('\/doctor-dashboard\.html'\);return;\}/);
+  assert.doesNotMatch(login, /if\(d\.user\.role==='doctor'\)\{const loaded=await loadAccount/);
 });
 
 test("Patient Account modal closes on Escape and restores focus to its opener", () => {
@@ -238,7 +240,7 @@ test("Patient Account modal traps keyboard focus and supports backdrop dismissal
 });
 
 test("Homepage cache-busts the updated authentication and account-modal controller", () => {
-  assert.match(html, /app\.js\?v=three-role-professional-access-20261226-1/);
+  assert.match(html, /app\.js\?v=doctor-login-handoff-20261226-1/);
 });
 
 test("Guest diagnostic checkout bypasses premature native validation and opens in-modal patient access", () => {
@@ -329,6 +331,7 @@ test("Doctor workspace has one controller for entry, shell ownership and teardow
   assert.ok(bookingSource.includes("clinicSelect.required=false"));
   assert.ok(bookingSource.includes("diagnostic-availability"));
   assert.ok(doctorPage.indexOf('doctor-workspace.js') < doctorPage.indexOf('app.js'));
+  assert.match(doctorPage, /app\\.js\\?v=doctor-login-handoff-20261226-1/);
   assert.ok(html.indexOf('doctor-workspace.js') < html.indexOf('app.js'));
   assert.ok(!doctorPage.includes("setTimeout(()=>{if(!document.body.classList.contains('doctor-dashboard-mode'))location.replace('/#join')"));
   assert.ok(app.includes("location.replace('/doctor-dashboard.html')"));
