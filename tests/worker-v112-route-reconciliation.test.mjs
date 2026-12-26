@@ -40,6 +40,8 @@ test("candidate-only route conditions are limited to the documented V2 lifecycle
     "PATCH /api/v1/admin/clinic-sessions",
     "PATCH /api/v1/admin/diagnostic-centre-foundation/service-definitions",
     "POST /api/v1/account/provider/config",
+    "POST /api/v1/admin/account-recovery-requests/delete",
+    "POST /api/v1/admin/account-recovery-requests/reject",
     "POST /api/v1/admin/clinic-closures/deactivate",
     "POST /api/v1/admin/clinic-closures/update",
     "POST /api/v1/admin/clinic-sessions/deactivate",
