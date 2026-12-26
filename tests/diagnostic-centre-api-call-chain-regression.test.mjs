@@ -35,7 +35,16 @@ test('patient centre discovery and catalogue callers use the generic Diagnostic 
   assert.ok(route.includes('b.opening_time branch_opening_time'));
   assert.ok(route.includes('b.opening_time branch_opening_time'));
 });
-test('patient cart never replaces its local items with an incomplete server save response', () => {\n  const sync = between(app, 'function syncDiagnosticCartToAccount(){', 'async function restorePatientDiagnosticCart(){');\n  assert.match(sync, /requestedIds=items\\.map/);\n  assert.match(sync, /persistedExactly=data\\.ok===true/);\n  assert.match(sync, /returnedIds\\.length===requestedIds\\.length/);\n  assert.match(sync, /The Diagnostic Centre did not confirm every cart item/);\n  assert.match(sync, /if\\(diagnosticCartRevision===revisionAtRequest\\)applyServerDiagnosticCart/);\n});\n\ntest('generic patient cart and booking use one centre with independently retained group branches', () => {
+test('patient cart never replaces its local items with an incomplete server save response', () => {
+  const sync = between(app, 'function syncDiagnosticCartToAccount(){', 'async function restorePatientDiagnosticCart(){');
+  assert.match(sync, /requestedIds=items\.map/);
+  assert.match(sync, /persistedExactly=data\.ok===true/);
+  assert.match(sync, /returnedIds\.length===requestedIds\.length/);
+  assert.match(sync, /The Diagnostic Centre did not confirm every cart item/);
+  assert.match(sync, /if\(diagnosticCartRevision===revisionAtRequest\)applyServerDiagnosticCart/);
+});
+
+test('generic patient cart and booking use one centre with independently retained group branches', () => {
   assert.match(app, /api\('\/api\/v1\/account\/diagnostic-service-cart/);
   assert.match(app, /api\(generic\?'\/api\/v1\/diagnostic-services\/book'/);
   const cart = between(worker, 'if(p==="/api/v1/account/diagnostic-service-cart"', 'if(p==="/api/v1/account/diagnostic-cart"');
