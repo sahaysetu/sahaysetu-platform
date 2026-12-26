@@ -288,11 +288,11 @@ test("Professional registration, sign-in and recovery are wired to restricted pr
   assert.match(registration, /!\["doctor","laboratory"\]\.includes\(role\)/);
 });
 
-test("Doctor logout clears the shared role identity and explicitly tears down the Doctor workspace", () => {
-  const logout = app.slice(app.indexOf("const accountLogoutHandler="), app.indexOf("$('#accountLogout').addEventListener"));
-  assert.match(logout, /window\.sahaysetuAccountUser=null/);
-  assert.match(logout, /window\.deactivateDoctorPortal\?\.\(\)/);
-  assert.ok(logout.indexOf("window.sahaysetuAccountUser=null") < logout.indexOf("window.deactivateDoctorPortal?.()"));
+test("Doctor logout is owned by the dedicated Doctor controller and revokes its bearer session", () => {
+  assert.match(doctorPageBootstrap, /async function signOut\(\)/);
+  assert.match(doctorPageBootstrap, /\/api\/v1\/auth\/logout/);
+  assert.match(doctorPageBootstrap, /sessionStorage\.removeItem\(TOKEN_KEY\)/);
+  assert.match(doctorPageBootstrap, /location\.replace\('\/#join'\)/);
   assert.match(doctorWorkspace, /window\.deactivateDoctorPortal=function\(\)/);
 });
 
