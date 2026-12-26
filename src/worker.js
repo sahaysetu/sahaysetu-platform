@@ -27,6 +27,19 @@ if(p==="/doctor-dashboard"||p==="/doctor-dashboard.html"){
  headers.set("Permissions-Policy","camera=(), microphone=(), geolocation=()");
  headers.set("Content-Security-Policy","default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
  return new Response(asset.body,{status:asset.status,statusText:asset.statusText,headers});
+}if(p==="/laboratory-dashboard"||p==="/laboratory-dashboard.html"){
+ if(m!=="GET"&&m!=="HEAD")return json({ok:false,message:"Laboratory dashboard only supports GET."},405);
+ if(!env.ASSETS)return json({ok:false,message:"Static assets are not configured."},503);
+ const laboratoryAssetUrl=new URL(req.url);laboratoryAssetUrl.pathname="/laboratory-dashboard.html";
+ const asset=await env.ASSETS.fetch(new Request(laboratoryAssetUrl,req));
+ const headers=new Headers(asset.headers);
+ headers.set("Content-Type","text/html; charset=utf-8");
+ headers.set("Cache-Control","no-store");
+ headers.set("X-Content-Type-Options","nosniff");
+ headers.set("Referrer-Policy","strict-origin-when-cross-origin");
+ headers.set("Permissions-Policy","camera=(), microphone=(), geolocation=()");
+ headers.set("Content-Security-Policy","default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
+ return new Response(asset.body,{status:asset.status,statusText:asset.statusText,headers});
 }if(p==="/admin-centre.html"||p==="/admin-centre"){
  if(m!=="GET"&&m!=="HEAD")return json({ok:false,message:"Admin page only supports GET."},405);
  if(!env.ASSETS)return json({ok:false,message:"Static assets are not configured."},503);
