@@ -37,6 +37,15 @@ test("Doctor-only portal activation remains role-gated", () => {
 });
 
 
+test("Doctor availability loading cannot block the dedicated dashboard handoff", () => {
+  const start = app.indexOf("if(accountUser.role==='doctor'&&providerApproved){document.body.classList.add('doctor-dashboard-mode');if(window.loadDoctorClinicWorkspace");
+  assert.ok(start >= 0, "Doctor verified-account bootstrap exists");
+  const end = app.indexOf("$('#doctorRequestMetric').textContent", start);
+  assert.ok(end > start, "Doctor dashboard operational data setup follows");
+  const segment = app.slice(start, end);
+  assert.match(segment, /window\.loadDoctorClinicWorkspace\(\)\.catch/);
+  assert.doesNotMatch(segment, /await window\.loadDoctorClinicWorkspace\(\)/);
+});
 test("Doctor dashboard is excluded from the shared automatic account bootstrap", () => {
   assert.match(app, /location\.pathname!=='\/doctor-dashboard\.html'\)loadAccount\(\)/);
   assert.match(app, /Doctor workspace request timed out/);
