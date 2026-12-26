@@ -2,6 +2,8 @@ const $=s=>document.querySelector(s);
 // Initialize shared account state before any startup controller can read it.
 let accountToken=sessionStorage.getItem('ss_account_token');
 let accountUser=null;
+// Define shared auth headers before any startup controller can call them.
+function accountHeaders(){return {'Authorization':'Bearer '+accountToken};}
 // Patient authentication is a separate, keyboard-accessible modal rather than a permanent homepage section.
 let patientAccountOpener=null;
 function closePatientAccount(){const panel=$('#account');if(!panel)return;panel.hidden=true;panel.classList.remove('patient-account-open');document.body.classList.remove('patient-account-active');history.replaceState({},document.title,location.pathname);if(patientAccountOpener?.isConnected)patientAccountOpener.focus({preventScroll:true});patientAccountOpener=null;}
@@ -398,7 +400,7 @@ $('#adminPackageForm')?.addEventListener('submit',async e=>{e.preventDefault();c
 
 // Patient and provider email/password accounts.
 
-const accountHeaders=()=>({'Authorization':'Bearer '+accountToken});
+
 function applyServerDiagnosticCart(data,kind='test'){diagnosticCart=(data.items||[]).map(x=>kind==='service'?({id:x.serviceId||x.id,serviceId:x.serviceId||x.id,lab:x.provider_id||data.providerId,branchId:x.branch_id||null,centreName:x.diagnostic_centre_name||data.diagnosticCentreName||x.lab_name||'',branchName:x.branch_name||'',name:x.service_name||x.name,pricePaise:Number(x.pricePaise),discount:Number(x.discountPercent)||0,home:!!x.supportsHomeCollection,visit:!!x.supportsCentreVisit,kind:'service',requirementRevision:x.requirementRevision==null?null:Number(x.requirementRevision),preparationInstructions:x.preparationInstructions||'',screeningInformation:x.screeningInformation||'',acknowledgementText:x.acknowledgementText||''}):({id:x.id,lab:x.lab,centreName:x.lab_name||x.centreName||'',name:x.name,pricePaise:Number(x.pricePaise),discount:Number(x.discount)||0,home:!!x.home,kind:'test'}) );diagnosticCartLab=diagnosticCart.length?(kind==='service'?(data.providerId||diagnosticCart[0].lab):(data.labId||diagnosticCart[0].lab)):null;persistDiagnosticCart();renderDiagnosticCart()}
 async function syncDiagnosticCartToAccount(){if(!accountToken||accountUser?.role!=="patient")return;if(!diagnosticCart.length){await api('/api/v1/account/diagnostic-service-cart',{method:'DELETE',headers:accountHeaders()});return;}if(!diagnosticCart.every(x=>x.kind==='service'))throw Error('Only Diagnostic Centre Platform services can be booked.');const data=await api('/api/v1/account/diagnostic-service-cart',{method:'PUT',headers:accountHeaders(),body:JSON.stringify({providerId:diagnosticCartLab,items:diagnosticCart.map(x=>({serviceId:x.serviceId||x.id,branchId:x.branchId||null}))})});if(data.ok&&Array.isArray(data.items))applyServerDiagnosticCart(data,'service')}
 async function restorePatientDiagnosticCart(){if(!accountToken||accountUser?.role!=="patient")return;const generic=await api('/api/v1/account/diagnostic-service-cart',{headers:accountHeaders()});if(generic.items?.length){applyServerDiagnosticCart(generic,'service');return}if(diagnosticCart.length){diagnosticCart=[];diagnosticCartLab=null;persistDiagnosticCart()}applyServerDiagnosticCart({items:[],providerId:null},'service')}
