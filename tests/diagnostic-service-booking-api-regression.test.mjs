@@ -25,7 +25,7 @@ test('each group is validated against its own branch, method support and publish
     'offer.branch_id!==group.branchId',
     'offer.supports_centre_visit',
     'offer.supports_home_collection',
-    'group.method==="home"?group.address:null'
+    'entry.group.method==="home"?entry.group.address:null'
   ]) assert.ok(booking.includes(value), value);
 });
 
