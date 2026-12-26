@@ -1507,3 +1507,21 @@ body.patient-account-active{overflow:hidden}
  #requestForm .diagnostic-schedule-group{padding:20px}
  .diagnostic-schedule-group>header{margin:-20px -20px 0;padding:15px 20px}
 }
+
+/* Checkout layout correction: never let legacy form-grid columns leak into mobile checkout. */
+#requestForm.diagnostic-checkout-form{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:14px!important;width:100%!important;max-width:100%!important}
+#requestForm.diagnostic-checkout-form>*{width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important}
+#requestForm.diagnostic-checkout-form [hidden],#requestForm.diagnostic-checkout-form label[hidden],#requestForm.diagnostic-checkout-form section[hidden],#requestForm.diagnostic-checkout-form div[hidden]{display:none!important}
+#requestForm.diagnostic-checkout-form .diagnostic-patient-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}
+#requestForm.diagnostic-checkout-form .diagnostic-schedule-group{display:grid!important;width:100%!important;grid-template-columns:minmax(0,1fr)!important}
+#requestForm.diagnostic-checkout-form .diagnostic-schedule-fields{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;width:100%!important}
+#requestForm.diagnostic-checkout-form #genericDiagnosticRequirements{display:block!important}
+#requestForm.diagnostic-checkout-form #bookingPriceReview{display:block!important}
+@media(max-width:640px){
+ #requestForm.diagnostic-checkout-form{gap:12px!important;padding:0 0 calc(16px + env(safe-area-inset-bottom))!important}
+ #requestForm.diagnostic-checkout-form .diagnostic-patient-grid{grid-template-columns:minmax(0,1fr)!important}
+ #requestForm.diagnostic-checkout-form .diagnostic-schedule-fields{grid-template-columns:minmax(0,1fr)!important}
+ #requestForm.diagnostic-checkout-form .diagnostic-patient-grid label,#requestForm.diagnostic-checkout-form .diagnostic-schedule-group label{width:100%!important}
+ #requestForm.diagnostic-checkout-form .diagnostic-price-review{position:static!important}
+ #requestForm.diagnostic-checkout-form .diagnostic-submit-area{position:sticky!important;bottom:0!important;z-index:5!important;background:#fff!important;padding:10px 0 calc(8px + env(safe-area-inset-bottom))!important}
+}
