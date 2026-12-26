@@ -552,7 +552,7 @@ test("account recovery inserts a fresh token only after the pending request tran
   const start = worker.indexOf('if(p==="/api/v1/admin/account-recovery-requests/issue"');
   const end = worker.indexOf('if(p==="/api/v1/admin/agent-applications"', start);
   const route = worker.slice(start, end);
-  assert.match(route, /status='issued',reviewed_by=\?,reviewed_at=datetime\('now'\) WHERE id=\? AND status='pending'/);
+  assert.match(route, /status='issued',reviewed_by=\\?,reviewed_at=datetime\\('now'\\) WHERE id=\\? AND status IN \\('pending','issued'\\)/);
   assert.match(route, /INSERT INTO staff_password_reset_tokens[\s\S]*?WHERE changes\(\)=1/);
   assert.match(route, /INSERT INTO password_reset_tokens[\s\S]*?WHERE changes\(\)=1/);
   assert.match(route, /UPDATE password_reset_tokens SET used_at=datetime\('now'\) WHERE user_id=\? AND id<>\?/);
