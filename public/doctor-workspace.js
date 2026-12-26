@@ -3,36 +3,98 @@
 (()=>{
  const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const style=document.createElement('style');style.textContent=`
+ :root{color-scheme:light}
+ body.doctor-dashboard-mode{margin:0!important;background:#f4f7fb!important;color:#19384b!important;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif!important}
  body.doctor-dashboard-mode> *:not(#doctorWorkspaceShell){display:none!important}
- #doctorWorkspaceShell{position:fixed;inset:0;z-index:99999;display:grid;grid-template-columns:250px minmax(0,1fr);background:#f3f6fa;color:#18364a;font-family:inherit;overflow:hidden}
+ #doctorWorkspaceShell{position:fixed!important;inset:0!important;z-index:999999!important;display:grid!important;grid-template-columns:248px minmax(0,1fr)!important;background:#f4f7fb!important;color:#19384b!important;overflow:hidden!important}
  #doctorWorkspaceShell *{box-sizing:border-box}
- .dw-sidebar{background:#123b50;color:#fff;padding:22px 14px;display:flex;flex-direction:column;gap:8px;overflow:auto}
- .dw-brand{display:flex;align-items:center;gap:10px;padding:4px 10px 22px;font-weight:800;letter-spacing:.08em}.dw-brand img{width:38px;height:38px;object-fit:contain;background:white;border-radius:9px}.dw-brand small{display:block;font-size:10px;opacity:.7;letter-spacing:.12em}
- .dw-nav{border:0;background:transparent;color:#d7e7ee;text-align:left;padding:13px 14px;border-radius:10px;font:600 14px inherit;cursor:pointer}.dw-nav.active,.dw-nav:hover{background:#1c6172;color:#fff}
- .dw-sidefoot{margin-top:auto;font-size:12px;opacity:.7;padding:12px}
- .dw-main{overflow:auto;padding:clamp(18px,3vw,36px);min-width:0}
- .dw-top{display:flex;justify-content:space-between;gap:15px;align-items:center;margin-bottom:22px}.dw-top h1{font-size:clamp(25px,3vw,36px);margin:4px 0}.dw-top p{margin:0;color:#718292}.dw-tag{font-size:11px;font-weight:800;letter-spacing:.18em;color:#168b83}
+ .dw-sidebar{background:#12394d!important;color:#fff!important;padding:24px 15px!important;display:flex!important;flex-direction:column!important;gap:7px!important;overflow:auto!important;border-right:1px solid #244d60}
+ .dw-brand{display:flex;align-items:center;gap:11px;padding:4px 9px 25px;font-weight:850;letter-spacing:.08em;font-size:14px}.dw-brand img{width:40px;height:40px;object-fit:contain;background:#fff;border-radius:12px;padding:3px}.dw-brand small{display:block;font-size:9px;opacity:.68;letter-spacing:.17em;margin-top:4px}
+ .dw-nav{display:flex!important;align-items:center;gap:11px;width:100%;min-height:46px;border:0!important;background:transparent!important;color:#d4e3e9!important;text-align:left;padding:11px 13px!important;border-radius:10px!important;font:600 13px/1.3 inherit!important;cursor:pointer!important;transition:background .16s,color .16s}
+ .dw-nav:before{content:"";width:7px;height:7px;border-radius:50%;background:#80a2ad;flex:0 0 7px}.dw-nav.active,.dw-nav:hover{background:#24566a!important;color:#fff!important}.dw-nav.active:before{background:#69d4c2;box-shadow:0 0 0 4px #69d4c226}
+ .dw-nav#doctorWorkspaceLogout{margin-top:12px;border-top:1px solid #ffffff24!important;border-radius:0!important;padding-top:19px!important}
+ .dw-sidefoot{margin-top:auto;font-size:11px;line-height:1.7;color:#b4cbd3;padding:15px 10px 4px}
+ .dw-main{overflow:auto!important;padding:clamp(18px,3vw,38px)!important;min-width:0!important;scrollbar-gutter:stable}
+ .dw-top{display:flex;justify-content:space-between;gap:18px;align-items:center;margin:0 auto 22px;max-width:1180px;padding:0 0 18px;border-bottom:1px solid #e1e9ef}
+ .dw-top h1{font-size:clamp(25px,3vw,34px);line-height:1.15;letter-spacing:-.035em;margin:5px 0 7px;color:#17384c}.dw-top p{margin:0;color:#718493;font-size:13px}.dw-tag{font-size:10px;font-weight:850;letter-spacing:.19em;color:#0c8b80}
+ #dwWorkspaceContent{max-width:1180px;margin:0 auto}
+ #doctorWorkspaceRoot{display:block!important;visibility:visible!important;min-height:0!important;padding:0!important;margin:0!important;background:transparent!important}
+ #doctorWorkspaceRoot .doctor-intro{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px 18px;max-width:none;margin:0 0 18px!important;padding:20px 22px!important;background:#fff!important;border:1px solid #e1e9ef!important;border-radius:15px!important;box-shadow:0 3px 12px #18384b08}
+ #doctorWorkspaceRoot .doctor-intro .eyebrow{grid-column:1/-1;margin:0 0 3px;font-size:9px;letter-spacing:.18em;color:#0b8b80;font-weight:850}
+ #doctorWorkspaceRoot .doctor-intro h1{margin:0;font-size:22px;letter-spacing:-.025em;color:#18384b}
+ #doctorWorkspaceRoot #doctorWelcome{margin:4px 0 0;color:#718392;font-size:13px}
+ #doctorWorkspaceRoot #doctorAccountStatus{grid-column:1/-1;margin:5px 0 0;font-size:12px}
+ #doctorWorkspaceRoot #doctorSignOut{grid-column:2;grid-row:2/4;align-self:center;min-height:40px;padding:9px 15px;border:1px solid #dbe5eb;border-radius:9px;background:#fff;color:#34566a;font-weight:700}
  #doctorOperations{display:block!important;visibility:visible!important;background:transparent!important;color:inherit!important;padding:0!important;margin:0!important;border:0!important;border-radius:0!important;width:auto!important;height:auto!important;overflow:visible!important;position:static!important}
- #doctorOperations .doctor-workspace-header{display:none!important}
- #doctorOperations .doctor-workspace-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:0 0 24px}
- #doctorOperations .doctor-workspace-metrics article{background:#fff;border:1px solid #dce5ed;border-radius:14px;padding:20px;box-shadow:0 3px 12px #19384a08}
- #doctorOperations .doctor-workspace-metrics small{color:#728293}#doctorOperations .doctor-workspace-metrics b{display:block;font-size:30px;margin-top:8px}
- .dw-panel{background:#fff;border:1px solid #dce5ed;border-radius:15px;padding:22px;margin-bottom:18px;box-shadow:0 3px 12px #19384a08}
- .dw-panel h2{font-size:20px;margin:0 0 18px}.dw-panel h4{margin:0 0 16px}
- .dw-panel .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.dw-panel label{display:block}.dw-panel input,.dw-panel select,.dw-panel textarea{width:100%;max-width:100%;margin-top:6px}
- .dw-panel .wide{grid-column:1/-1}.dw-panel .doctor-appointments{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
- .dw-panel .doctor-appointment-card{background:#f8fafc;border:1px solid #dce5ed;border-radius:12px;padding:16px;overflow-wrap:anywhere}
- .dw-panel .doctor-appointment-card .status{display:inline-block;padding:4px 9px;border-radius:99px;background:#e8eef7;font-size:12px}
- .dw-toolbar{display:flex;gap:10px;align-items:center;margin-bottom:15px}.dw-toolbar input{max-width:420px!important}
- @media(max-width:760px){#doctorWorkspaceShell{grid-template-columns:72px minmax(0,1fr)}.dw-sidebar{padding:12px 6px}.dw-brand{padding:4px 6px 18px}.dw-brand span,.dw-nav span,.dw-sidefoot{display:none}.dw-nav{text-align:center;padding:14px 5px}.dw-panel .form-grid{grid-template-columns:1fr}.dw-panel .wide{grid-column:auto}.dw-top{align-items:flex-start;flex-direction:column}#doctorOperations .doctor-workspace-metrics{grid-template-columns:1fr}}
+ #doctorOperations[hidden]{display:block!important}
+ #doctorOperations .doctor-workspace-header,#doctorOperations .doctor-workspace-nav{display:none!important}
+ #doctorOperations .doctor-workspace-metrics{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:0 0 18px!important}
+ #doctorOperations .doctor-kpi{display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-height:132px;padding:19px!important;text-align:left!important;background:#fff!important;border:1px solid #e0e8ee!important;border-radius:14px!important;box-shadow:0 3px 12px #18384b08!important;transition:transform .16s,box-shadow .16s}
+ #doctorOperations .doctor-kpi:hover{transform:translateY(-2px);box-shadow:0 8px 22px #18384b12!important}
+ #doctorOperations .doctor-kpi small{color:#718493;font-size:11px;font-weight:650}
+ #doctorOperations .doctor-kpi b{display:block;font-size:30px;line-height:1.1;margin:4px 0;color:#087f78}
+ #doctorOperations .doctor-kpi span{font-size:11px;color:#287c77;font-weight:750}
+ .dw-panel{background:#fff!important;border:1px solid #e0e8ee!important;border-radius:15px!important;padding:22px!important;margin:0 0 16px!important;box-shadow:0 3px 12px #18384b08!important;min-width:0}
+ .dw-panel[hidden]{display:none!important}
+ .dw-panel h2{font-size:18px;letter-spacing:-.02em;margin:0 0 14px;color:#1a3b4e}
+ .dw-panel h4{font-size:15px;margin:0 0 13px;color:#1a3b4e}
+ .dw-panel .eyebrow{font-size:9px;letter-spacing:.18em;color:#0b8b80;font-weight:850;margin:0 0 7px}
+ .dw-panel .muted,.dw-panel p.muted{color:#758694;font-size:12px;line-height:1.6}
+ .dw-panel .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+ .dw-panel label{display:block;color:#40596a;font-size:12px;font-weight:700}
+ .dw-panel input,.dw-panel select,.dw-panel textarea{width:100%;max-width:100%;min-height:43px;margin-top:6px;padding:10px 12px;border:1px solid #d5e0e7;border-radius:9px;background:#fff;color:#19384b;font:inherit;font-size:14px}
+ .dw-panel input:focus,.dw-panel select:focus,.dw-panel textarea:focus{outline:3px solid #0b8b801e;border-color:#0b8b80}
+ .dw-panel .wide{grid-column:1/-1}
+ .dw-panel .doctor-appointments{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+ .dw-panel .doctor-appointment-card{background:#f8fafc;border:1px solid #e1e9ef;border-radius:12px;padding:16px;overflow-wrap:anywhere}
+ .dw-panel .doctor-appointment-card p{font-size:12px;line-height:1.55;color:#536a79}
+ .dw-panel .doctor-appointment-card .status{display:inline-block;padding:4px 9px;border-radius:99px;background:#e8f3f1;color:#087d74;font-size:11px;font-weight:750}
+ .dw-toolbar{display:flex;gap:10px;align-items:center;margin:0 0 14px}.dw-toolbar input{max-width:440px!important}
+ #doctorProviderApplication{background:#f8fbfc;border:1px solid #e2eaef;border-radius:12px;padding:18px;margin-bottom:15px}
+ #doctorProviderApplication .doctor-section-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+ #doctorProviderApplication .doctor-section-badge{padding:6px 10px;border-radius:30px;background:#eef3f6;color:#617785;font-size:10px;font-weight:750;white-space:nowrap}
+ #providerStatus{font-size:13px;line-height:1.6;color:#365365}
+ #providerApplyForm{max-width:none!important;margin:12px 0 0!important;padding:18px!important;border:1px solid #e1e9ef!important;border-radius:12px!important;background:#fff!important}
+ #providerApplyForm label{display:block!important;margin:0!important;color:#40596a;font-size:12px;font-weight:700}
+ #providerApplyForm input,#providerApplyForm textarea{width:100%;min-height:43px;margin-top:6px;padding:10px 12px;border:1px solid #d5e0e7;border-radius:9px;font:inherit}
+ #doctorWorkspaceRefreshStatus{font-size:11px;color:#82919b;margin-top:12px}
+ #doctorAvailabilityPanel .dca-card{border-color:#e1e9ef;border-radius:12px;box-shadow:none}
+ #doctorTelemedicineRequests,#doctorEncounterForms,#doctorSecurityContent{min-width:0}
+ @media(max-width:760px){
+  #doctorWorkspaceShell{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto minmax(0,1fr)!important}
+  .dw-sidebar{position:relative;display:flex!important;flex-direction:row!important;align-items:center;gap:5px!important;padding:8px 10px!important;overflow-x:auto!important;overflow-y:hidden!important;white-space:nowrap;border-right:0;border-bottom:1px solid #244d60}
+  .dw-brand{padding:0 9px 0 2px!important;flex:0 0 auto}.dw-brand img{width:32px;height:32px}.dw-brand span{display:none}
+  .dw-nav{width:auto!important;min-height:38px!important;flex:0 0 auto;padding:8px 10px!important;font-size:11px!important}
+  .dw-nav:before{display:none}.dw-nav#doctorWorkspaceLogout{margin:0 0 0 auto!important;border:0!important;padding:8px 10px!important}
+  .dw-sidefoot{display:none!important}
+  .dw-main{padding:15px 12px 26px!important}
+  .dw-top{align-items:flex-start;flex-direction:column;margin-bottom:15px;padding-bottom:13px}
+  #doctorWorkspaceRoot .doctor-intro{padding:16px!important}
+  #doctorOperations .doctor-workspace-metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  #doctorOperations .doctor-kpi{min-height:110px;padding:12px!important}
+  #doctorOperations .doctor-kpi b{font-size:25px}
+  .dw-panel{padding:16px!important;margin-bottom:12px!important}
+ }
+ @media(max-width:520px){
+  #doctorOperations .doctor-workspace-metrics{grid-template-columns:1fr}
+  #doctorOperations .doctor-kpi{min-height:88px}
+  #doctorWorkspaceRoot .doctor-intro{grid-template-columns:minmax(0,1fr) auto}
+  #doctorWorkspaceRoot .doctor-intro h1{font-size:19px}
+  .dw-panel .form-grid{grid-template-columns:1fr}
+  .dw-panel .wide{grid-column:auto}
+  .dw-panel .doctor-appointments{grid-template-columns:1fr}
+  #doctorProviderApplication .doctor-section-heading{flex-direction:column}
+  .dw-toolbar{display:block}.dw-toolbar input{max-width:none!important}
+ }
+ @media(prefers-reduced-motion:reduce){.dw-nav,#doctorOperations .doctor-kpi{transition:none}.dw-nav:hover,#doctorOperations .doctor-kpi:hover{transform:none}}
  `;document.head.appendChild(style);
  function buildWorkspace(ops){
   const existing=$('#doctorWorkspaceShell');
-  if(existing){const content=existing.querySelector('#dwWorkspaceContent');if(content&&!content.contains(ops))content.append(ops);return;}
+  if(existing){const content=existing.querySelector('#dwWorkspaceContent');const root=$('#doctorWorkspaceRoot');if(content&&root&&!content.contains(root))content.append(root);return;}
   const shell=document.createElement('div');shell.id='doctorWorkspaceShell';
   const nav=[['overview','Overview'],['profile','Profile & verification'],['appointments','Appointments'],['availability','Availability'],['video','Video consultations'],['notes','Clinical notes'],['security','Safety & security']];
   shell.innerHTML='<aside class="dw-sidebar"><div class="dw-brand"><img src="/sahaysetu-logo.png" alt=""><span>SAHAYSETU<small>DOCTOR PORTAL</small></span></div>'+nav.map(([id,label])=>'<button type="button" class="dw-nav" data-dw-tab="'+id+'"><span>'+label+'</span></button>').join('')+'<button type="button" class="dw-nav" id="doctorWorkspaceLogout" aria-label="Sign out of Doctor workspace">↪ <span>Sign out</span></button><div class="dw-sidefoot">Secure clinical workspace<br>Booking decisions by Admin</div></aside><main class="dw-main"><header class="dw-top"><div><span class="dw-tag">CLINICAL OPERATIONS</span><h1>Doctor workspace</h1><p>Appointments, availability, consultations and clinical records</p></div><div id="dwHeaderActions"></div></header><div id="dwWorkspaceContent"></div></main>';
-  document.body.append(shell);const content=shell.querySelector('#dwWorkspaceContent');content.append(ops);
+  document.body.append(shell);const content=shell.querySelector('#dwWorkspaceContent');const root=$('#doctorWorkspaceRoot');if(root)content.append(root);
   const head=ops.querySelector('.doctor-workspace-header');if(head){const refresh=head.querySelector('#refreshDoctorWorkspace');if(refresh)shell.querySelector('#dwHeaderActions').append(refresh);}
   const sections=[
    ['profile','#doctorProviderApplication'],
