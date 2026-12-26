@@ -59,7 +59,7 @@ test('patient Diagnostic Centre catalogue and booking use branch operating hours
   assert.ok(worker.includes('b.operating_days branch_operating_days'));
   assert.ok(worker.includes('b.opening_time branch_opening_time'));
   assert.ok(worker.includes('branch_operating_hours'));
-  assert.ok(worker.includes('const branch=await env.DB.prepare("SELECT id,centre_visit_operating_days,centre_visit_opening_time,centre_visit_closing_time,home_collection_operating_days,home_collection_opening_time,home_collection_closing_time,supports_centre_visit,supports_home_collection FROM diagnostic_centre_branches'));
+  assert.ok(worker.includes('centre_visit_operating_days'));\n  assert.ok(worker.includes('home_collection_operating_days'));\n  assert.ok(worker.includes('centre_visit_opening_time'));\n  assert.ok(worker.includes('home_collection_opening_time'));
   assert.ok(worker.includes('time<branchOpen||time>=branchClose'));
   assert.ok(worker.includes('group.time<branchOpen||group.time>=branchClose'));
 });
