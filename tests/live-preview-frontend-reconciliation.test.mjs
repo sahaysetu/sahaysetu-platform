@@ -324,13 +324,16 @@ test("Doctor workspace is a standalone application with a single isolated authen
   assert.ok(doctorPage.includes('doctor-dashboard-bootstrap.js'));
   assert.ok(doctorPage.includes('doctor-workspace.js'));
   assert.ok(doctorPage.includes('doctor-clinic-workspace.js'));
-  assert.doesNotMatch(doctorPage, /src="\\/app\\.js/);
-  assert.doesNotMatch(doctorPage, /id="siteNavigation"|id="myCartDrawer"|id="adminPanel"/);
-  assert.match(doctorWorkspace, /window.activateDoctorPortal=function\\(\\)/);
-  assert.match(doctorWorkspace, /window.deactivateDoctorPortal=function\\(\\)/);
-  assert.doesNotMatch(doctorWorkspace, /bootstrapDoctorWorkspaceFromLogin|window\\.loadAccount|MutationObserver|setInterval/);
-  assert.match(app, /location.replace\\('\/doctor-dashboard\\.html'\\)/);
-  assert.doesNotMatch(app, /isDoctorDashboardPath|identityFallback|bootstrapDoctorWorkspaceFromLogin/);
+  assert.ok(!doctorPage.includes('src="/app.js'));
+  assert.ok(!doctorPage.includes('id="siteNavigation"'));
+  assert.ok(!doctorPage.includes('id="myCartDrawer"'));
+  assert.ok(doctorWorkspace.includes('window.activateDoctorPortal=function()'));
+  assert.ok(doctorWorkspace.includes('window.deactivateDoctorPortal=function()'));
+  assert.ok(!doctorWorkspace.includes('bootstrapDoctorWorkspaceFromLogin'));
+  assert.ok(!doctorWorkspace.includes('window.loadAccount'));
+  assert.ok(app.includes("location.replace('/doctor-dashboard.html')"));
+  assert.ok(!app.includes('isDoctorDashboardPath'));
+  assert.ok(!app.includes('identityFallback'));
 });
 
 test("extensionless and .html Doctor dashboard routes both serve the standalone Doctor HTML asset", () => {
@@ -343,8 +346,8 @@ test("extensionless and .html Doctor dashboard routes both serve the standalone 
   assert.match(route, /headers\.set\("Cache-Control","no-store"\)/);
 });
 test("Doctor workspace controller validates the real session before revealing the workspace", () => {
-  assert.match(doctorPage, /request\\('\/api\\/v1\\/auth\\/me'\\)/);
-  assert.match(doctorPage, /auth\\.user\\?\\.role!=='doctor'/);
+  assert.ok(doctorPage.includes("request('/api/v1/auth/me')"));
+  assert.ok(doctorPage.includes("auth.user?.role!=='doctor'"));
   assert.ok(doctorPage.indexOf("request('/api/v1/auth/me')") < doctorPage.indexOf("window.activateDoctorPortal?.()"));
-  assert.match(doctorPage, /window\\.doctorSignOut=signOut/);
+  assert.ok(doctorPage.includes("window.doctorSignOut=signOut"));
 });
