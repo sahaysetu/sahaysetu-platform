@@ -10,10 +10,10 @@ test('Diagnostic Centre catalogue foundation is additive and preserves legacy id
   for (const table of ['diagnostic_departments','diagnostic_service_definitions','diagnostic_centre_branches','diagnostic_centre_services','diagnostic_centre_equipment']) {
     assert.match(migration, new RegExp('CREATE TABLE IF NOT EXISTS ' + table + ' \\('));
   }
-  assert.match(migration, /legacy_lab_test_id TEXT REFERENCES lab_tests\(id\)/);
-  assert.match(migration, /legacy_lab_package_id TEXT REFERENCES lab_packages\(id\)/);
-  assert.match(migration, /FOREIGN KEY\(branch_id,provider_id\)/);
-  assert.match(migration, /UNIQUE\(id,provider_id\)/);
+  assert.match(migration, /legacy_lab_test_id TEXT REFERENCES lab_tests\\(id\\)/);
+  assert.match(migration, /legacy_lab_package_id TEXT REFERENCES lab_packages\\(id\\)/);
+  assert.match(migration, /FOREIGN KEY\\(branch_id,provider_id\\)/);
+  assert.match(migration, /UNIQUE\\(id,provider_id\\)/);
   assert.doesNotMatch(migration, /CREATE TRIGGER|provider_type='laboratory'/i);
   assert.match(migration, /uq_diagnostic_centre_service_generic_offer/);
   assert.match(migration, /INSERT OR IGNORE INTO diagnostic_departments/);
@@ -59,7 +59,10 @@ test('patient Diagnostic Centre catalogue and booking use branch operating hours
   assert.ok(worker.includes('b.operating_days branch_operating_days'));
   assert.ok(worker.includes('b.opening_time branch_opening_time'));
   assert.ok(worker.includes('branch_operating_hours'));
-  assert.ok(worker.includes('centre_visit_operating_days'));\n  assert.ok(worker.includes('home_collection_operating_days'));\n  assert.ok(worker.includes('centre_visit_opening_time'));\n  assert.ok(worker.includes('home_collection_opening_time'));
+  assert.ok(worker.includes('centre_visit_operating_days'));
+  assert.ok(worker.includes('home_collection_operating_days'));
+  assert.ok(worker.includes('centre_visit_opening_time'));
+  assert.ok(worker.includes('home_collection_opening_time'));
   assert.ok(worker.includes('time<branchOpen||time>=branchClose'));
   assert.ok(worker.includes('group.time<branchOpen||group.time>=branchClose'));
 });
