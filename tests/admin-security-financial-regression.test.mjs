@@ -6,6 +6,7 @@ const worker = readFileSync(new URL("../src/worker.js", import.meta.url), "utf8"
 const adminUi = readFileSync(new URL("../public/admin-centre.js", import.meta.url), "utf8");
 const doctorUi = readFileSync(new URL("../public/doctor-clinic-workspace.js", import.meta.url), "utf8");
 const app = readFileSync(new URL("../public/app.js", import.meta.url), "utf8");
+const laboratoryApp = readFileSync(new URL("../public/laboratory-dashboard.js", import.meta.url), "utf8");
 const styles = readFileSync(new URL("../public/styles.css", import.meta.url), "utf8");
 
 test("privacy request list and review require Super Admin at the API boundary", () => {
@@ -1073,9 +1074,7 @@ test("laboratory provider feed retains completed diagnostic orders for read-only
 });
 
 test("laboratory dashboard distinguishes report-ready pending Admin completion from completed read-only orders", () => {
-  const start = app.indexOf("function renderLaboratoryDashboard");
-  const end = app.indexOf("let patientWorkspaceBuilt", start);
-  const route = app.slice(start, end);
+  const route = laboratoryApp.slice(laboratoryApp.indexOf("function renderLaboratoryDashboard"), laboratoryApp.indexOf("function renderOverview"));
   assert.match(route, /if\(o\.request_status==='completed'\)next=null/);
   assert.match(route, /Report ready · awaiting Admin completion/);
   assert.match(route, /Booking completed · read-only/);
