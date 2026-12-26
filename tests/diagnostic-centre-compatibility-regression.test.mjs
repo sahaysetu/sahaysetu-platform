@@ -55,7 +55,8 @@ test('server cart read joins every item to the cart centre and verified provider
 test('generic diagnostic cart preserves one selected branch across account sync and restore', () => {
   const route = between(worker, 'if(p==="/api/v1/account/diagnostic-service-cart"', 'if(p==="/api/v1/account/diagnostic-cart"');
   assert.match(route, /cartItems=Array\.isArray\(b\.items\)/);
-  assert.match(route, /branchByService=new Map/);\n  assert.match(route, /Each selected service must retain its own verified Diagnostic Centre branch/);
+  assert.match(route, /branchByService=new Map/);
+  assert.match(route, /Each selected service must retain its own verified Diagnostic Centre branch/);
   assert.match(route, /diagnostic_cart_service_items\(user_id,provider_id,centre_service_id,branch_id\)/);
   assert.match(route, /COALESCE\(ci\.branch_id,s\.branch_id\) branch_id/);
   assert.match(route, /COALESCE\(cb\.name,b\.name\) branch_name/);
@@ -105,7 +106,9 @@ test('Centre Visit does not require Home Collection address or PIN details', () 
   assert.match(consent, /Address \(optional for Centre Visit\)/);
   const checkout = between(app, 'function continueDiagnosticCheckout()', "$('#checkoutLogin').addEventListener('submit'");
   assert.match(checkout, /!genericCart&&home&&pinValue\.length!==6/);
-  assert.match(checkout, /!genericCart&&!home&&pinValue&&pinValue\.length!==6/);\n  assert.match(checkout, /address\.value\.trim\(\)\.length<8/);\n  assert.match(checkout, /\\d\{6\}\\s\*\$/);
+  assert.match(checkout, /!genericCart&&!home&&pinValue&&pinValue\.length!==6/);
+  assert.match(checkout, /address\.value\.trim\(\)\.length<8/);
+  assert.match(checkout, /\\d\{6\}\\s\*\$/);
   const booking = between(worker, 'if(p==="/api/v1/diagnostic-services/book"', 'if(p==="/api/v1/requests"&&m==="POST")');
   assert.ok(booking.includes('method==="home"'));
   assert.ok(booking.includes('address.length<8'));
