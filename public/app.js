@@ -11,7 +11,7 @@ document.addEventListener('click',e=>{const link=e.target.closest('a[href="#acco
 document.addEventListener('keydown',e=>{const panel=$('#account');if(!panel||panel.hidden||!panel.classList.contains('patient-account-open'))return;if(e.key==='Escape'){e.preventDefault();closePatientAccount();return;}if(e.key!=='Tab')return;const controls=[...panel.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')].filter(el=>!el.closest('[hidden]')&&el.getAttribute('aria-hidden')!=='true');if(!controls.length){e.preventDefault();panel.focus();return;}const first=controls[0],last=controls[controls.length-1];if(e.shiftKey&&(document.activeElement===first||!panel.contains(document.activeElement))){e.preventDefault();last.focus();}else if(!e.shiftKey&&(document.activeElement===last||!panel.contains(document.activeElement))){e.preventDefault();first.focus();}});
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const diagnosticCentreName=x=>String(x?.diagnostic_centre_name||x?.diagnostic_centre?.name||x?.diagnostic_lab_name||x?.lab_name||x?.labName||'').trim();
-async function api(path,options={}){const r=await fetch(path,{...options,headers:{'Content-Type':'application/json',...(options.headers||{})}});let d;try{d=await r.json()}catch{throw Error('Unexpected server response.')}if(!r.ok)throw Error((d.message||'Request failed.')+(d.errorId?' Error ID: '+d.errorId:''));return d}
+async function api(path,options={}){const doctorPage=location.pathname==='/doctor-dashboard.html',controller=new AbortController(),timer=doctorPage?setTimeout(()=>controller.abort(),15000):null;try{const r=await fetch(path,{...options,signal:options.signal||controller.signal,headers:{'Content-Type':'application/json',...(options.headers||{})}});let d;try{d=await r.json()}catch{throw Error('Unexpected server response.')}if(!r.ok)throw Error((d.message||'Request failed.')+(d.errorId?' Error ID: '+d.errorId:''));return d}catch(error){if(doctorPage&&error?.name==='AbortError')throw Error('Doctor workspace request timed out. Please retry sign-in; no other dashboard was affected.');throw error}finally{if(timer)clearTimeout(timer)}}
 function msg(el,text,ok=false){if(!el)return;el.textContent=text;el.className='form-message '+(ok?'success':'error')}
 let doctorDirectoryItems=[];
 function renderDoctorCard(x,index){
@@ -876,8 +876,8 @@ setInterval(()=>{if(accountToken&&accountUser?.role==='laboratory'&&document.vis
 $('#refreshDoctorWorkspace')?.addEventListener('click',()=>loadAccount().catch(x=>alert(x.message)));
 document.addEventListener('submit',async e=>{const form=e.target.closest('[data-encounter-ref]');if(!form)return;e.preventDefault();const b=Object.fromEntries(new FormData(form));b.reference=form.dataset.encounterRef;try{await api('/api/v1/account/provider/encounter',{method:'POST',headers:accountHeaders(),body:JSON.stringify(b)});msg(form.querySelector('.form-message'),'Clinical note saved.',true)}catch(x){msg(form.querySelector('.form-message'),x.message)}});
 
-// If a patient is signed in, prefill the public booking form and bind new bookings to that account.
-loadAccount();
+// The dedicated Doctor dashboard owns its own single, role-checked bootstrap. Do not start the shared homepage loader here.
+if(location.pathname!=='/doctor-dashboard.html')loadAccount();
 
 renderDiagnosticCart();loadDoctors();loadLabs();
 
