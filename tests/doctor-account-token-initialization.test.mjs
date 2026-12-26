@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const app = readFileSync(new URL("../public/app.js", import.meta.url), "utf8");
-const dashboard = readFileSync(new URL("../public/doctor-dashboard.html", import.meta.url), "utf8");
+const dashboardHtml = readFileSync(new URL("../public/doctor-dashboard.html", import.meta.url), "utf8");
+const dashboardBootstrap = readFileSync(new URL("../public/doctor-dashboard-bootstrap.js", import.meta.url), "utf8");
+const dashboard = dashboardHtml + "\n" + dashboardBootstrap;
 const doctorWorkspace = readFileSync(new URL("../public/doctor-workspace.js", import.meta.url), "utf8");
 
 test("shared account state is initialized before startup controllers", () => {
