@@ -331,8 +331,8 @@ test("Doctor workspace has one controller for entry, shell ownership and teardow
   assert.ok(doctorPage.includes("<title>SAHAYSETU | Doctor Dashboard</title>"));
   assert.ok(doctorPage.includes('class="doctor-standalone"'));
   assert.ok(doctorPage.includes('id="doctorBootStatus"'));
-  assert.ok(doctorPage.includes("window.loadAccount(identity)"));
-  assert.ok(doctorPage.includes("data?.user?.role!=='doctor'"));
+  assert.ok(doctorPage.includes("window.loadAccount(data.user)"));
+  assert.ok(doctorPage.includes("identity.role!=='doctor'"));
   assert.ok(doctorPage.includes("Doctor sign-in required"));
   const bookingSource = app;
   assert.match(html, /<option value="diagnostic">Diagnostic service<\/option>/);assert.doesNotMatch(html, /<option value="in_person">In-person doctor appointment<\/option>/);assert.doesNotMatch(html, /<option value="video">WhatsApp video consultation request<\/option>/);assert.ok(bookingSource.includes("function openDoctorBooking(index)"));assert.ok(bookingSource.includes("DOCTOR APPOINTMENT"));assert.ok(bookingSource.includes("if(b.dataset.type==='doctor')"));
@@ -360,7 +360,7 @@ test("extensionless and .html Doctor dashboard routes both serve the standalone 
 test("Doctor successful login validates the bearer session directly before revealing the workspace", () => {
   assert.ok(app.includes("sessionStorage.setItem('ss_account_user'"));
   assert.ok(doctorPage.includes("const token=sessionStorage.getItem('ss_account_token')"));
-  assert.ok(doctorPage.includes("const identity=JSON.parse(sessionStorage.getItem('ss_account_user')||'null')"));
+  assert.ok(doctorPage.includes("identity=JSON.parse(sessionStorage.getItem('ss_account_user')||'null')"));
   assert.ok(doctorPage.includes("window.activateDoctorPortal()"));
   assert.ok(doctorPage.includes("fetch('/api/v1/auth/me'"));
   assert.ok(doctorPage.includes("window.loadAccount(data.user)"));
