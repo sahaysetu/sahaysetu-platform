@@ -3,15 +3,28 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const app = readFileSync(new URL("../public/app.js", import.meta.url), "utf8");
+const dashboard = readFileSync(new URL("../public/doctor-dashboard.html", import.meta.url), "utf8");
 
-test("account session bindings are initialized at the start of the application bundle", () => {
+test("shared account state is initialized before startup controllers", () => {
   const tokenDeclaration = app.indexOf("let accountToken=sessionStorage.getItem('ss_account_token');");
   const userDeclaration = app.indexOf("let accountUser=null;");
+  const headersDeclaration = app.indexOf("function accountHeaders(){return {'Authorization':'Bearer '+accountToken};}");
 
-  assert.notEqual(tokenDeclaration, -1, "accountToken must be initialized from the current tab session");
-  assert.notEqual(userDeclaration, -1, "accountUser must be initialized before startup controllers run");
-  assert.ok(tokenDeclaration < 300, "accountToken initialization must precede startup controller execution");
-  assert.ok(userDeclaration < 400, "accountUser initialization must precede startup controller execution");
-  assert.equal(app.indexOf("let accountToken=", tokenDeclaration + 1), -1, "accountToken must not be redeclared later");
-  assert.equal(app.indexOf("let accountUser=", userDeclaration + 1), -1, "accountUser must not be redeclared later");
+  assert.ok(tokenDeclaration >= 0 && tokenDeclaration < 300);
+  assert.ok(userDeclaration > tokenDeclaration && userDeclaration < 400);
+  assert.ok(headersDeclaration > userDeclaration && headersDeclaration < 500);
+  assert.equal(app.indexOf("let accountToken=", tokenDeclaration + 1), -1);
+  assert.equal(app.indexOf("let accountUser=", userDeclaration + 1), -1);
+});
+
+test("Doctor dashboard bootstrap can call the shared account loader", () => {
+  assert.match(app, /window\.loadAccount\s*=\s*loadAccount\s*;/);
+  assert.match(dashboard, /typeof window\.loadAccount\s*!==\s*'function'/);
+  assert.match(dashboard, /await window\.loadAccount\(\)/);
+  assert.match(app, /if\(d\.user\.role==='doctor'\)\{location\.replace\('\/doctor-dashboard\.html'\);return;\}/);
+});
+
+test("Doctor-only portal activation remains role-gated", () => {
+  assert.match(dashboard, /user\?\.role==='doctor'/);
+  assert.match(app, /accountUser\.role==='doctor'&&providerApproved/);
 });
