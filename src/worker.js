@@ -840,11 +840,11 @@ if(p==="/api/v1/admin/account-recovery-requests/issue"&&m==="POST"){
  const id=clean(b.id,100);
  if(!id)return json({ok:false,message:"Recovery request ID is required."},400);
  const request=await env.DB.prepare("SELECT id,email,user_id,staff_id,status FROM account_recovery_requests WHERE id=? AND status IN ('pending','issued')").bind(id).first();
- if(!request)return json({ok:false,message:"Pending recovery request not found."},404);
+ if(!request)return json({ok:false,message:"Open recovery request not found."},404);
  const isStaff=!!request.staff_id;
  const account=isStaff?await env.DB.prepare("SELECT id,role FROM staff_accounts WHERE id=? AND email=? AND is_active=1 AND role IN ('collection_agent','staff_admin')").bind(request.staff_id,request.email).first():await env.DB.prepare("SELECT id,role FROM users WHERE id=? AND email=? AND is_active=1 AND role IN ('doctor','laboratory','patient')").bind(request.user_id,request.email).first();
  if(!account){
-  const closed=await env.DB.batch([env.DB.prepare("UPDATE account_recovery_requests SET status='closed',reviewed_by=?,reviewed_at=datetime('now') WHERE id=? AND status='pending'").bind(actor.id,id),env.DB.prepare("INSERT INTO audit_logs(actor,action,entity_ref,details) SELECT ?,?,?,? WHERE changes()=1").bind(actor.id,"account_recovery_closed",id,"Closed recovery request: no active matching account")]);if(!(closed[0]?.meta?.changes>0))return json({ok:false,message:"This recovery request was already handled. Refresh the queue."},409);
+  const closed=await env.DB.batch([env.DB.prepare("UPDATE account_recovery_requests SET status='closed',reviewed_by=?,reviewed_at=datetime('now') WHERE id=? AND status IN ('pending','issued')").bind(actor.id,id),env.DB.prepare("INSERT INTO audit_logs(actor,action,entity_ref,details) SELECT ?,?,?,? WHERE changes()=1").bind(actor.id,"account_recovery_closed",id,"Closed recovery request: no active matching account")]);if(!(closed[0]?.meta?.changes>0))return json({ok:false,message:"This recovery request was already handled. Refresh the queue."},409);
   return json({ok:false,message:"No active account matches this recovery request. It has been closed."},404);
  }
  const token=tokenNew(),tokenHash=await sha256(token),tokenId=(isStaff?"SPRT-":"PRT-")+crypto.randomUUID();
