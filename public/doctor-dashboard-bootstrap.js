@@ -29,6 +29,8 @@ async function loadOperationalData(){
  window.sahaysetuDoctorData={provider,requests};
  const approved=!!(provider&&provider.verification_status==='verified'&&Number(provider.is_active)===1);
  const status=$('#providerStatus');
+ const profile=$('#doctorProviderApplication');
+ if(profile){if(status&&!profile.contains(status))profile.append(status);const applicationForm=$('#providerApplyForm');if(applicationForm&&!profile.contains(applicationForm))profile.append(applicationForm);}
  if(status)status.innerHTML=provider
   ?'<p><b>'+escapeHtml(provider.name||'Doctor profile')+'</b> · '+escapeHtml(provider.locality||'')+'</p><p>Verification: <b>'+escapeHtml(provider.verification_status||'pending')+'</b> · '+(approved?'Public listing active':'Not publicly listed')+'</p>'
   :application
