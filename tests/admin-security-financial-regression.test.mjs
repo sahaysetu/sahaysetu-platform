@@ -931,11 +931,12 @@ test("homepage presents two patient journeys and preserves diagnostic cart fulfi
   assert.match(homepage, /id="collectionMethodWrap" class="diagnostic-fulfilment"/);
   assert.match(homepage, /Centre Visit — I will visit the selected laboratory/);
   assert.match(homepage, /Home Collection — request sample pickup/);
-  assert.match(app, /diagnosticCart\.every\(x=>x\.home\)/, "home collection requires every cart item to support it");
+  assert.match(app, /method==='home'&&!item\.home/, "each test must support its individually selected fulfilment method");
   assert.match(app, /collectionAddress\.required=home/, "only Home Collection requires a complete collection address");
   assert.match(app, /collectionPincode/);
   assert.match(app, /diagnosticCartLab&&diagnosticCartLab!==add\.dataset\.lab/, "cart remains restricted to one laboratory");
-  assert.match(app, /Both Centre Visit and Home Collection are available for every selected service/);
+  assert.match(app, /Home Collection is not supported by/);
+  assert.match(app, /Centre Visit is not supported by/);
 });
 
 
