@@ -1,6 +1,6 @@
 (()=>{'use strict';
 const $=s=>document.querySelector(s),TOKEN='ss_account_token',USER='ss_account_user';
-let token=sessionStorage.getItem(TOKEN),user=null,orders=[],detailFilter='',refreshing=false,timer=null;
+let token=sessionStorage.getItem(TOKEN),user=null,orders=[],labDetailFilter='',refreshing=false,timer=null;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const headers=()=>token?({Authorization:'Bearer '+token}):({});
 async function api(path,options={}){const r=await fetch(path,{...options,cache:'no-store',headers:{...(options.body?{'Content-Type':'application/json'}:{}),...headers(),...(options.headers||{})}});let d={};try{d=await r.json()}catch{throw Error('Unexpected server response.')}if(!r.ok||d.ok===false)throw Error(d.message||'Request failed ('+r.status+').');return d}
@@ -95,8 +95,8 @@ $('#labPasswordForm').addEventListener('submit',async e=>{e.preventDefault();con
 document.addEventListener('click',e=>{
  const nav=e.target.closest('[data-lab-view]');if(nav){showPage(nav.dataset.labView);return}
  const open=e.target.closest('[data-open-lab-order]');if(open){showPage('orders');const card=[...document.querySelectorAll('.lab-order-card')].find(x=>x.dataset.orderRef===open.dataset.openLabOrder);if(card){card.open=true;card.scrollIntoView({behavior:'smooth',block:'center'})}return}
- const k=e.target.closest('[data-lab-kpi]');if(k){detailFilter=k.dataset.labKpi;renderLaboratoryDashboard(orders);showPage('orders');return}
- if(e.target.closest('#labDetailClose')){detailFilter='';renderLaboratoryDashboard(orders);return}
+ const k=e.target.closest('[data-lab-kpi]');if(k){labDetailFilter=k.dataset.labKpi;renderLaboratoryDashboard(orders);showPage('orders');return}
+ if(e.target.closest('#labDetailClose')){labDetailFilter='';renderLaboratoryDashboard(orders);return}
  const action=e.target.closest('button[data-diagnostic-status]');if(action){const ref=action.dataset.diagnosticRef,status=action.dataset.diagnosticStatus;action.disabled=true;api('/api/v1/account/provider/diagnostic-status',{method:'POST',body:JSON.stringify({reference:ref,status})}).then(refresh).catch(x=>{action.disabled=false;alert(x.message)});}
 });
 document.addEventListener('change',e=>{const cash=e.target.closest('[data-cash-payment-confirm]');if(cash){if(!cash.checked)return;cash.disabled=true;api('/api/v1/diagnostics/cash-payment/confirm',{method:'POST',body:JSON.stringify({reference:cash.dataset.cashPaymentRef})}).then(refresh).catch(x=>{cash.checked=false;cash.disabled=false;alert(x.message)})}});
