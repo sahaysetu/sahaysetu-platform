@@ -1,0 +1,14 @@
+{
+  "name": "sahaysetu-platform-recovery",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Recovered SAHAYSETU Cloudflare Worker and static frontend source",
+  "scripts": {
+    "check:worker": "node --check src/worker.js && node --check src/clinic-availability.js",
+    "check:frontend": "for file in public/*.js; do node --check \"$file\" || exit 1; done",
+    "check": "npm run check:worker && npm run check:frontend",
+    "test": "node --test tests/*.test.mjs",
+    "verify": "npm run check && npm test"
+  }
+}
