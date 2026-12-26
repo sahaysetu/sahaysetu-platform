@@ -1094,9 +1094,7 @@ test("Admin request controls use a terminal-aware renderer and gate diagnostic c
 
 
 test("laboratory order search and state labels include booking status so refreshed completed orders remain identifiable", () => {
-  const start = app.indexOf("function renderLaboratoryDashboard");
-  const end = app.indexOf("let patientWorkspaceBuilt", start);
-  const route = app.slice(start, end);
+  const route = laboratoryApp.slice(laboratoryApp.indexOf("function renderLaboratoryDashboard"), laboratoryApp.indexOf("function renderOverview"));
   assert.match(route, /o\.request_status/);
   assert.match(route, /Booking status/);
   assert.match(route, /lab-order-state/);
