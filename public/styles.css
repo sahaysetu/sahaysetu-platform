@@ -407,6 +407,8 @@ body.agent-dashboard-mode>header.top,body.agent-dashboard-mode>main,body.agent-d
 
 
 /* Dedicated Admin console presentation */
+body.admin-dashboard-mode{overflow:hidden;background:#f3f7f7}
+body.admin-dashboard-mode>header.top,body.admin-dashboard-mode>main,body.admin-dashboard-mode>footer{display:none!important}
 #adminModal{z-index:1300}
 body.admin-dashboard-mode #adminModal{position:fixed!important;inset:0!important;display:block!important;overflow:auto!important;padding:0!important;background:#f3f7f7!important;backdrop-filter:none!important}
 body.admin-dashboard-mode #adminModal .modal-box{position:relative;width:100%!important;max-width:none!important;min-height:100dvh;max-height:none!important;height:100dvh;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;overflow:auto!important;background:#f3f7f7}
