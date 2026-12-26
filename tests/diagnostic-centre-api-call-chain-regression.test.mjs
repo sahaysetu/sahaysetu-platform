@@ -37,14 +37,16 @@ test('generic patient cart and booking use one centre and one branch', () => {
   assert.match(app, /api\('\/api\/v1\/account\/diagnostic-service-cart/);
   assert.match(app, /api\(generic\?'\/api\/v1\/diagnostic-services\/book'/);
   const cart = between(worker, 'if(p==="/api/v1/account/diagnostic-service-cart"', 'if(p==="/api/v1/account/diagnostic-cart"');
-  assert.match(cart, /branchByService=new Map/);\n  assert.match(cart, /Each selected service must retain its own verified Diagnostic Centre branch/);
+  assert.match(cart, /branchByService=new Map/);
+  assert.match(cart, /Each selected service must retain its own verified Diagnostic Centre branch/);
   assert.match(cart, /diagnostic_cart_service_items/);
   assert.match(cart, /s\.provider_id=\?/);
 });
 test('diagnostic checkout caller sends the selected centre and confirmed patient/price fields to the legacy booking route', () => {
   const submit = between(app, 'async function submitDiagnosticBooking()', 'function continueDiagnosticCheckout()');
   assert.match(submit, /b\.providerId=snapshot\?\.lab\|\|b\.providerId/);
-  assert.match(submit, /b\.groups=\['home','visit'\]\.map/);\n  assert.match(submit, /items:groupItems\.map/);
+  assert.match(submit, /b\.groups=\['home','visit'\]\.map/);
+  assert.match(submit, /items:groupItems\.map/);
   assert.match(submit, /b\.confirmedFinalPricePaise=quote\.final/);
   assert.match(submit, /b\.idempotencyKey=getBookingIdempotencyKey/);
   assert.match(submit, /api\(generic\?'\/api\/v1\/diagnostic-services\/book':'\/api\/v1\/requests'/);
@@ -167,9 +169,11 @@ test('Admin diagnostic requests, cash, collection jobs and catalogues expose can
   assert.match(worker, /labs:labs\.map\(withDiagnosticCentreIdentity\),offers:offers\.map\(withDiagnosticCentreIdentity\)/);
   assert.match(worker, /SELECT d\.request_ref,d\.lab_id,sr\.patient_name,sr\.patient_phone/);
   assert.match(worker, /for\(const item of items\)\{Object\.assign\(item,withDiagnosticCentreIdentity\(item\)\);item\.tracking_history=byRef\.get\(item\.request_ref\)\|\|\[\]\}/);
-  assert.match(worker, /d\.lab_id,p\.name lab_name/);\n  assert.match(worker, /home_collection_address/);
+  assert.match(worker, /d\.lab_id,p\.name lab_name/);
+  assert.match(worker, /home_collection_address/);
   const adminRequests = between(worker, 'if(p==="/api/v1/admin/requests"&&m==="GET")', 'if(p==="/api/v1/admin/requests/status"&&m==="POST")');
-  assert.match(adminRequests, /home_collection_branch_id/);\n  assert.match(adminRequests, /centre_visit_branch_id/);
+  assert.match(adminRequests, /home_collection_branch_id/);
+  assert.match(adminRequests, /centre_visit_branch_id/);
   assert.match(worker, /p\.name lab_name FROM lab_tests t JOIN providers p ON p\.id=t\.lab_id ORDER BY p\.name,t\.test_name LIMIT 500\"\)\.all\(\);return json\(\{items:\(r\.results\|\|\[\]\)\.map\(withDiagnosticCentreIdentity\)\}\)/);
   assert.match(worker, /p\.name lab_name FROM lab_packages x JOIN providers p ON p\.id=x\.lab_id ORDER BY p\.name,x\.package_name LIMIT 300\"\)\.all\(\);return json\(\{items:\(r\.results\|\|\[\]\)\.map\(withDiagnosticCentreIdentity\)\}\)/);
   assert.match(worker, /sr\.provider_id,p\.name lab_name,p\.phone lab_phone/);
