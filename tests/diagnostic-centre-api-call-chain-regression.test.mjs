@@ -37,10 +37,10 @@ test('patient centre discovery and catalogue callers use the generic Diagnostic 
 });
 test('diagnostic cart renderer updates the actual drawer even when the optional inline cart host is absent', () => {
   const render = between(app, 'function renderDiagnosticCart(){', 'let diagnosticCheckoutDialog=');
-  assert.match(render, /const drawerContent=\\$\\('#drawerCartContent'\\)/);
-  assert.match(render, /if\\(drawerContent\\)drawerContent\\.innerHTML=contents/);
-  assert.doesNotMatch(render, /if\\(!el\\)return/);
-  assert.match(render, /if\\(el\\)el\\.innerHTML/);
+  assert.ok(render.includes("const drawerContent=$('#drawerCartContent')"));
+  assert.ok(render.includes('if(drawerContent)drawerContent.innerHTML=contents'));
+  assert.ok(!render.includes('if(!el)return'));
+  assert.ok(render.includes('if(el)el.innerHTML='));
 });
 
 test('patient cart never replaces its local items with an incomplete server save response', () => {
