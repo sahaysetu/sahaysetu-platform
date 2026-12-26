@@ -74,8 +74,8 @@ test('diagnostic date/time caller matches the centre-scoped availability route a
 });
 
 test('centre workspace reads only the signed-in laboratory provider and its own diagnostic orders', () => {
-  assert.match(app, /api\('\/api\/v1\/account\/provider',\{headers:accountHeaders\(\)\}\)/);
-  assert.match(app, /api\('\/api\/v1\/account\/provider\/diagnostic-schedule'/);
+  assert.match(laboratoryApp, /api\('\/api\/v1\/account\/provider'\)/);
+  assert.match(laboratoryApp, /api\('\/api\/v1\/account\/provider\/diagnostic-schedule'\)/);
   const route = between(worker, 'if(p==="/api/v1/account/provider/diagnostic-schedule"', 'if(p==="/api/v1/lab-packages"');
   assert.match(route, /user\.role!=="laboratory"/);
   assert.match(route, /providers WHERE user_id=\? AND provider_type='laboratory'/);
