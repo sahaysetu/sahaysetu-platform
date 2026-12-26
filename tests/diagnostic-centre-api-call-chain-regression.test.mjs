@@ -35,6 +35,14 @@ test('patient centre discovery and catalogue callers use the generic Diagnostic 
   assert.ok(route.includes('b.opening_time branch_opening_time'));
   assert.ok(route.includes('b.opening_time branch_opening_time'));
 });
+test('diagnostic cart renderer updates the actual drawer even when the optional inline cart host is absent', () => {
+  const render = between(app, 'function renderDiagnosticCart(){', '\\nlet diagnosticCheckoutDialog=');
+  assert.match(render, /const drawerContent=\\$\\('#drawerCartContent'\\)/);
+  assert.match(render, /if\\(drawerContent\\)drawerContent\\.innerHTML=contents/);
+  assert.doesNotMatch(render, /if\\(!el\\)return/);
+  assert.match(render, /if\\(el\\)el\\.innerHTML/);
+});
+
 test('patient cart never replaces its local items with an incomplete server save response', () => {
   const sync = between(app, 'function syncDiagnosticCartToAccount(){', 'async function restorePatientDiagnosticCart(){');
   assert.match(sync, /requestedIds=items\.map/);
