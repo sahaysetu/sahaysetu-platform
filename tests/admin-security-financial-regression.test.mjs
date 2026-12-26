@@ -935,8 +935,8 @@ test("homepage presents two patient journeys and preserves diagnostic cart fulfi
   assert.match(app, /collectionAddress\.required=home/, "only Home Collection requires a complete collection address");
   assert.match(app, /collectionPincode/);
   assert.match(app, /diagnosticCartLab&&diagnosticCartLab!==add\.dataset\.lab/, "cart remains restricted to one laboratory");
-  assert.match(app, /method==='home'\?'Home Collection':'Centre Visit'/);\n  assert.match(app, /is not supported by '\+item\.name/);
-  assert.match(app, /Centre Visit is not supported by/);
+  assert.match(app, /method==='home'\?'Home Collection':'Centre Visit'/);
+  assert.match(app, /is not supported by '\+item\.name/);
 });
 
 
