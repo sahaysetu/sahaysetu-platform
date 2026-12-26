@@ -8,20 +8,19 @@ const worker = readFileSync(new URL('../src/worker.js', import.meta.url), 'utf8'
 
 test('Diagnostic Centre catalogue foundation is additive and preserves legacy identifiers', () => {
   for (const table of ['diagnostic_departments','diagnostic_service_definitions','diagnostic_centre_branches','diagnostic_centre_services','diagnostic_centre_equipment']) {
-    assert.match(migration, new RegExp('CREATE TABLE IF NOT EXISTS ' + table + ' \\('));
+    assert.ok(migration.includes('CREATE TABLE IF NOT EXISTS ' + table + ' ('), table);
   }
-  assert.match(migration, /legacy_lab_test_id TEXT REFERENCES lab_tests\\(id\\)/);
-  assert.match(migration, /legacy_lab_package_id TEXT REFERENCES lab_packages\\(id\\)/);
-  assert.match(migration, /FOREIGN KEY\\(branch_id,provider_id\\)/);
-  assert.match(migration, /UNIQUE\\(id,provider_id\\)/);
+  for (const fragment of [
+    'legacy_lab_test_id TEXT REFERENCES lab_tests(id)',
+    'legacy_lab_package_id TEXT REFERENCES lab_packages(id)',
+    'FOREIGN KEY(branch_id,provider_id)',
+    'UNIQUE(id,provider_id)',
+    'uq_diagnostic_centre_service_generic_offer',
+    'INSERT OR IGNORE INTO diagnostic_departments'
+  ]) assert.ok(migration.includes(fragment), fragment);
   assert.doesNotMatch(migration, /CREATE TRIGGER|provider_type='laboratory'/i);
-  assert.match(migration, /uq_diagnostic_centre_service_generic_offer/);
-  assert.match(migration, /INSERT OR IGNORE INTO diagnostic_departments/);
   assert.doesNotMatch(migration, /DROP TABLE|DROP COLUMN|ALTER TABLE (providers|users|lab_tests|lab_packages|diagnostic_orders)/i);
-  assert.match(worker, /provider_type='laboratory'/);
-  assert.match(worker, /lab_id/);
-  assert.match(worker, /lab_test_id/);
-  assert.match(worker, /package_id/);
+  for (const legacy of ["provider_type='laboratory'",'lab_id','lab_test_id','package_id']) assert.ok(worker.includes(legacy), legacy);
 });
 
 test('Diagnostic Centre catalogue migration is not wired into deployment commands', () => {
@@ -55,14 +54,27 @@ test('Diagnostic Centre migration executes idempotently against the captured Pre
   }
 });
 
-test('patient Diagnostic Centre catalogue and booking use branch operating hours, not per-service schedules', () => {
-  assert.ok(worker.includes('b.operating_days branch_operating_days'));
-  assert.ok(worker.includes('b.opening_time branch_opening_time'));
-  assert.ok(worker.includes('branch_operating_hours'));
-  assert.ok(worker.includes('centre_visit_operating_days'));
-  assert.ok(worker.includes('home_collection_operating_days'));
-  assert.ok(worker.includes('centre_visit_opening_time'));
-  assert.ok(worker.includes('home_collection_opening_time'));
-  assert.ok(worker.includes('time<branchOpen||time>=branchClose'));
-  assert.ok(worker.includes('group.time<branchOpen||group.time>=branchClose'));
+test('patient Diagnostic Centre catalogue and booking validate the selected branch fulfilment hours', () => {
+  const searchStart = worker.indexOf('if(p==="/api/v1/diagnostic-services/search"&&m==="GET")');
+  const searchEnd = worker.indexOf('if(p==="/api/v1/diagnostic-services/availability"', searchStart);
+  assert.ok(searchStart >= 0 && searchEnd > searchStart);
+  const search = worker.slice(searchStart, searchEnd);
+  assert.ok(search.includes('b.operating_days branch_operating_days'));
+  assert.ok(search.includes('b.opening_time branch_opening_time'));
+  const bookingStart = worker.indexOf('if(p==="/api/v1/diagnostic-services/book"&&m==="POST"){');
+  const bookingEnd = worker.indexOf('if(p==="/api/v1/requests"', bookingStart);
+  assert.ok(bookingStart >= 0 && bookingEnd > bookingStart);
+  const booking = worker.slice(bookingStart, bookingEnd);
+  for (const fragment of [
+    'branch.centre_visit_operating_days',
+    'branch.home_collection_operating_days',
+    'branch.centre_visit_opening_time',
+    'branch.home_collection_opening_time',
+    'branch.centre_visit_closing_time',
+    'branch.home_collection_closing_time',
+    'group.time<branchOpen',
+    'group.time>=branchClose'
+  ]) assert.ok(booking.includes(fragment), fragment);
+  assert.match(booking, /group\.method==="visit"\?branch\.centre_visit_opening_time:branch\.home_collection_opening_time/);
+  assert.match(booking, /group\.method==="visit"\?branch\.centre_visit_operating_days:branch\.home_collection_operating_days/);
 });
