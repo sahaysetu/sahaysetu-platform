@@ -104,8 +104,8 @@ test('Centre Visit does not require Home Collection address or PIN details', () 
   assert.match(consent, /\$\('#collectionPincode'\)\.required=home/);
   assert.match(consent, /Address \(optional for Centre Visit\)/);
   const checkout = between(app, 'function continueDiagnosticCheckout()', "$('#checkoutLogin').addEventListener('submit'");
-  assert.match(checkout, /if\(home&&pinValue\.length!==6\)/);
-  assert.match(checkout, /if\(!home&&pinValue&&pinValue\.length!==6\)/);
+  assert.match(checkout, /!genericCart&&home&&pinValue\.length!==6/);
+  assert.match(checkout, /!genericCart&&!home&&pinValue&&pinValue\.length!==6/);\n  assert.match(checkout, /address\.value\.trim\(\)\.length<8/);\n  assert.match(checkout, /\\d\{6\}\\s\*\$/);
   const booking = between(worker, 'if(p==="/api/v1/diagnostic-services/book"', 'if(p==="/api/v1/requests"&&m==="POST")');
   assert.ok(booking.includes('method==="home"'));
   assert.ok(booking.includes('address.length<8'));
