@@ -1478,3 +1478,17 @@ body.patient-account-active{overflow:hidden}
 .department-create-dialog input:focus{outline:2px solid #16877f55;border-color:#16877f}
 .department-create-dialog .action-row{display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap}
 @media(max-width:520px){.department-select-row{align-items:stretch}.department-add-trigger{padding-inline:12px}.department-create-dialog{padding:19px}}
+
+/* Separate professional access destinations */
+.professional-access-chooser{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;max-width:980px;margin:22px auto}
+.professional-access-card{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:26px;border:1px solid #d9e7e6;border-radius:18px;background:#fff;box-shadow:0 8px 24px #173d5009}
+.professional-access-card h3{margin:0;color:#17384d;font-size:22px}
+.professional-access-card p{margin:0 0 8px;color:#687b84;line-height:1.6}
+.professional-access-card .btn{margin-top:auto}
+.professional-auth-destination{max-width:1100px;margin:22px auto;padding:22px;border:1px solid #d9e7e6;border-radius:18px;background:#fff}
+.professional-auth-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:18px}
+.professional-auth-heading h3{margin:3px 0 6px;color:#17384d;font-size:24px}
+.professional-auth-heading p{margin:0}
+.professional-auth-destination .provider-auth-grid{grid-template-columns:minmax(0,1fr);max-width:620px;margin:0 auto}
+.professional-auth-destination .provider-auth-grid>.account-card{width:100%}
+@media(max-width:680px){.professional-access-chooser{grid-template-columns:1fr}.professional-access-card{padding:20px}.professional-auth-destination{padding:15px}.professional-auth-heading{flex-direction:column}.professional-auth-heading .btn{align-self:flex-start}}
