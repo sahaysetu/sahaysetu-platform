@@ -1448,3 +1448,101 @@ body.patient-account-active{overflow:hidden}
 .collection-agent-access-area>.professional-auth-heading{margin-bottom:16px}
 .collection-agent-access-area>#agentApplyForm,.collection-agent-access-area>#agent-portal{max-width:620px;margin:0 auto}
 .collection-agent-access-area #agent-portal{width:100%}
+
+
+/* Collection Agent field workspace: mobile-first presentation only. */
+.agent-mobile-nav{display:none}
+.agent-dashboard-main{scroll-padding-bottom:90px}
+#agentPortalSummary,#agentPortalJobs,#agentCompletedJobs{scroll-margin-top:88px}
+.agent-stat-button{cursor:pointer;text-align:left;font:inherit;transition:border-color .15s,transform .15s}
+.agent-stat-button:active{transform:scale(.99)}
+.agent-completed-panel{margin-top:18px}
+.agent-completed-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.agent-completed-card{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;padding:13px;border:1px solid #dfe8e7;border-radius:12px;background:#fff}
+.agent-completed-card>div:first-child{display:grid;gap:4px;min-width:0}
+.agent-completed-card b{font-size:10px;color:#16877f;overflow-wrap:anywhere}
+.agent-completed-card strong{font-size:13px;color:#173d50;overflow-wrap:anywhere}
+.agent-completed-card small{font-size:10px;color:#71838b;line-height:1.4}
+#agentProfilePanel[hidden]{display:none!important}
+@media(max-width:620px){
+ body.agent-dashboard-mode{overscroll-behavior:none}
+ .agent-dashboard-shell.agent-dashboard-shell{padding-bottom:calc(66px + env(safe-area-inset-bottom))}
+ .agent-dashboard-top{min-height:62px;align-items:center;padding:8px 12px;gap:8px}
+ .agent-dashboard-brand{gap:7px}
+ .agent-dashboard-brand img{width:31px;height:31px}
+ .agent-dashboard-brand span{font-size:11px}
+ .agent-dashboard-brand small{font-size:8px}
+ .agent-dashboard-user{flex-wrap:nowrap;gap:5px}
+ .agent-dashboard-user .btn{min-height:36px;padding:7px 8px;font-size:10px}
+ #agentProfileToggle{display:none}
+ .agent-dashboard-main{padding:17px 12px 28px}
+ .agent-dashboard-heading{display:flex;flex-direction:row;align-items:center;gap:8px;margin-bottom:14px}
+ .agent-dashboard-heading .eyebrow{font-size:9px;margin-bottom:3px}
+ .agent-dashboard-heading h1{font-size:22px;line-height:1.15}
+ .agent-dashboard-heading .muted{font-size:11px;line-height:1.4;margin-top:4px}
+ .agent-live-status{padding:6px 8px;font-size:9px}
+ .agent-dashboard-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
+ .agent-stat-card{min-height:78px;padding:11px 12px;gap:4px;border-radius:12px}
+ .agent-stat-card span{font-size:10px;line-height:1.25}
+ .agent-stat-card b{font-size:24px}
+ .agent-stat-card small{font-size:9px}
+ .agent-orders-panel{padding:12px;margin-top:10px;border-radius:13px}
+ .agent-orders-toolbar{grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:9px}
+ .agent-orders-toolbar label{font-size:10px}
+ .agent-orders-toolbar input,.agent-orders-toolbar select{min-height:43px;font-size:12px}
+ .agent-orders-toolbar label:first-child{grid-column:1/-1}
+ .agent-orders-toolbar label:last-child{grid-column:1/-1}
+ .agent-orders-heading{margin:13px 1px 9px}
+ .agent-orders-heading h2{font-size:16px}
+ .agent-orders-heading span{font-size:10px}
+ .agent-orders-grid{grid-template-columns:minmax(0,1fr);gap:9px}
+ .agent-order-card-head{min-height:0;grid-template-columns:minmax(0,1fr) auto;align-items:center;justify-items:start;gap:5px 9px;padding:12px 34px 12px 12px}
+ .agent-order-ref,.agent-order-card-head strong,.agent-order-meta{grid-column:1}
+ .agent-order-card-head strong{font-size:14px}
+ .agent-order-meta{font-size:10px}
+ .agent-order-status{grid-column:2;grid-row:1/ span 2;justify-self:end;max-width:130px;text-align:center}
+ .agent-order-chevron{right:10px}
+ .agent-order-details{padding:12px}
+ .agent-detail-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .agent-detail-grid>div{padding:10px;min-width:0}
+ .agent-detail-grid>div.wide{grid-column:1/-1}
+ .agent-detail-grid small{font-size:10px}
+ .agent-detail-grid b{font-size:12px;line-height:1.45}
+ .agent-order-actions{display:grid;grid-template-columns:1fr;gap:8px}
+ .agent-order-actions .btn{width:100%;min-height:44px;font-size:13px}
+ .agent-approval-note{padding:11px}
+ .agent-approval-note b{font-size:13px}
+ .agent-approval-note span{font-size:12px}
+ .agent-cash-check{min-height:48px}
+ .agent-completed-panel{margin-top:12px}
+ .agent-completed-grid{grid-template-columns:1fr}
+ .agent-completed-card{grid-template-columns:minmax(0,1fr);padding:12px}
+ .agent-completed-card .btn{width:100%;min-height:42px}
+ .agent-dashboard-footnote{padding:0 3px 8px;font-size:10px}
+ .agent-profile-panel:not([hidden]){position:fixed;inset:10px 10px calc(76px + env(safe-area-inset-bottom));z-index:1400;overflow:auto;margin:0;padding:15px;border-radius:17px;box-shadow:0 16px 60px #102f4e35}
+ .agent-profile-panel:not([hidden]):before{content:"";position:fixed;inset:0;z-index:-1;background:#10283d88;backdrop-filter:blur(3px)}
+ .agent-profile-heading{position:sticky;top:-15px;z-index:2;margin:-15px -15px 12px;padding:15px;background:#fff;border-bottom:1px solid #e5eeec}
+ .agent-profile-heading h2{font-size:17px}
+ .agent-profile-form{grid-template-columns:1fr;gap:11px}
+ .agent-profile-form>label:not(.agent-profile-check){font-size:12px}
+ .agent-profile-form input:not([type=checkbox]){min-height:46px;font-size:14px}
+ .agent-profile-check{grid-column:auto;padding:12px;font-size:11px}
+ .agent-profile-check input{width:20px;height:20px}
+ .agent-profile-actions{grid-column:auto}
+ .agent-profile-actions .btn{width:100%;min-height:44px}
+ .agent-account-security,.agent-account-privacy{margin-top:20px}
+ .agent-account-security .form-grid{grid-template-columns:1fr}
+ .agent-mobile-nav{position:fixed;left:0;right:0;bottom:0;z-index:1350;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:7px 8px calc(7px + env(safe-area-inset-bottom));border-top:1px solid #dbe7e5;background:#fff;box-shadow:0 -5px 20px #173d5010}
+ .agent-mobile-nav a,.agent-mobile-nav button{display:grid;justify-items:center;align-content:center;gap:2px;min-height:48px;border:0;border-radius:10px;background:transparent;color:#365766;text-decoration:none;font:inherit}
+ .agent-mobile-nav a:active,.agent-mobile-nav button:active{background:#eaf5f2}
+ .agent-mobile-nav span{font-size:20px;line-height:1.1;color:#16877f}
+ .agent-mobile-nav small{font-size:9px;font-weight:750}
+}
+@media(max-width:370px){
+ .agent-dashboard-heading h1{font-size:20px}
+ .agent-live-status{font-size:8px;padding:5px 6px}
+ .agent-dashboard-user .btn{font-size:9px;padding:6px}
+ .agent-detail-grid{grid-template-columns:1fr}
+ .agent-detail-grid>div.wide{grid-column:auto}
+}
+@media(prefers-reduced-motion:reduce){.agent-stat-button{transition:none}}
