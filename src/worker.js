@@ -1,5 +1,5 @@
 import { calculateClinicOpdSlots } from "./clinic-availability.js";
-const H={"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"strict-origin-when-cross-origin","Permissions-Policy":"camera=(), microphone=(), geolocation=()","Content-Security-Policy":"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"};
+const H={"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"strict-origin-when-cross-origin","Permissions-Policy":"camera=(), microphone=(), geolocation=()","Content-Security-Policy":"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"};
 const json=(d,s=200)=>new Response(JSON.stringify(d),{status:s,headers:H});
 const clean=(v,n=200)=>String(v??"").trim().replace(/[<>]/g,"").slice(0,n);
 // Add canonical Diagnostic Centre identity fields without changing legacy provider, role, or database identifiers.
@@ -25,7 +25,7 @@ if(p==="/admin-centre.html"||p==="/admin-centre"){
  headers.set("X-Content-Type-Options","nosniff");
  headers.set("Referrer-Policy","strict-origin-when-cross-origin");
  headers.set("Permissions-Policy","camera=(), microphone=(), geolocation=()");
- headers.set("Content-Security-Policy","default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
+ headers.set("Content-Security-Policy","default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
  return new Response(asset.body,{status:asset.status,statusText:asset.statusText,headers});
 }if(p==="/api/health")return json({ok:true,service:"SAHAYSETU",status:"online"});
 if(!env.DB)return json({ok:false,message:"Database binding is not configured."},503);
@@ -1443,7 +1443,7 @@ if(p==="/api/v1/admin/privacy-requests/review"&&m==="POST"){
 }
 if(p==="/api/v1/admin/telemedicine/session"&&m==="POST"){const actor=await requireAdmin();if(actor instanceof Response)return actor;return json({ok:false,message:"Meeting links are retired. SAHAYSETU telemedicine uses WhatsApp video calls."},410)}
 }
-if(env.ASSETS){const asset=await env.ASSETS.fetch(req);const headers=new Headers(asset.headers);headers.set("X-Content-Type-Options","nosniff");headers.set("Referrer-Policy","strict-origin-when-cross-origin");headers.set("Permissions-Policy","camera=(), microphone=(), geolocation=()");headers.set("Content-Security-Policy","default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");return new Response(asset.body,{status:asset.status,statusText:asset.statusText,headers})}return json({ok:false,message:"Endpoint not found."},404)}
+if(env.ASSETS){const asset=await env.ASSETS.fetch(req);const headers=new Headers(asset.headers);headers.set("X-Content-Type-Options","nosniff");headers.set("Referrer-Policy","strict-origin-when-cross-origin");headers.set("Permissions-Policy","camera=(), microphone=(), geolocation=()");headers.set("Content-Security-Policy","default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");return new Response(asset.body,{status:asset.status,statusText:asset.statusText,headers})}return json({ok:false,message:"Endpoint not found."},404)}
 export default {async fetch(req,env){
  const requestId=req.headers.get("X-Request-ID")||crypto.randomUUID();
  const headers=new Headers(req.headers);headers.set("X-Request-ID",requestId);
