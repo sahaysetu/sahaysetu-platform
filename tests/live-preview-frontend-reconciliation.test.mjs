@@ -339,7 +339,7 @@ test("Doctor workspace has one controller for entry, shell ownership and teardow
   assert.ok(bookingSource.includes("clinicSelect.required=false"));
   assert.ok(bookingSource.includes("diagnostic-availability"));
   assert.ok(doctorPage.indexOf('doctor-workspace.js') < doctorPage.indexOf('app.js'));
-  assert.ok(doctorPage.includes('app.js?v=20261226-doctor-handoff-3'));
+  assert.ok(doctorPage.includes('app.js?v=20261226-doctor-handoff-4'));
   assert.ok(html.indexOf('doctor-workspace.js') < html.indexOf('app.js'));
   assert.ok(!doctorPage.includes("setTimeout(()=>{if(!document.body.classList.contains('doctor-dashboard-mode'))location.replace('/#join')"));
   assert.ok(app.includes("location.replace('/doctor-dashboard.html')"));
@@ -352,6 +352,7 @@ test("Doctor successful login snapshot starts a session-validated workspace boot
   assert.ok(doctorWorkspace.includes("const result=await window.loadAccount()"));
   assert.ok(doctorWorkspace.includes("identity?.role!=='doctor'"));
   assert.ok(doctorWorkspace.includes("window.activateDoctorPortal()"));
+  assert.doesNotMatch(app, /window\\.bootstrapDoctorWorkspaceFromLogin\\s*=/, "shared app must not overwrite the session-validated Doctor bootstrap");
   assert.ok(doctorPage.includes("window.bootstrapDoctorWorkspaceFromLogin(cachedIdentity)"));
   assert.ok(doctorPage.indexOf("window.bootstrapDoctorWorkspaceFromLogin(cachedIdentity)") < doctorPage.indexOf("window.loadAccount()"));
   assert.ok(doctorPage.includes("if(fast?.ok)return;"));
