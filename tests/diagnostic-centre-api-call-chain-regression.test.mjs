@@ -45,13 +45,12 @@ test('diagnostic cart renderer updates the actual drawer even when the optional 
 
 test('patient cart never replaces its local items with an incomplete server save response', () => {
   const sync = between(app, 'function syncDiagnosticCartToAccount(){', 'async function restorePatientDiagnosticCart(){');
-  assert.match(sync, /requestedIds=items\.map/);
-  assert.match(sync, /persistedExactly=data\.ok===true/);
-  assert.match(sync, /returnedIds\.length===requestedIds\.length/);
-  assert.match(sync, /The Diagnostic Centre did not confirm every cart item/);
-  assert.match(sync, /if\(diagnosticCartRevision===revisionAtRequest\)applyServerDiagnosticCart/);
+  assert.ok(sync.includes('requestedIds=items.map'));
+  assert.ok(sync.includes('persistedExactly=data.ok===true'));
+  assert.ok(sync.includes('returnedIds.length===requestedIds.length'));
+  assert.ok(sync.includes('The Diagnostic Centre did not confirm every cart item'));
+  assert.ok(sync.includes('if(diagnosticCartRevision===revisionAtRequest)applyServerDiagnosticCart'));
 });
-
 test('generic patient cart and booking use one centre with independently retained group branches', () => {
   assert.match(app, /api\('\/api\/v1\/account\/diagnostic-service-cart/);
   assert.match(app, /api\(generic\?'\/api\/v1\/diagnostic-services\/book'/);
