@@ -85,13 +85,14 @@ test("Doctor workspace wrapper never waits for clinic availability before return
 
 test("Doctor login persists the server-authenticated identity for immediate workspace handoff", () => {
   assert.match(app, /sessionStorage\.setItem\('ss_account_user',JSON\.stringify\(\{id:d\.user\.id,role:d\.user\.role/);
-  assert.match(app, /window\.bootstrapDoctorWorkspaceFromLogin=function\(identity\)/);
+  assert.match(doctorWorkspace, /window\.bootstrapDoctorWorkspaceFromLogin=function\(cachedIdentity\)/);
+  assert.doesNotMatch(app, /window\.bootstrapDoctorWorkspaceFromLogin\s*=/);
   assert.match(app, /if\(!accountToken\|\|identity\?\.role!=='doctor'\)/);
   assert.match(app, /window\.activateDoctorPortal\(\)/);
   assert.match(app, /api\('\/api\/v1\/account\/provider'/);
 });
 
-test("Doctor page opens from the verified login snapshot without waiting for a duplicate auth-me request", () => {
+test("Doctor page uses the cached role only to enter a session-validated workspace bootstrap", () => {
   const fast = dashboard.indexOf("if(cachedIdentity?.role==='doctor')");
   const slow = dashboard.indexOf("const result=await window.loadAccount()");
   assert.ok(fast >= 0 && slow > fast);
