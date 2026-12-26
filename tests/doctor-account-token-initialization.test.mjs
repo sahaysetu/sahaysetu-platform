@@ -39,7 +39,7 @@ test("professional sign-in rejects cross-role credentials and revokes the reject
 });
 
 test("Doctor-only portal activation remains role-gated", () => {
-  assert.match(dashboard, /user\?\.role==='doctor'/);
+  assert.match(dashboard, /data\?\.user\?\.role!=='doctor'/);
   assert.match(app, /accountUser\.role==='doctor'&&providerApproved/);
 });
 
