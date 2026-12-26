@@ -900,7 +900,7 @@ test("public header keeps patient navigation separate from professional access a
   assert.match(homepage, /id="openMyCart"/);
   assert.match(homepage, /class="professional-nav-group"/);
   assert.match(homepage, /href="#join"/);
-  assert.match(homepage, /href="#agentApplyForm">Collection Agent<\/a>/);
+  assert.match(homepage, /data-provider-role="collection_agent">Collection Agent<\\/a>/);
   assert.match(homepage, /data-provider-role="doctor">Doctor access<\/a>/);
   assert.match(homepage, /data-provider-role="laboratory">Laboratory access<\/a>/);
   assert.match(app, /role\.value=link\.dataset\.providerRole/);
