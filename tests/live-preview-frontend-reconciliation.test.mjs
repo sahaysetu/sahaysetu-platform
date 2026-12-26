@@ -306,7 +306,7 @@ test("A Collection Agent rejected by Staff Admin login has its issued session re
 test("Doctor workspace exposes a visible sign-out action wired to the account logout lifecycle", () => {
   assert.match(doctorWorkspace, /id="doctorWorkspaceLogout"/);
   assert.match(doctorWorkspace, /Sign out of Doctor workspace/);
-  assert.match(doctorWorkspace, /document\.querySelector\('#accountLogout'\)\?\.click\(\)/);
+  assert.match(doctorWorkspace, /window\.doctorSignOut\?\.\(\)/);
 });
 
 
