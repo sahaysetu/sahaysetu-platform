@@ -53,5 +53,5 @@ test("Doctor availability uses the authenticated session and its dedicated API",
 test("Doctor page contains no second authentication submit flow", () => {
   assert.equal((controller.match(/\/api\/v1\/auth\/me/g)||[]).length, 1);
   assert.match(controller, /DOMContentLoaded/);
-  assert.match(controller, /if\(document\.readyState!=='loading'\)queueMicrotask\(boot\)/);
+  assert.match(controller, /if\(document\.readyState==='loading'\)document\.addEventListener\('DOMContentLoaded',boot/);
 });
