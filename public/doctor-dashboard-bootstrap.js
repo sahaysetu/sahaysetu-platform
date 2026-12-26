@@ -94,6 +94,6 @@ document.addEventListener('submit',async event=>{
  }
  const encounter=form.closest('[data-encounter-ref]');if(encounter){event.preventDefault();const button=form.querySelector('[type=submit]');button.disabled=true;try{const payload=Object.fromEntries(new FormData(form));payload.reference=form.dataset.encounterRef;await request('/api/v1/account/provider/encounter',{method:'POST',body:JSON.stringify(payload)});form.querySelector('.form-message').textContent='Clinical note saved.'}catch(e){form.querySelector('.form-message').textContent=e.message}finally{button.disabled=false}}
 });
-document.addEventListener('DOMContentLoaded',boot,{once:true});
-if(document.readyState!=='loading')queueMicrotask(boot);
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});
+else queueMicrotask(boot);
 })();
