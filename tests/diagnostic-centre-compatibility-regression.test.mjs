@@ -113,7 +113,8 @@ test('Centre Visit does not require Home Collection address or PIN details', () 
   const booking = between(worker, 'if(p==="/api/v1/diagnostic-services/book"', 'if(p==="/api/v1/requests"&&m==="POST")');
   assert.ok(booking.includes('method==="home"'));
   assert.ok(booking.includes('address.length<8'));
-  assert.ok(booking.includes('address)));'));
+  assert.ok(booking.includes('g.method==="home"&&(g.address.length<8'));
+  assert.ok(booking.includes('g.address)))return'));
 });
 
 test('legacy diagnostic Centre Visit does not require an address or PIN, while Home Collection requires a six-digit PIN', () => {
