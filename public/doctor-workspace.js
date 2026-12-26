@@ -27,21 +27,41 @@
  @media(max-width:760px){#doctorWorkspaceShell{grid-template-columns:72px minmax(0,1fr)}.dw-sidebar{padding:12px 6px}.dw-brand{padding:4px 6px 18px}.dw-brand span,.dw-nav span,.dw-sidefoot{display:none}.dw-nav{text-align:center;padding:14px 5px}.dw-panel .form-grid{grid-template-columns:1fr}.dw-panel .wide{grid-column:auto}.dw-top{align-items:flex-start;flex-direction:column}#doctorOperations .doctor-workspace-metrics{grid-template-columns:1fr}}
  `;document.head.appendChild(style);
  function buildWorkspace(ops){
-  const existing=$('#doctorWorkspaceShell');if(existing){const target=existing.querySelector('#dwWorkspaceContent');if(target&&!target.contains(ops)){target.append(ops);ops.hidden=false;}return;}
+  const existing=$('#doctorWorkspaceShell');
+  if(existing){const content=existing.querySelector('#dwWorkspaceContent');if(content&&!content.contains(ops))content.append(ops);return;}
   const shell=document.createElement('div');shell.id='doctorWorkspaceShell';
-  const nav=[['overview','Overview'],['appointments','Appointments'],['availability','Availability'],['video','Video consultations'],['notes','Clinical notes']];
-  shell.innerHTML='<aside class="dw-sidebar"><div class="dw-brand"><img src="/sahaysetu-logo.png" alt=""><span>SAHAYSETU<small>DOCTOR PORTAL</small></span></div>'+nav.map(([id,label])=>'<button class="dw-nav" data-dw-tab="'+id+'">▪ <span>'+label+'</span></button>').join('')+'<button type="button" class="dw-nav" id="doctorWorkspaceLogout" aria-label="Sign out of Doctor workspace">↪ <span>Sign out</span></button><div class="dw-sidefoot">Secure clinical workspace<br>Booking decisions by Admin</div></aside><main class="dw-main"><header class="dw-top"><div><span class="dw-tag">CLINICAL OPERATIONS</span><h1>Doctor workspace</h1><p>Appointments, availability, consultations and clinical records</p></div><div id="dwHeaderActions"></div></header><div id="dwWorkspaceContent"></div></main>';
+  const nav=[['overview','Overview'],['profile','Profile & verification'],['appointments','Appointments'],['availability','Availability'],['video','Video consultations'],['notes','Clinical notes'],['security','Safety & security']];
+  shell.innerHTML='<aside class="dw-sidebar"><div class="dw-brand"><img src="/sahaysetu-logo.png" alt=""><span>SAHAYSETU<small>DOCTOR PORTAL</small></span></div>'+nav.map(([id,label])=>'<button type="button" class="dw-nav" data-dw-tab="'+id+'"><span>'+label+'</span></button>').join('')+'<button type="button" class="dw-nav" id="doctorWorkspaceLogout" aria-label="Sign out of Doctor workspace">↪ <span>Sign out</span></button><div class="dw-sidefoot">Secure clinical workspace<br>Booking decisions by Admin</div></aside><main class="dw-main"><header class="dw-top"><div><span class="dw-tag">CLINICAL OPERATIONS</span><h1>Doctor workspace</h1><p>Appointments, availability, consultations and clinical records</p></div><div id="dwHeaderActions"></div></header><div id="dwWorkspaceContent"></div></main>';
   document.body.append(shell);const content=shell.querySelector('#dwWorkspaceContent');content.append(ops);
-  shell.querySelector('#doctorWorkspaceLogout')?.addEventListener('click',()=>document.querySelector('#accountLogout')?.click());
-  ops.hidden=false;
-  const sections=[...ops.querySelectorAll('h4')].map((h,i)=>{const section=document.createElement('section');section.className='dw-panel';section.dataset.dwSection= i===0?'appointments':i===1?'availability':i===2?'video':'notes';h.parentNode.insertBefore(section,h);let node=h;while(node&&node!==section.nextSibling){const next=node.nextSibling;section.append(node);if(next&&next.tagName==='H4')break;node=next;}return section;});
-  const metrics=ops.querySelector('.doctor-workspace-metrics');if(metrics){const overview=document.createElement('section');overview.className='dw-panel';overview.dataset.dwSection='overview';overview.innerHTML='<h2>Today at a glance</h2><p>Monitor your assigned requests and confirmed consultations. Appointment decisions remain with SAHAYSETU Admin/Staff Admin.</p>';overview.insertBefore(metrics,overview.firstChild);content.insertBefore(overview,ops);}
   const head=ops.querySelector('.doctor-workspace-header');if(head){const refresh=head.querySelector('#refreshDoctorWorkspace');if(refresh)shell.querySelector('#dwHeaderActions').append(refresh);}
+  const sections=[
+   ['profile','#doctorProviderApplication'],
+   ['appointments','#doctorAppointmentsList'],
+   ['availability','#doctorAvailabilityPanel'],
+   ['video','#doctorTelemedicinePanel'],
+   ['notes','#doctorEncounterPanel'],
+   ['security','#doctorSecurityPanel']
+  ];
+  for(const [key,selector] of sections){
+   const target=ops.querySelector(selector);if(!target)continue;
+   const node=key==='appointments'?(target.closest('section')||target):target;
+   if(node.dataset.dwSection)continue;
+   const panel=document.createElement('section');panel.className='dw-panel';panel.dataset.dwSection=key;
+   node.parentNode.insertBefore(panel,node);panel.append(node);
+  }
+  const metrics=ops.querySelector('.doctor-workspace-metrics');
+  if(metrics){const overview=document.createElement('section');overview.className='dw-panel';overview.dataset.dwSection='overview';overview.innerHTML='<h2>Today at a glance</h2><p>Review assigned requests and confirmed consultations. Booking decisions remain with SAHAYSETU Admin/Staff Admin.</p>';overview.append(metrics);content.insertBefore(overview,content.firstChild);}
   const status=ops.querySelector('#doctorWorkspaceRefreshStatus');if(status)status.style.display='block';
-  shell.querySelectorAll('[data-dw-tab]').forEach(b=>b.addEventListener('click',()=>{shell.querySelectorAll('[data-dw-tab]').forEach(x=>x.classList.toggle('active',x===b));content.querySelectorAll('[data-dw-section]').forEach(x=>x.hidden=b.dataset.dwTab!=='overview'&&x.dataset.dwSection!==b.dataset.dwTab);}));
-  shell.querySelector('[data-dw-tab="overview"]').click();
-  const tool=document.createElement('div');tool.className='dw-toolbar';tool.innerHTML='<input type="search" id="dwAppointmentSearch" placeholder="Search patient, booking reference, status…">';const appointment=content.querySelector('[data-dw-section="appointments"]');if(appointment)appointment.insertBefore(tool,appointment.querySelector('#doctorAppointmentsList'));
-  tool.querySelector('input').addEventListener('input',e=>appointment.querySelectorAll('.doctor-appointment-card').forEach(c=>c.hidden=!c.textContent.toLowerCase().includes(e.target.value.toLowerCase())));
+  const selectTab=id=>{
+   shell.querySelectorAll('[data-dw-tab]').forEach(button=>button.classList.toggle('active',button.dataset.dwTab===id));
+   content.querySelectorAll('[data-dw-section]').forEach(panel=>panel.hidden=panel.dataset.dwSection!==id);
+  };
+  shell.querySelectorAll('[data-dw-tab]').forEach(button=>button.addEventListener('click',()=>selectTab(button.dataset.dwTab)));
+  selectTab('overview');
+  const tool=document.createElement('div');tool.className='dw-toolbar';tool.innerHTML='<input type="search" id="dwAppointmentSearch" placeholder="Search patient, booking reference, status…" aria-label="Search appointments">';
+  const appointment=content.querySelector('[data-dw-section="appointments"]');
+  const appointmentList=appointment?.querySelector('#doctorAppointmentsList');
+  if(appointment&&appointmentList){appointment.insertBefore(tool,appointmentList);tool.querySelector('input').addEventListener('input',event=>appointmentList.querySelectorAll('.doctor-appointment-card').forEach(card=>card.hidden=!card.textContent.toLowerCase().includes(event.target.value.toLowerCase())));}
  }
  function renderRequests(requests){
   const host=$('#doctorAppointmentsList');if(!host)return;
