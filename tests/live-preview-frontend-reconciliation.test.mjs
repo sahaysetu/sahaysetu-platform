@@ -82,7 +82,9 @@ test("homepage exposes separate Collection Agent application, sign-in and recove
     assert.ok(html.includes('id="' + id + '"'), "missing Collection Agent form " + id);
   }
   assert.match(html, /Create collection-agent account/);
-  assert.match(html, /href="#agentApplyForm">Create an account/);
+  assert.match(html, /id="showAgentRegister"/);
+  assert.match(html, /data-open-professional="collection_agent"/);
+  assert.match(app, /collectionAgentAccessArea/);
   assert.match(html, /id="showAgentForgot"/);
   assert.match(html, /src="\/app\.js/);
   assert.match(css, /#agent-portal/);
@@ -147,7 +149,7 @@ test("Admin availability writes use the revision-checked V2 publisher, not the r
 
 test("public header keeps patient journeys and professional entry points distinct", () => {
   const header = html.slice(html.indexOf('<header class="top site-header">'), html.indexOf('</header>') + 9);
-  assert.match(html, /styles\.css\?v=20261224-diagnostic-checkout-1/);
+  assert.match(html, /styles\.css\?v=three-role-professional-access-20261226-1/);
   assert.match(html, /mobile-navigation\.js\?v=20261223-stage2-nav-2/);
   assert.match(header, /id="mobileNavToggle"[^>]*aria-expanded="false"[^>]*aria-controls="siteNavigation"/);
   assert.match(header, /class="patient-nav-group"[^>]*role="group"[^>]*aria-label="Patient services"/);
@@ -157,7 +159,7 @@ test("public header keeps patient journeys and professional entry points distinc
   assert.match(header, /class="professional-nav-group"[^>]*role="group"[^>]*aria-label="Professional access"/);
   assert.match(header, /data-provider-role="doctor"/);
   assert.match(header, /data-provider-role="laboratory"/);
-  assert.match(header, /href="#agentApplyForm"/);
+  assert.match(header, /data-provider-role="collection_agent"/);
   assert.match(header, /href="\/admin-centre\.html"/);
 });
 
@@ -187,10 +189,13 @@ test("Patient Account opens its isolated account centre without navigating away 
   assert.match(app, /closePatientAccount/);
 });
 
-test("Doctor and Laboratory header access selects the matching role in the provider registration panel", () => {
+test("Doctor, Laboratory and Collection Agent access opens separate role-specific journeys", () => {
   assert.match(app, /querySelectorAll\('\[data-provider-role\]'\)/);
-  assert.match(app, /role\.value=link\.dataset\.providerRole/);
-  assert.match(app, /register\.hidden=false/);
+  assert.match(app, /openProfessionalAccess\(link\.dataset\.providerRole\)/);
+  assert.match(app, /\['doctor','laboratory','collection_agent'\]/);
+  assert.match(app, /roleInput\.value=role/);
+  assert.match(app, /agentAccessArea\.hidden=role!=='collection_agent'/);
+  assert.match(app, /professionalAuthTitle/);
   assert.match(app, /providerLoginForm/);
   assert.match(app, /providerForgotForm/);
 });
@@ -233,7 +238,7 @@ test("Patient Account modal traps keyboard focus and supports backdrop dismissal
 });
 
 test("Homepage cache-busts the updated authentication and account-modal controller", () => {
-  assert.match(html, /app\.js\?v=definition-last-edited-20261225/);
+  assert.match(html, /app\.js\?v=three-role-professional-access-20261226-1/);
 });
 
 test("Guest diagnostic checkout bypasses premature native validation and opens in-modal patient access", () => {
