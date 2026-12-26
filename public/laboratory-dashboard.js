@@ -71,9 +71,9 @@ async function refresh(){
   $('#laboratoryApplyForm').hidden=!!p||a?.status==='pending';
   if(p){$('#labProfileForm [name=name]').value=p.name||user?.display_name||'';$('#labProfileForm [name=phone]').value=p.phone||user?.phone||''}
   orders=active?(data.diagnosticOrders||[]):[];
-  $('#labOrdersHost').hidden=!active;
-  if(!active){$('#labOrdersHost').innerHTML='<p class="notice">Laboratory order access becomes available after SAHAYSETU Admin verifies and activates this facility.</p>';$('#labOverviewStats').innerHTML='<article class="lab-panel"><h2>Application under review</h2><p>Your laboratory account is authenticated. Operational orders will become available after Admin approval and activation.</p></article>';$('#labRecentOrders').innerHTML=''}
-  else{if(!$('#labOrderSearch'))location.reload();labDiagnosticOrders=orders;renderLaboratoryDashboard(orders);renderOverview();await loadLaboratoryScheduleReadOnly()}
+  $('#labOrdersHost').hidden=!active;$('#labActivationNotice').hidden=active;
+  if(!active){$('#labOverviewStats').innerHTML='<article class="lab-panel"><h2>Application under review</h2><p>Your laboratory account is authenticated. Operational orders will become available after Admin approval and activation.</p></article>';$('#labRecentOrders').innerHTML=''}
+  else{labDiagnosticOrders=orders;renderLaboratoryDashboard(orders);renderOverview();await loadLaboratoryScheduleReadOnly()}
   notice('#labLoginMessage','',true);
  }catch(e){notice('#labLoginMessage','Workspace data could not be refreshed: '+e.message)}
  finally{refreshing=false}
