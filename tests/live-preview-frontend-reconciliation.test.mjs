@@ -352,3 +352,29 @@ test("Doctor successful login snapshot is consumed before the fallback auth-me b
   assert.ok(doctorPage.includes("window.bootstrapDoctorWorkspaceFromLogin(cachedIdentity)"));
   assert.ok(doctorPage.indexOf("window.bootstrapDoctorWorkspaceFromLogin(cachedIdentity)") < doctorPage.indexOf("window.loadAccount()"));
 });
+
+
+test("professional workspace handoff is immediate and approval-gated", () => {
+  assert.ok(app.includes("openLaboratoryWorkspace();const loaded=await loadAccount(d.user)"));
+  assert.ok(app.includes("labRefreshTimer=setInterval(()=>{if(accountToken&&accountUser?.role==='laboratory'&&document.visibilityState==='visible')loadLaboratoryOrders().catch(()=>{})},30000)"));
+  assert.ok(!app.includes("setInterval(()=>{if(accountToken&&accountUser?.role==='laboratory'&&document.visibilityState==='visible')loadAccount().catch(()=>{})},5000)"));
+  assert.ok(app.includes("if(accountUser.role==='doctor'&&isDoctorDashboardPath()){document.body.classList.add('doctor-dashboard-mode');}"));
+  assert.ok(app.includes("window.loadAccount?.(identity)"));
+  assert.ok(app.includes("if(appPanel)appPanel.hidden=providerApproved"));
+  assert.ok(app.includes("doctorOps.hidden=accountUser.role!=='doctor'"));
+  assert.ok(css.includes("body.doctor-dashboard-mode #doctorOperations[hidden]"));
+  assert.ok(doctorPage.includes("app.js?v=20261226-provider-workspace-lifecycle-1"));
+  assert.ok(html.includes("app.js?v=20261226-provider-workspace-lifecycle-1"));
+});
+
+test("provider registration opens the correct dedicated professional workspace", () => {
+  assert.ok(app.includes("if((d.user?.role||b.role)==='doctor'){location.replace('/doctor-dashboard.html');return;}"));
+  assert.ok(app.includes("openLaboratoryWorkspace();accountMsg('#providerRegisterMessage'"));
+  assert.ok(app.includes("sessionStorage.setItem('ss_account_user'"));
+});
+
+test("laboratory polling refreshes orders without reloading the full account every five seconds", () => {
+  assert.ok(app.includes("async function loadLaboratoryOrders(){\n if(!accountToken||accountUser?.role!=='laboratory')return;\n const data=await api('/api/v1/account/provider'"));
+  assert.ok(app.includes("loadLaboratoryScheduleReadOnly().catch(()=>{})"));
+  assert.ok(!app.includes("loadAccount().catch(()=>{})},5000)"));
+});
