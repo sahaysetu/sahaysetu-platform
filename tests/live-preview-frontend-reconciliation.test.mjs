@@ -352,7 +352,7 @@ test("Doctor successful login snapshot starts a session-validated workspace boot
   assert.ok(doctorWorkspace.includes("const result=await window.loadAccount()"));
   assert.ok(doctorWorkspace.includes("identity?.role!=='doctor'"));
   assert.ok(doctorWorkspace.includes("window.activateDoctorPortal()"));
-  assert.doesNotMatch(app, /window\\.bootstrapDoctorWorkspaceFromLogin\\s*=/, "shared app must not overwrite the session-validated Doctor bootstrap");
+  assert.doesNotMatch(app, /window\.bootstrapDoctorWorkspaceFromLogin\s*=/, "shared app must not overwrite the session-validated Doctor bootstrap");
   assert.ok(doctorPage.includes("window.bootstrapDoctorWorkspaceFromLogin(cachedIdentity)"));
   assert.ok(doctorPage.indexOf("window.bootstrapDoctorWorkspaceFromLogin(cachedIdentity)") < doctorPage.indexOf("window.loadAccount()"));
   assert.ok(doctorPage.includes("if(fast?.ok)return;"));
