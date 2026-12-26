@@ -317,7 +317,7 @@ test("obsolete standalone Doctor role router is removed from runtime assets", ()
 });
 
 test("Doctor workspace has one controller for entry, shell ownership and teardown", () => {
-  assert.ok(html.includes('doctor-workspace.js?v=20261223-dedicated-portal-fix-2'));
+  assert.ok(html.includes('doctor-workspace.js?v=20261226-provider-workspace-lifecycle-1'));
   assert.ok(!html.includes('doctor-role-router.js'));
   assert.ok(doctorWorkspace.includes('window.activateDoctorPortal=function()'));
   assert.ok(doctorWorkspace.includes('window.deactivateDoctorPortal=function()'));
@@ -364,6 +364,8 @@ test("professional workspace handoff is immediate and approval-gated", () => {
   assert.ok(app.includes("doctorOps.hidden=accountUser.role!=='doctor'"));
   assert.ok(css.includes("body.doctor-dashboard-mode #doctorOperations[hidden]"));
   assert.ok(doctorPage.includes("app.js?v=20261226-provider-workspace-lifecycle-1"));
+  assert.ok(html.includes("doctor-workspace.js?v=20261226-provider-workspace-lifecycle-1"));
+  assert.ok(doctorPage.includes("styles.css?v=20261226-provider-workspace-lifecycle-1"));
   assert.ok(html.includes("app.js?v=20261226-provider-workspace-lifecycle-1"));
 });
 
