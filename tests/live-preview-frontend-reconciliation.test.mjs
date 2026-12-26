@@ -339,7 +339,7 @@ test("Doctor workspace has one controller for entry, shell ownership and teardow
   assert.ok(bookingSource.includes("clinicSelect.required=false"));
   assert.ok(bookingSource.includes("diagnostic-availability"));
   assert.ok(doctorPage.indexOf('doctor-workspace.js') < doctorPage.indexOf('app.js'));
-  assert.ok(doctorPage.includes('app.js?v=20261226-doctor-handoff-3'));
+  assert.ok(doctorPage.includes('app.js?v=20261226-provider-workspace-lifecycle-1'));
   assert.ok(html.indexOf('doctor-workspace.js') < html.indexOf('app.js'));
   assert.ok(!doctorPage.includes("setTimeout(()=>{if(!document.body.classList.contains('doctor-dashboard-mode'))location.replace('/#join')"));
   assert.ok(app.includes("location.replace('/doctor-dashboard.html')"));
