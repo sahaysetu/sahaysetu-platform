@@ -21,6 +21,8 @@ test("Doctor dashboard bootstrap can call the shared account loader", () => {
   assert.match(app, /window\.loadAccount\s*=\s*loadAccount\s*;/);
   assert.match(dashboard, /typeof window\.loadAccount\s*!==\s*'function'/);
   assert.match(dashboard, /await window\.loadAccount\(\)/);
+  assert.match(dashboard, /document\.addEventListener\('DOMContentLoaded',bootDoctorWorkspace/);
+  assert.doesNotMatch(dashboard, /window\.addEventListener\('load'/);
   assert.match(app, /if\(d\.user\.role==='doctor'\)\{location\.replace\('\/doctor-dashboard\.html'\);return;\}/);
 });
 
@@ -49,6 +51,6 @@ test("Doctor availability loading cannot block the dedicated dashboard handoff",
 test("Doctor dashboard is excluded from the shared automatic account bootstrap", () => {
   assert.match(app, /location\.pathname!=='\/doctor-dashboard\.html'\)loadAccount\(\)/);
   assert.match(app, /Doctor workspace request timed out/);
-  assert.match(dashboard, /window\.addEventListener\('load',async\(\)=>/);
+  assert.match(dashboard, /const bootDoctorWorkspace=async\(\)=>/);
   assert.match(dashboard, /await window\.loadAccount\(\)/);
 });
