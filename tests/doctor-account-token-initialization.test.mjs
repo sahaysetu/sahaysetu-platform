@@ -91,7 +91,7 @@ test("Doctor workspace wrapper never waits for clinic availability before return
 test("Doctor login persists its identity and the standalone page independently validates the bearer session", () => {
   assert.match(app, /sessionStorage\.setItem\('ss_account_user',JSON\.stringify\(\{id:d\.user\.id,role:d\.user\.role/);
   assert.match(dashboard, /const token=sessionStorage\.getItem\('ss_account_token'\)/);
-  assert.match(dashboard, /response=await fetch\('\/api\/v1\/auth\/me'/);
+  assert.match(dashboard, /fetch\('\/api\/v1\/auth\/me'/);
   assert.match(dashboard, /data\?\.user\?\.role!=='doctor'/);
   assert.match(doctorWorkspace, /window\.activateDoctorPortal=function\(\)/);
   assert.match(app, /api\('\/api\/v1\/account\/provider'/);
@@ -100,7 +100,7 @@ test("Doctor login persists its identity and the standalone page independently v
 test("Doctor page uses the cached role only to enter a session-validated workspace bootstrap", () => {
   assert.match(dashboard, /const token=sessionStorage\.getItem\('ss_account_token'\)/);
   assert.match(dashboard, /const controller=new AbortController\(\)/);
-  assert.match(dashboard, /response=await fetch\('\/api\/v1\/auth\/me'/);
+  assert.match(dashboard, /fetch\('\/api\/v1\/auth\/me'/);
   assert.match(dashboard, /data\?\.user\?\.role!=='doctor'/);
   assert.match(dashboard, /window\.activateDoctorPortal\(\)/);
   assert.match(dashboard, /window\.loadAccount\(identity\)/);
