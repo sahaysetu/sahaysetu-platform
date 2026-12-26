@@ -2,7 +2,7 @@
 const $=s=>document.querySelector(s),TOKEN='ss_account_token',USER='ss_account_user';
 let token=sessionStorage.getItem(TOKEN),user=null,orders=[],detailFilter='',refreshing=false,timer=null;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const headers=()=>({Authorization:'Bearer '+token});
+const headers=()=>token?({Authorization:'Bearer '+token}):({});
 async function api(path,options={}){const r=await fetch(path,{...options,cache:'no-store',headers:{...(options.body?{'Content-Type':'application/json'}:{}),...headers(),...(options.headers||{})}});let d={};try{d=await r.json()}catch{throw Error('Unexpected server response.')}if(!r.ok||d.ok===false)throw Error(d.message||'Request failed ('+r.status+').');return d}
 function notice(id,text,ok=false){const e=$(id);if(e){e.textContent=text;e.className='lab-auth-message '+(ok?'success':'error')}}
 function authView(view){$('#labAuthRoot').hidden=false;$('#laboratoryRoot').hidden=true;$('#labBootStatus').hidden=true;$('#labLoginForm').hidden=view!=='login';$('#labRegisterForm').hidden=view!=='register';$('#labForgotForm').hidden=view!=='forgot';$('#labShowLogin').setAttribute('aria-pressed',String(view==='login'));$('#labShowRegister').setAttribute('aria-pressed',String(view==='register'));$('#labAuthTitle').textContent=view==='register'?'Create laboratory account':view==='forgot'?'Password recovery':'Laboratory sign in';$('#labAuthDescription').textContent=view==='register'?'Create an account for your diagnostic laboratory. Admin review is required before publication.':view==='forgot'?'Request a password reset through independent identity verification.':'Sign in to manage your diagnostic centre’s orders and operations.'}
