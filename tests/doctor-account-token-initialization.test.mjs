@@ -3,105 +3,55 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const app = readFileSync(new URL("../public/app.js", import.meta.url), "utf8");
-const dashboardHtml = readFileSync(new URL("../public/doctor-dashboard.html", import.meta.url), "utf8");
-const dashboardBootstrap = readFileSync(new URL("../public/doctor-dashboard-bootstrap.js", import.meta.url), "utf8");
-const dashboard = dashboardHtml + "\n" + dashboardBootstrap;
-const doctorWorkspace = readFileSync(new URL("../public/doctor-workspace.js", import.meta.url), "utf8");
+const page = readFileSync(new URL("../public/doctor-dashboard.html", import.meta.url), "utf8");
+const controller = readFileSync(new URL("../public/doctor-dashboard-bootstrap.js", import.meta.url), "utf8");
+const workspace = readFileSync(new URL("../public/doctor-workspace.js", import.meta.url), "utf8");
+const clinic = readFileSync(new URL("../public/doctor-clinic-workspace.js", import.meta.url), "utf8");
 
-test("shared account state is initialized before startup controllers", () => {
-  const tokenDeclaration = app.indexOf("let accountToken=sessionStorage.getItem('ss_account_token');");
-  const userDeclaration = app.indexOf("let accountUser=null;");
-  const headersDeclaration = app.indexOf("function accountHeaders(){return {'Authorization':'Bearer '+accountToken};}");
-
-  assert.ok(tokenDeclaration >= 0 && tokenDeclaration < 300);
-  assert.ok(userDeclaration > tokenDeclaration && userDeclaration < 400);
-  assert.ok(headersDeclaration > userDeclaration && headersDeclaration < 500);
-  assert.equal(app.indexOf("let accountToken=", tokenDeclaration + 1), -1);
-  assert.equal(app.indexOf("let accountUser=", userDeclaration + 1), -1);
+test("Doctor dashboard is an isolated page, not a cloned patient/Admin homepage", () => {
+  assert.match(page, /id="doctorWorkspaceRoot"/);
+  assert.match(page, /id="doctorOperations"/);
+  assert.match(page, /doctor-dashboard-bootstrap\.js/);
+  assert.match(page, /doctor-workspace\.js/);
+  assert.match(page, /doctor-clinic-workspace\.js/);
+  assert.doesNotMatch(page, /src="\/app\.js/);
+  assert.doesNotMatch(page, /src="\/diagnostics\.js/);
+  assert.doesNotMatch(page, /src="\/admin-login\.js/);
+  assert.doesNotMatch(page, /id="siteNavigation"|id="myCartDrawer"|id="adminPanel"/);
 });
 
-test("Doctor dashboard bootstrap can call the shared account loader", () => {
-  assert.match(app, /window\.loadAccount\s*=\s*loadAccount\s*;/);
-  assert.match(dashboard, /fetch\('\/api\/v1\/auth\/me'/);
-  assert.match(dashboard, /identity\.role!=='doctor'/);
-  assert.match(dashboard, /window\.activateDoctorPortal\(\)/);
-  assert.match(dashboard, /window\.loadAccount\(data\.user\)/);
-  assert.match(dashboard, /document\.addEventListener\('DOMContentLoaded',bootDoctorWorkspace/);
-  assert.doesNotMatch(dashboard, /window\.addEventListener\('load'/);
-  assert.ok(app.includes("if(d.user.role==='doctor'){sessionStorage.setItem('ss_account_user'"));
-});
-
-test("professional sign-in rejects cross-role credentials and revokes the rejected session", () => {
+test("Doctor sign-in entry uses one explicit role-checked redirect", () => {
   assert.match(app, /d\.user\.role!==activeProfessionalRole/);
-  assert.match(app, /await api\('\/api\/v1\/auth\/logout'/);
-  assert.match(app, /This is Doctor-only access/);
-  assert.match(app, /This is Diagnostic Laboratory-only access/);
+  assert.match(app, /sessionStorage\.setItem\('ss_account_token',accountToken\)/);
+  assert.match(app, /if\(d\.user\.role==='doctor'\)[\s\S]{0,500}location\.replace\('\/doctor-dashboard\.html'\)/);
+  assert.doesNotMatch(app, /isDoctorDashboardPath|identityFallback|bootstrapDoctorWorkspaceFromLogin/);
 });
 
-test("Doctor-only portal activation remains role-gated", () => {
-  assert.match(dashboard, /identity\.role!=='doctor'/);
-  assert.match(app, /accountUser\.role==='doctor'&&providerApproved/);
+test("Dedicated Doctor controller validates server session and role before exposing workspace", () => {
+  assert.match(controller, /sessionStorage\.getItem\(TOKEN_KEY\)/);
+  assert.match(controller, /request\('\/api\/v1\/auth\/me'\)/);
+  assert.match(controller, /auth\.user\?\.role!=='doctor'/);
+  assert.ok(controller.indexOf("request('/api/v1/auth/me')") < controller.indexOf("window.activateDoctorPortal?.()"));
+  assert.match(controller, /window\.activateDoctorPortal\?\.\(\)/);
+  assert.match(controller, /window\.doctorSignOut=signOut/);
+  assert.match(controller, /\/api\/v1\/auth\/logout/);
+  assert.match(controller, /\/api\/v1\/account\/provider/);
 });
 
-
-test("Doctor availability loading cannot block the dedicated dashboard handoff", () => {
-  const start = app.indexOf("if(accountUser.role==='doctor'&&providerApproved){document.body.classList.add('doctor-dashboard-mode');if(window.loadDoctorClinicWorkspace");
-  assert.ok(start >= 0, "Doctor verified-account bootstrap exists");
-  const end = app.indexOf("$('#doctorRequestMetric').textContent", start);
-  assert.ok(end > start, "Doctor dashboard operational data setup follows");
-  const segment = app.slice(start, end);
-  assert.match(segment, /window\.loadDoctorClinicWorkspace\(\)\.catch/);
-  assert.doesNotMatch(segment, /await window\.loadDoctorClinicWorkspace\(\)/);
-});
-test("Doctor route detection covers both extensionless and .html Preview routes", () => {
-  assert.ok(app.includes("const isDoctorDashboardPath=()=>/^\\/doctor-dashboard(?:\\.html)?\\/?$/.test(location.pathname);"));
-  assert.match(app, /if\(!isDoctorDashboardPath\(\)\)loadAccount\(\)/);
-  assert.match(app, /if\(isDoctorDashboardPath\(\)&&accountUser\.role!=='doctor'\)/);
-  assert.match(app, /const doctorPage=isDoctorDashboardPath\(\)/);
+test("Doctor workspace controller has no legacy shared-loader interception or competing bootstrap", () => {
+  assert.match(workspace, /window\.activateDoctorPortal=function/);
+  assert.match(workspace, /window\.deactivateDoctorPortal=function/);
+  assert.doesNotMatch(workspace, /bootstrapDoctorWorkspaceFromLogin|window\.loadAccount|MutationObserver|setInterval/);
 });
 
-test("Doctor dashboard is excluded from the shared automatic account bootstrap", () => {
-  assert.match(app, /if\(!isDoctorDashboardPath\(\)\)loadAccount\(\)/);
-  assert.match(app, /Doctor workspace request timed out/);
-  assert.match(dashboard, /const bootDoctorWorkspace=\(\)=>/);
-  assert.match(dashboard, /fetch\('\/api\/v1\/auth\/me'/);
-  assert.match(dashboard, /window\.activateDoctorPortal\(\)/);
+test("Doctor availability uses the authenticated session and its dedicated API", () => {
+  assert.match(clinic, /ss_account_token/);
+  assert.match(clinic, /\/api\/v1\/account\/provider\/config/);
+  assert.match(clinic, /\/api\/v1\/account\/provider\/availability/);
 });
 
-test("Doctor sign-in opens the verified role shell before provider operational hydration", () => {
-  const start = app.indexOf("if(isDoctorDashboardPath()&&accountUser.role==='doctor'){");
-  const end = app.indexOf("const labOps=$('#labOperations')", start);
-  assert.ok(start >= 0 && end > start, "Doctor fast handoff exists before shared dashboard hydration");
-  const fast = app.slice(start, end);
-  assert.match(fast, /window\.activateDoctorPortal\?\.\(\)/);
-  assert.match(fast, /return \{ok:true,pending:true\}/);
-  assert.match(fast, /window\.__doctorWorkspaceHydration=/);
-  assert.doesNotMatch(fast, /await api\('\/api\/v1\/account\/provider\/documents'/);
-});
-
-test("Doctor workspace wrapper never waits for clinic availability before returning", () => {
-  const start = doctorWorkspace.indexOf("const wrapped=async function(...args)");
-  const end = doctorWorkspace.indexOf("wrapped.__doctorDraftSafe=true", start);
-  assert.ok(start >= 0 && end > start);
-  const wrapped = doctorWorkspace.slice(start, end);
-  assert.doesNotMatch(wrapped, /await window\.loadDoctorClinicWorkspace\(\)/);
-  assert.match(wrapped, /Promise\.resolve\(\)\.then\(\(\)=>window\.loadDoctorClinicWorkspace\(\)\)/);
-});
-
-test("Doctor login persists its identity and the standalone page independently validates the bearer session", () => {
-  assert.match(app, /sessionStorage\.setItem\('ss_account_user',JSON\.stringify\(\{id:d\.user\.id,role:d\.user\.role/);
-  assert.match(dashboard, /const token=sessionStorage\.getItem\('ss_account_token'\)/);
-  assert.match(dashboard, /fetch\('\/api\/v1\/auth\/me'/);
-  assert.match(dashboard, /data\?\.user\?\.role!=='doctor'/);
-  assert.match(doctorWorkspace, /window\.activateDoctorPortal=function\(\)/);
-  assert.match(app, /api\('\/api\/v1\/account\/provider'/);
-});
-
-test("Doctor page opens the role-scoped shell immediately and revalidates the bearer session in the background", () => {
-  assert.match(dashboard, /const token=sessionStorage\.getItem\('ss_account_token'\)/);
-  assert.match(dashboard, /const controller=new AbortController\(\),timer=setTimeout/);
-  assert.match(dashboard, /fetch\('\/api\/v1\/auth\/me'/);
-  assert.match(dashboard, /identity\.role!=='doctor'/);
-  assert.match(dashboard, /window\.activateDoctorPortal\(\)/);
-  assert.match(dashboard, /window\.loadAccount\(data\.user\)/);
+test("Doctor page contains no second authentication submit flow", () => {
+  assert.equal((controller.match(/\/api\/v1\/auth\/me/g)||[]).length, 1);
+  assert.match(controller, /DOMContentLoaded/);
+  assert.match(controller, /if\(document\.readyState!=='loading'\)queueMicrotask\(boot\)/);
 });
