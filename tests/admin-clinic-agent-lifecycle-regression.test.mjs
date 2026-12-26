@@ -102,7 +102,7 @@ test("Patient create-account, sign-in, forgot-password and reset-password forms 
 test("Collection Agent application is separate from sign-in and requires Admin approval before login", () => {
   assert.match(html, /id="agentApplyForm"/);
   assert.match(html, /Create collection-agent account/);
-  assert.match(html, /href="#agentApplyForm">Create an account/);
+  assert.match(html, /id="showAgentRegister"/);
   assert.match(html, /id="agentLoginForm"/);
   assert.match(app, /#agentApplyForm['"]\)\.addEventListener\('submit'/);
   assert.match(app, /\/api\/v1\/agent\/apply/);
