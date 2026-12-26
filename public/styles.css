@@ -1536,3 +1536,9 @@ body.patient-account-active{overflow:hidden}
 #requestForm.diagnostic-checkout-form [hidden]{display:none!important}
 #requestForm.diagnostic-checkout-form #diagnosticGroupSchedulers{display:flex!important;flex-direction:column!important;gap:12px!important;width:100%!important}
 #requestForm.diagnostic-checkout-form .diagnostic-schedule-group{display:grid!important;grid-template-columns:minmax(0,1fr)!important;width:100%!important}
+
+/* Published branch availability feedback in grouped diagnostic checkout. */
+#requestForm.diagnostic-checkout-form .diagnostic-group-availability-note{margin:0;padding:11px 12px;border-radius:10px;background:#f0f8f6;color:#24675f;font-size:13px;line-height:1.5}
+#requestForm.diagnostic-checkout-form [data-group-date]:disabled,
+#requestForm.diagnostic-checkout-form [data-group-time]:disabled{background:#f4f7f7;color:#71838b;opacity:1}
+#requestForm.diagnostic-checkout-form [data-group-time]{font-variant-numeric:tabular-nums}
