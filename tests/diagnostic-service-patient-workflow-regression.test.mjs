@@ -47,7 +47,7 @@ test('diagnostic checkout submits the immutable cart and price snapshot that was
   assert.match(app, /diagnosticCheckoutReviewSnapshot=\{cart:diagnosticCart\.map\(x=>\(\{\.\.\.x\}\)\),lab:diagnosticCartLab/);
   assert.match(app, /bookingPriceEstimateFromSnapshot\(diagnosticCheckoutReviewSnapshot\)/);
   assert.match(app, /snapshot=diagnosticCheckoutReviewSnapshot,quote=bookingPriceEstimateFromSnapshot\(snapshot\)/);
-  assert.match(app, /b\.branchId=reviewCart\[0\]\?\.branchId\|\|null;b\.items=reviewCart\.map/);
+  assert.match(app, /b\.groups=\['home','visit'\]\.map/);\n  assert.match(app, /items:groupItems\.map/);\n  assert.match(app, /preferredDate:date\?\.value/);
   const route = between(worker, 'if(p==="/api/v1/diagnostic-services/book"&&m==="POST")', 'if(p==="/api/v1/requests"&&m==="POST")');
   assert.match(route, /confirmedPrice!==totalPrice-totalDiscount/);
   assert.match(route, /published price for /);
@@ -66,8 +66,8 @@ test('generic booking persists patient demographics, centre identity, service sn
   assert.ok(route.includes('INSERT INTO diagnostic_order_service_items'));
   assert.ok(route.includes('service_name_snapshot'));
   assert.ok(route.includes('INSERT INTO diagnostic_order_service_items'));
-  assert.ok(route.includes('schedule_publication_id,schedule_window_id,schedule_exception_id,schedule_revision'));
-  assert.ok(route.includes('if(method==="home")'));
+  assert.ok(route.includes('booking_group_id'));\n  assert.ok(route.includes('diagnostic_service_booking_groups'));\n  assert.ok(route.includes('preferred_date,preferred_time'));
+  assert.ok(route.includes('if(homeGroup)'));
   assert.ok(route.includes('INSERT INTO collection_jobs'));
   assert.ok(route.includes('diagnostic_service_booking_created'));
 });
