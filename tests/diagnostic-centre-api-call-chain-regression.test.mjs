@@ -30,10 +30,10 @@ test('patient centre discovery and catalogue callers use the generic Diagnostic 
   assert.ok(route.includes("b.verification_status='verified' AND b.is_active=1"));
   assert.ok(route.includes('centre_visit_available'));
   assert.ok(route.includes('home_collection_available'));
-  assert.ok(route.includes('b.centre_visit_operating_days'));
-  assert.ok(route.includes('b.home_collection_operating_days'));
-  assert.ok(route.includes('b.centre_visit_opening_time'));
-  assert.ok(route.includes('b.home_collection_opening_time'));
+  assert.ok(route.includes('b.operating_days branch_operating_days'));
+  assert.ok(route.includes('b.operating_days branch_operating_days'));
+  assert.ok(route.includes('b.opening_time branch_opening_time'));
+  assert.ok(route.includes('b.opening_time branch_opening_time'));
 });
 test('generic patient cart and booking use one centre with independently retained group branches', () => {
   assert.match(app, /api\('\/api\/v1\/account\/diagnostic-service-cart/);
