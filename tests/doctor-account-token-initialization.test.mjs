@@ -48,8 +48,15 @@ test("Doctor availability loading cannot block the dedicated dashboard handoff",
   assert.match(segment, /window\.loadDoctorClinicWorkspace\(\)\.catch/);
   assert.doesNotMatch(segment, /await window\.loadDoctorClinicWorkspace\(\)/);
 });
+test("Doctor route detection covers both extensionless and .html Preview routes", () => {
+  assert.match(app, /const isDoctorDashboardPath=\(\)=>\^\\\/doctor-dashboard\(\?:\\\.html\)\?\\\/?\$\/\.test\(location\.pathname\)/);
+  assert.match(app, /if\(!isDoctorDashboardPath\(\)\)loadAccount\(\)/);
+  assert.match(app, /if\(isDoctorDashboardPath\(\)&&accountUser\.role!=='doctor'\)/);
+  assert.match(app, /const doctorPage=isDoctorDashboardPath\(\)/);
+});
+
 test("Doctor dashboard is excluded from the shared automatic account bootstrap", () => {
-  assert.match(app, /location\.pathname!=='\/doctor-dashboard\.html'\)loadAccount\(\)/);
+  assert.match(app, /if\(!isDoctorDashboardPath\(\)\)loadAccount\(\)/);
   assert.match(app, /Doctor workspace request timed out/);
   assert.match(dashboard, /const bootDoctorWorkspace=async\(\)=>/);
   assert.match(dashboard, /await window\.loadAccount\(\)/);
