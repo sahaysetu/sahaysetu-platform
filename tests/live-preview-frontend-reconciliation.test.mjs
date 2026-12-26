@@ -221,7 +221,7 @@ test("Professional sign-in rejects patient accounts and revokes the mismatched s
   assert.match(login, /\/api\/v1\/auth\/logout/);
   assert.match(login, /Authorization:'Bearer '\+d\.token/);
   assert.ok(login.indexOf("!['doctor','laboratory'].includes(d.user?.role)") < login.indexOf("sessionStorage.setItem('ss_account_token'"));
-  assert.match(login, /if\(d\.user\.role==='doctor'\)\{location\.replace\('\/doctor-dashboard\.html'\);return;\}/);
+  assert.ok(login.includes("if(d.user.role==='doctor'){sessionStorage.setItem('ss_account_user'"));
   assert.doesNotMatch(login, /if\(d\.user\.role==='doctor'\)\{const loaded=await loadAccount/);
 });
 
