@@ -12,6 +12,9 @@ const worker = readFileSync(new URL("../src/worker.js", import.meta.url), "utf8"
 const doctorWorkspace = readFileSync(new URL("../public/doctor-workspace.js", import.meta.url), "utf8");
 const doctorPageHtml = readFileSync(new URL("../public/doctor-dashboard.html", import.meta.url), "utf8");
 const doctorPageBootstrap = readFileSync(new URL("../public/doctor-dashboard-bootstrap.js", import.meta.url), "utf8");
+const laboratoryPageHtml = readFileSync(new URL("../public/laboratory-dashboard.html", import.meta.url), "utf8");
+const laboratoryPageController = readFileSync(new URL("../public/laboratory-dashboard.js", import.meta.url), "utf8");
+const laboratoryPage = laboratoryPageHtml + "\\n" + laboratoryPageController;
 const doctorPage = doctorPageHtml + "\n" + doctorPageBootstrap;
 const prescription = readFileSync(new URL("../public/prescription.js", import.meta.url), "utf8");
 const consumerBooking = readFileSync(new URL("../public/consumer-booking.js", import.meta.url), "utf8");
@@ -195,6 +198,7 @@ test("Doctor, Laboratory and Collection Agent access opens separate role-specifi
   assert.match(app, /querySelectorAll\('\[data-provider-role\]'\)/);
   assert.match(app, /openProfessionalAccess\(link\.dataset\.providerRole\)/);
   assert.match(app, /\['doctor','laboratory','collection_agent'\]/);
+  assert.match(app, /location\.assign\('\/laboratory-dashboard\.html'\)/);
   assert.match(app, /roleInput\.value=role/);
   assert.match(app, /agentAccessArea\.hidden=role!=='collection_agent'/);
   assert.match(app, /professionalAuthTitle/);
@@ -217,14 +221,14 @@ test("Patient sign-in rejects professional accounts and revokes the mismatched s
   assert.ok(login.indexOf("d.user?.role!=='patient'") < login.indexOf("sessionStorage.setItem('ss_account_token'"));
 });
 
-test("Professional sign-in rejects patient accounts and revokes the mismatched session", () => {
+test("Shared professional sign-in is Doctor-only; Laboratory has a separate entry point", () => {
   const login = app.slice(app.indexOf("$('#providerLoginForm').addEventListener('submit'"), app.indexOf("$('#providerForgotForm').addEventListener('submit'"));
-  assert.match(login, /!\['doctor','laboratory'\]\.includes\(d\.user\?\.role\)/);
+  assert.match(login, /d\.user\?\.role!=='doctor'/);
   assert.match(login, /\/api\/v1\/auth\/logout/);
   assert.match(login, /Authorization:'Bearer '\+d\.token/);
-  assert.ok(login.indexOf("!['doctor','laboratory'].includes(d.user?.role)") < login.indexOf("sessionStorage.setItem('ss_account_token'"));
+  assert.ok(login.indexOf("d.user?.role!=='doctor'") < login.indexOf("sessionStorage.setItem('ss_account_token'"));
   assert.ok(login.includes("if(d.user.role==='doctor'){sessionStorage.setItem('ss_account_user'"));
-  assert.doesNotMatch(login, /if\(d\.user\.role==='doctor'\)\{const loaded=await loadAccount/);
+  assert.doesNotMatch(login, /laboratory-dashboard/);
 });
 
 test("Patient Account modal closes on Escape and restores focus to its opener", () => {
@@ -343,6 +347,36 @@ test("extensionless and .html Doctor dashboard routes both serve the standalone 
   const route = worker.slice(routeStart, routeEnd);
   assert.match(route, /doctorAssetUrl\.pathname="\/doctor-dashboard\.html"/);
   assert.match(route, /env\.ASSETS\.fetch\(new Request\(doctorAssetUrl,req\)\)/);
+  assert.match(route, /headers\.set\("Cache-Control","no-store"\)/);
+});
+test("Laboratory Operations is a standalone application with its own role-checked authentication", () => {
+  assert.ok(laboratoryPageHtml.includes('id="laboratoryRoot"'));
+  assert.ok(laboratoryPageHtml.includes('id="labLoginForm"'));
+  assert.ok(laboratoryPageHtml.includes('id="labRegisterForm"'));
+  assert.ok(laboratoryPageHtml.includes('id="labOrdersHost"'));
+  assert.ok(laboratoryPageHtml.includes('data-lab-view="orders"'));
+  assert.ok(!laboratoryPageHtml.includes('src="/app.js'));
+  assert.ok(!laboratoryPageHtml.includes('id="accountPanel"'));
+  assert.ok(laboratoryPageController.includes("request('/api/v1/auth/me')") || laboratoryPageController.includes("api('/api/v1/auth/me')"));
+  assert.ok(laboratoryPageController.includes("d.user?.role!=='laboratory'"));
+  assert.ok(laboratoryPageController.includes("location.replace('/laboratory-dashboard.html')"));
+  assert.ok(laboratoryPageController.includes("/api/v1/account/provider/diagnostic-status"));
+  assert.ok(laboratoryPageController.includes("/api/v1/diagnostics/cash-payment/confirm"));
+  assert.ok(laboratoryPageController.includes("/api/v1/account/provider/diagnostic-schedule"));
+  assert.ok(laboratoryPageController.includes("data-diagnostic-status"));
+  assert.ok(!app.includes("openLaboratoryWorkspace"));
+  assert.ok(!app.includes("renderLaboratoryDashboard"));
+  assert.ok(!app.includes("labOperations"));
+  assert.ok(!html.includes('id="labOperations"'));
+  assert.ok(!html.includes('id="providerDashboard"'));
+});
+test("Extensionless and .html Laboratory dashboard routes serve the standalone application securely", () => {
+  const routeStart = worker.indexOf('if(p==="/laboratory-dashboard"||p==="/laboratory-dashboard.html"){');
+  const routeEnd = worker.indexOf('if(p==="/admin-centre.html"', routeStart);
+  assert.ok(routeStart >= 0 && routeEnd > routeStart);
+  const route = worker.slice(routeStart, routeEnd);
+  assert.match(route, /laboratoryAssetUrl\.pathname="\/laboratory-dashboard\.html"/);
+  assert.match(route, /env\.ASSETS\.fetch\(new Request\(laboratoryAssetUrl,req\)\)/);
   assert.match(route, /headers\.set\("Cache-Control","no-store"\)/);
 });
 test("Doctor workspace controller validates the real session before revealing the workspace", () => {
