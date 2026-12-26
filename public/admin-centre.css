@@ -284,3 +284,63 @@ body.admin-app .admin-stats{
 .admin-stats .stat-clickable i{display:block;margin-top:8px;color:var(--admin-teal);font-size:11px;font-style:normal;font-weight:750;}
 .admin-stats .stat-clickable:nth-child(n+5){min-height:84px;padding:15px 17px;background:#fff;}
 @media(prefers-reduced-motion:reduce){.admin-stats .stat-clickable{transition:none}}
+
+
+/* Service Requests: responsive operational workspace (presentation only). */
+body.admin-app .section-nav{gap:8px;padding:8px 2px 14px;margin-top:18px;border-bottom:1px solid var(--admin-line);scrollbar-width:thin}
+body.admin-app .section-nav button{flex:0 0 auto;min-height:42px;padding:10px 15px;border:1px solid #e0e9ed;border-radius:11px;background:#fff;font-size:12px}
+body.admin-app .section-nav button.active{background:var(--admin-navy);border-color:var(--admin-navy);color:#fff}
+body.admin-app .table-tools{margin:14px 0 18px;padding:12px 14px;background:#fff;border:1px solid var(--admin-line);border-radius:14px}
+body.admin-app .table-tools input{width:100%;max-width:none;min-height:46px;border-radius:11px}
+.request-list{display:grid;gap:13px;min-width:0}
+.request-list-heading{display:flex;align-items:end;justify-content:space-between;gap:16px;padding:4px 2px}
+.request-list-heading h2{margin:0;color:var(--admin-navy);font-size:21px;letter-spacing:-.025em}
+.request-list-heading p{margin:4px 0 0;color:var(--admin-muted);font-size:12px}
+.request-list-heading>span{flex:0 0 auto;padding:7px 11px;border-radius:999px;background:#eaf4f4;color:#176d69;font-size:11px;font-weight:800}
+.request-card{min-width:0;padding:19px;background:#fff;border:1px solid var(--admin-line);border-radius:16px;box-shadow:0 5px 18px rgba(18,52,75,.045);display:grid;gap:17px}
+.request-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding-bottom:14px;border-bottom:1px solid #edf1f3}
+.request-card-head h3{margin:3px 0 2px;color:var(--admin-navy);font-size:16px;letter-spacing:.01em;overflow-wrap:anywhere}
+.request-card-head p{margin:0;color:var(--admin-muted);font-size:12px}
+.request-kicker{font-size:9px;text-transform:uppercase;letter-spacing:.13em;font-weight:850;color:var(--admin-teal)}
+.request-status{flex:0 0 auto;padding:7px 10px;border-radius:999px;background:#edf3f6;color:#36566a;font-size:10px;font-weight:850;text-transform:capitalize}
+.request-status.status-confirmed,.request-status.status-completed,.request-status.status-accepted{background:#e8f6ef;color:#176b45}
+.request-status.status-pending{background:#fff5df;color:#8b5a0b}
+.request-status.status-rejected,.request-status.status-cancelled{background:#fff0ef;color:#a43b34}
+.request-summary-grid,.request-detail-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.request-field{min-width:0;display:grid;gap:4px}
+.request-field span{font-size:10px;color:var(--admin-muted);font-weight:700;text-transform:capitalize}
+.request-field strong{font-size:12px;color:#294653;font-weight:750;line-height:1.4;overflow-wrap:anywhere;word-break:normal}
+.request-lower-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.request-block{min-width:0;padding:14px;border:1px solid #e7eef1;border-radius:13px;background:#f9fbfc}
+.request-block h4,.request-coordination h4{margin:0 0 12px;color:var(--admin-navy);font-size:12px}
+.request-block .request-detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.fulfilment-grid{display:grid;gap:10px}
+.fulfilment-card{min-width:0;padding:12px;border:1px solid #dfe9ed;border-radius:11px;background:#fff}
+.fulfilment-card h5{margin:4px 0 10px;color:var(--admin-navy);font-size:12px;text-transform:capitalize}
+.fulfilment-card .request-field{margin-top:8px}
+.request-more{border-top:1px solid #edf1f3;border-bottom:1px solid #edf1f3;padding:10px 0}
+.request-more summary{cursor:pointer;color:var(--admin-teal);font-size:12px;font-weight:800}
+.request-more .request-detail-grid{padding:14px 2px 3px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.request-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.request-actions select,.request-coordination select,.request-coordination textarea{min-height:38px;max-width:100%;padding:8px 10px;border:1px solid #cfdee5;border-radius:9px;background:#fff;color:var(--admin-ink);font:inherit;font-size:12px}
+.request-actions button,.request-coordination button{min-height:38px;padding:8px 12px;border:1px solid var(--admin-line);border-radius:9px;background:#f4f8fa;color:var(--admin-navy);font-size:11px;font-weight:800;cursor:pointer}
+.request-actions button:first-child{background:var(--admin-teal);border-color:var(--admin-teal);color:#fff}
+.request-coordination{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:14px;border:1px solid #dcebe8;border-radius:12px;background:#f5fbfa}
+.request-coordination h4,.request-coordination small,.request-coordination .request-note{grid-column:1/-1}
+.request-coordination label{display:grid;gap:5px;color:#496170;font-size:11px;font-weight:750}
+.request-coordination .request-check{display:flex;align-items:center;gap:8px}
+.request-coordination input[type=checkbox]{width:17px;height:17px;accent-color:var(--admin-teal)}
+.request-coordination textarea{width:100%;min-height:72px;resize:vertical}
+.request-coordination small{color:var(--admin-muted);font-size:10px}
+@media(max-width:900px){.request-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.request-lower-grid{grid-template-columns:1fr}.request-more .request-detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){
+ .request-card{padding:14px;border-radius:13px;gap:14px}
+ .request-card-head{gap:8px}.request-card-head h3{font-size:14px}.request-status{font-size:9px;padding:6px 8px}
+ .request-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px 9px}
+ .request-block .request-detail-grid,.request-more .request-detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .request-actions{display:grid;grid-template-columns:1fr}
+ .request-actions button,.request-actions select{width:100%}
+ .request-coordination{grid-template-columns:1fr}
+ .request-coordination h4,.request-coordination small,.request-coordination .request-note{grid-column:auto}
+ .request-list-heading{align-items:flex-start}
+}
