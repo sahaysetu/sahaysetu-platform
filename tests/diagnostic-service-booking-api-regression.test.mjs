@@ -9,57 +9,53 @@ const booking = worker.slice(bookingStart, bookingEnd);
 
 test('diagnostic booking accepts one or two independently scheduled patient-facing groups', () => {
   assert.ok(bookingStart > 0 && bookingEnd > bookingStart);
-  assert.match(booking, /Array\.isArray\(b\.groups\)/);
-  assert.match(booking, /groups\.length>2/);
-  assert.match(booking, /new Set\(groups\.map\(g=>g\.method\)\)/);
-  assert.match(booking, /validIndiaDateTime\(g\.date,g\.time\)/);
-  assert.match(booking, /A unique booking submission key is required/);
-  assert.match(booking, /prior=await env\.DB\.prepare/);
+  assert.ok(booking.includes('Array.isArray(b.groups)'));
+  assert.ok(booking.includes('groups.length>2'));
+  assert.ok(booking.includes('new Set(groups.map(g=>g.method))'));
+  assert.ok(booking.includes('validIndiaDateTime(g.date,g.time)'));
+  assert.ok(booking.includes('A unique booking submission key is required'));
+  assert.ok(booking.includes('prior=await env.DB.prepare'));
 });
 
 test('each group is validated against its own branch, method support and published operating hours', () => {
-  assert.match(booking, /diagnostic_centre_branches WHERE id=\? AND provider_id=\?/);
-  assert.match(booking, /operatingDays\.includes\(weekday\)/);
-  assert.match(booking, /group\.time<branchOpen\|\|group\.time>=branchClose/);
-  assert.match(booking, /offer\.branch_id!==group\.branchId/);
-  assert.match(booking, /offer\.supports_centre_visit/);
-  assert.match(booking, /offer\.supports_home_collection/);
-  assert.match(booking, /group\.method==="home"\?group\.address:null/);
+  for (const value of [
+    'diagnostic_centre_branches WHERE id=? AND provider_id=?',
+    'operatingDays.includes(weekday)',
+    'group.time<branchOpen||group.time>=branchClose',
+    'offer.branch_id!==group.branchId',
+    'offer.supports_centre_visit',
+    'offer.supports_home_collection',
+    'group.method==="home"?group.address:null'
+  ]) assert.ok(booking.includes(value), value);
 });
 
 test('every selected service is attached to exactly one persisted booking group', () => {
-  assert.match(booking, /new Set\(ids\)\.size!==ids\.length/);
-  assert.match(booking, /INSERT INTO diagnostic_service_booking_groups/);
-  assert.match(booking, /booking_group_id\) VALUES/);
-  assert.match(booking, /UNIQUE|new Set/);
-  assert.match(booking, /env\.DB\.batch\(statements\)/);
+  assert.ok(booking.includes('new Set(ids).size!==ids.length'));
+  assert.ok(booking.includes('INSERT INTO diagnostic_service_booking_groups'));
+  assert.ok(booking.includes('booking_group_id) VALUES'));
+  assert.ok(booking.includes('env.DB.batch(statements)'));
 });
 
 test('mixed bookings create one Home Collection job and one booking reference', () => {
-  assert.match(booking, /const reference=ref\(\)/);
-  assert.match(booking, /const homeGroup=groups\.find\(g=>g\.method==="home"\)/);
-  assert.match(booking, /if\(homeGroup\)\{/);
-  assert.match(booking, /INSERT INTO collection_jobs/);
-  assert.match(booking, /groups:groups\.map/);
+  assert.ok(booking.includes('const reference=ref()'));
+  assert.ok(booking.includes('homeGroup=groups.find(g=>g.method==="home")'));
+  assert.ok(booking.includes('if(homeGroup){'));
+  assert.ok(booking.includes('INSERT INTO collection_jobs'));
+  assert.ok(booking.includes('groups:groups.map'));
 });
 
 test('legacy single-method payload remains supported through a one-group adapter', () => {
-  assert.match(booking, /rawGroups\?rawGroups\.map/);
-  assert.match(booking, /:\[\{method:clean\(b\.fulfilmentMethod/);
-  assert.match(booking, /items:legacyItems/);
+  assert.ok(booking.includes('rawGroups?rawGroups.map'));
+  assert.ok(booking.includes(':[{method:clean(b.fulfilmentMethod'));
+  assert.ok(booking.includes('items:legacyItems'));
 });
 
 test('Admin and Collection Agent read group-specific Home Collection data', () => {
-  assert.match(worker, /home_collection_branch_id/);
-  assert.match(worker, /home_collection_date/);
-  assert.match(worker, /home_collection_time/);
-  assert.match(worker, /home_collection_tests/);
-  assert.match(worker, /bg\.fulfilment_method='home'/);
-  assert.match(worker, /g\.booking_group_id=bg\.id/);
+  for (const value of ['home_collection_branch_id','home_collection_date','home_collection_time','home_collection_tests',"bg.fulfilment_method='home'",'g.booking_group_id=bg.id']) assert.ok(worker.includes(value), value);
 });
 
 test('price-on-request offers cannot enter a priced grouped booking', () => {
-  assert.match(booking, /s\.price_paise IS NOT NULL/);
-  assert.match(booking, /offer\.price_paise===null/);
-  assert.match(booking, /confirmedPrice!==totalPrice-totalDiscount/);
+  assert.ok(booking.includes('s.price_paise IS NOT NULL'));
+  assert.ok(booking.includes('offer.price_paise===null'));
+  assert.ok(booking.includes('confirmedPrice!==totalPrice-totalDiscount'));
 });
