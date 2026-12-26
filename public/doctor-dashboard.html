@@ -63,6 +63,15 @@ const bootDoctorWorkspace=async()=>{
  try{
   const token=sessionStorage.getItem('ss_account_token');
   if(!token){say('Doctor sign-in required','Your secure Doctor session was not found in this browser tab. Please sign in again.');return;}
+  if(typeof window.bootstrapDoctorWorkspaceFromLogin==='function'){
+   let cachedIdentity=null;
+   try{cachedIdentity=JSON.parse(sessionStorage.getItem('ss_account_user')||'null');}catch{}
+   if(cachedIdentity?.role==='doctor'){
+    const fast=window.bootstrapDoctorWorkspaceFromLogin(cachedIdentity);
+    if(fast?.ok)return;
+    say('Doctor workspace could not start',fast?.error||'The Doctor workspace controller is unavailable.');return;
+   }
+  }
   if(typeof window.loadAccount!=='function'){say('Doctor workspace could not start','The account controller did not initialize. Please refresh once; if this continues, report this message.');return;}
   const result=await window.loadAccount();
   const user=window.accountUser||window.sahaysetuAccountUser;
