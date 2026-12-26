@@ -69,36 +69,6 @@
    const editor=form.closest('[data-consultation-editor]');if(editor&&d.visible)editor.hidden=false;
   });
  }
- // A dedicated, session-validated bootstrap for the standalone Doctor page.
- // The cached identity only selects the expected portal; loadAccount() must validate
- // the bearer token with /api/v1/auth/me before the Doctor shell is revealed.
- window.bootstrapDoctorWorkspaceFromLogin=function(cachedIdentity){
-  const panel=document.getElementById('doctorBootStatus');
-  const say=(heading,detail)=>{
-   if(!panel)return;
-   const title=panel.querySelector('strong'),message=panel.querySelector('p');
-   if(title)title.textContent=heading;
-   if(message)message.textContent=detail;
-  };
-  if(cachedIdentity?.role!=='doctor')return {ok:false,error:'A Doctor account is required for this workspace.'};
-  if(!sessionStorage.getItem('ss_account_token'))return {ok:false,error:'Your secure Doctor session was not found. Please sign in again.'};
-  if(typeof window.loadAccount!=='function')return {ok:false,error:'The Doctor account controller did not initialize. Refresh and try again.'};
-  say('Verifying your Doctor sign-in…','Validating your secure session and opening your dedicated workspace.');
-  Promise.resolve().then(async()=>{
-   try{
-    const result=await window.loadAccount();
-    const identity=window.sahaysetuAccountUser||window.accountUser;
-    if(result?.ok===false||identity?.role!=='doctor')throw new Error(result?.error||'This session is not linked to an active Doctor account.');
-    if(typeof window.activateDoctorPortal!=='function')throw new Error('The Doctor workspace controller did not initialize.');
-    window.activateDoctorPortal();
-    const status=document.getElementById('doctorWorkspaceRefreshStatus');
-    if(status)status.textContent='Doctor workspace ready · secure sign-in verified';
-   }catch(error){
-    say('Doctor workspace could not be opened',error?.message||'Sign-in verification failed. Please return to Doctor sign-in.');
-   }
-  });
-  return {ok:true,pending:true};
- };
  function install(){
   const ops=$('#doctorOperations');if(!ops)return;
   if(!$('#doctorAppointmentsList')){
@@ -127,7 +97,9 @@
   shellLogout();
   function shellLogout(){document.addEventListener('click',e=>{if(e.target.closest('#doctorWorkspaceLogout'))window.doctorSignOut?.();},{once:false});}
  }
- document.addEventListener('click',e=>{const b=e.target.closest('[data-doctor-section]');if(b){e.preventDefault();doctorWorkspaceSection(b.dataset.doctorSection)}});
- document.addEventListener('click',e=>{const k=e.target.closest('[data-doctor-kpi]');if(k){e.preventDefault();doctorWorkspaceSection(k.dataset.doctorKpi)}});
- install();
+ window.doctorWorkspaceSection=function(name){
+  const map={overview:'overview',appointments:'appointments',availability:'availability',profile:'overview',security:'notes'};
+  const target=map[name]||'overview';
+  document.querySelector('#doctorWorkspaceShell [data-dw-tab="'+target+'"]')?.click();
+ };
 })();
