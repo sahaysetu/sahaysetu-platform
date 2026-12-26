@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const worker = read('src/worker.js');
 const app = read('public/app.js');
+const laboratoryApp = read('public/laboratory-dashboard.js');
 const html = read('public/index.html');
 const adminCentre = read('public/admin-centre.js');
 
