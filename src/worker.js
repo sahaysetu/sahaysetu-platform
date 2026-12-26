@@ -14,7 +14,20 @@ const dec=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")+"=".repe
 async function sign(secret,payload){const k=await crypto.subtle.importKey("raw",new TextEncoder().encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);return enc(await crypto.subtle.sign("HMAC",k,new TextEncoder().encode(payload)))}
 async function verify(req,env){try{if(!env.ADMIN_SECRET)return false;const t=(req.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");const [p,s]=t.split(".");if(!p||!s||await sign(env.ADMIN_SECRET,p)!==s)return false;const x=JSON.parse(new TextDecoder().decode(dec(p)));return x.role==="admin"&&x.exp>Date.now()}catch{return false}}
 async function handle(req,env){const u=new URL(req.url),p=u.pathname,m=req.method;if(req.headers.has("Origin")&&req.headers.get("Origin")!==u.origin)return json({ok:false,message:"Cross-origin request blocked."},403);if(m==="OPTIONS")return new Response(null,{status:204,headers:{Allow:"GET, POST, PATCH, DELETE, OPTIONS"}});
-if(p==="/admin-centre.html"||p==="/admin-centre"){
+if(p==="/doctor-dashboard"||p==="/doctor-dashboard.html"){
+ if(m!=="GET"&&m!=="HEAD")return json({ok:false,message:"Doctor dashboard only supports GET."},405);
+ if(!env.ASSETS)return json({ok:false,message:"Static assets are not configured."},503);
+ const doctorAssetUrl=new URL(req.url);doctorAssetUrl.pathname="/doctor-dashboard.html";
+ const asset=await env.ASSETS.fetch(new Request(doctorAssetUrl,req));
+ const headers=new Headers(asset.headers);
+ headers.set("Content-Type","text/html; charset=utf-8");
+ headers.set("Cache-Control","no-store");
+ headers.set("X-Content-Type-Options","nosniff");
+ headers.set("Referrer-Policy","strict-origin-when-cross-origin");
+ headers.set("Permissions-Policy","camera=(), microphone=(), geolocation=()");
+ headers.set("Content-Security-Policy","default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
+ return new Response(asset.body,{status:asset.status,statusText:asset.statusText,headers});
+}if(p==="/admin-centre.html"||p==="/admin-centre"){
  if(m!=="GET"&&m!=="HEAD")return json({ok:false,message:"Admin page only supports GET."},405);
  if(!env.ASSETS)return json({ok:false,message:"Static assets are not configured."},503);
  const adminAssetUrl=new URL(req.url);adminAssetUrl.pathname="/admin-centre";
