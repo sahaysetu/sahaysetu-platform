@@ -348,6 +348,15 @@ test("Doctor workspace has one controller for entry, shell ownership and teardow
   assert.ok(app.includes("isDoctorDashboardPath()&&accountUser.role!=='doctor'"));
 });
 
+test("extensionless and .html Doctor dashboard routes both serve the standalone Doctor HTML asset", () => {
+  const routeStart = worker.indexOf('if(p==="/doctor-dashboard"||p==="/doctor-dashboard.html"){');
+  const routeEnd = worker.indexOf('if(p==="/admin-centre.html"', routeStart);
+  assert.ok(routeStart >= 0 && routeEnd > routeStart, "explicit Doctor dashboard asset route exists before the generic asset fallback");
+  const route = worker.slice(routeStart, routeEnd);
+  assert.match(route, /doctorAssetUrl\.pathname="\/doctor-dashboard\.html"/);
+  assert.match(route, /env\.ASSETS\.fetch\(new Request\(doctorAssetUrl,req\)\)/);
+  assert.match(route, /headers\.set\("Cache-Control","no-store"\)/);
+});
 test("Doctor successful login validates the bearer session directly before revealing the workspace", () => {
   assert.ok(app.includes("sessionStorage.setItem('ss_account_user'"));
   assert.ok(doctorPage.includes("const token=sessionStorage.getItem('ss_account_token')"));
