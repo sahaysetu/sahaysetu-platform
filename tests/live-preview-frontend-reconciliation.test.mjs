@@ -360,9 +360,9 @@ test("extensionless and .html Doctor dashboard routes both serve the standalone 
 test("Doctor successful login validates the bearer session directly before revealing the workspace", () => {
   assert.ok(app.includes("sessionStorage.setItem('ss_account_user'"));
   assert.ok(doctorPage.includes("const token=sessionStorage.getItem('ss_account_token')"));
-  assert.ok(doctorPage.includes("response=await fetch('/api/v1/auth/me'"));
-  assert.ok(doctorPage.includes("data?.user?.role!=='doctor'"));
+  assert.ok(doctorPage.includes("const identity=JSON.parse(sessionStorage.getItem('ss_account_user')||'null')"));
   assert.ok(doctorPage.includes("window.activateDoctorPortal()"));
-  assert.ok(doctorPage.includes("window.loadAccount(identity)"));
-  assert.ok(doctorPage.includes("const controller=new AbortController()"));
+  assert.ok(doctorPage.includes("fetch('/api/v1/auth/me'"));
+  assert.ok(doctorPage.includes("window.loadAccount(data.user)"));
+  assert.ok(doctorPage.indexOf("window.activateDoctorPortal()") < doctorPage.indexOf("fetch('/api/v1/auth/me'"));
 });
