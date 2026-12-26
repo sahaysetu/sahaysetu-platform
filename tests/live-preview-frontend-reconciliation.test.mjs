@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync } from "node:fs";
 
 const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
 const app = readFileSync(new URL("../public/app.js", import.meta.url), "utf8");
@@ -307,6 +307,14 @@ test("Doctor workspace exposes a visible sign-out action wired to the account lo
   assert.match(doctorWorkspace, /document\.querySelector\('#accountLogout'\)\?\.click\(\)/);
 });
 
+
+test("obsolete standalone Doctor role router is removed from runtime assets", () => {
+  assert.equal(existsSync(new URL("../public/doctor-role-router.js", import.meta.url)), false);
+  assert.ok(existsSync(new URL("../recovery/live-preview-reference-2026-12-21/assets/doctor-role-router.js", import.meta.url)),
+    "preserve the recovered historical reference copy for audit only");
+  assert.doesNotMatch(html, /doctor-role-router\.js/);
+  assert.match(html, /doctor-workspace\.js/);
+});
 
 test("Doctor workspace has one controller for entry, shell ownership and teardown", () => {
   assert.ok(html.includes('doctor-workspace.js?v=20261223-dedicated-portal-fix-2'));
