@@ -343,5 +343,5 @@ test("Doctor workspace has one controller for entry, shell ownership and teardow
   assert.ok(html.indexOf('doctor-workspace.js') < html.indexOf('app.js'));
   assert.ok(!doctorPage.includes("setTimeout(()=>{if(!document.body.classList.contains('doctor-dashboard-mode'))location.replace('/#join')"));
   assert.ok(app.includes("location.replace('/doctor-dashboard.html')"));
-  assert.ok(app.includes("location.pathname==='/doctor-dashboard.html'&&accountUser.role!=='doctor'"));
+  assert.ok(app.includes("isDoctorDashboardPath()&&accountUser.role!=='doctor'"));
 });
