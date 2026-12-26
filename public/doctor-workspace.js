@@ -118,7 +118,7 @@
   function shellLogout(){document.addEventListener('click',e=>{if(e.target.closest('#doctorWorkspaceLogout'))window.doctorSignOut?.();},{once:false});}
  }
  window.doctorWorkspaceSection=function(name){
-  const map={overview:'overview',appointments:'appointments',availability:'availability',profile:'overview',security:'notes'};
+  const map={overview:'overview',profile:'profile',appointments:'appointments',availability:'availability',video:'video',notes:'notes',security:'security'};
   const target=map[name]||'overview';
   document.querySelector('#doctorWorkspaceShell [data-dw-tab="'+target+'"]')?.click();
  };
