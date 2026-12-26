@@ -318,34 +318,19 @@ test("obsolete standalone Doctor role router is removed from runtime assets", ()
   assert.match(html, /doctor-workspace\.js/);
 });
 
-test("Doctor workspace has one controller for entry, shell ownership and teardown", () => {
-  assert.ok(html.includes('doctor-workspace.js?v=20261223-dedicated-portal-fix-2'));
-  assert.ok(!html.includes('doctor-role-router.js'));
-  assert.ok(doctorWorkspace.includes('window.activateDoctorPortal=function()'));
-  assert.ok(doctorWorkspace.includes('window.deactivateDoctorPortal=function()'));
-  assert.ok(doctorWorkspace.includes("shell.querySelector('#doctorWorkspaceLogout')"));
-  assert.ok(doctorWorkspace.includes("body> *:not(#doctorWorkspaceShell)"));
-  assert.ok(doctorWorkspace.includes("data-doctor-hidden"));
-  assert.ok(!doctorWorkspace.includes("document.body.replaceChildren(shell)"));
-  assert.ok(!doctorWorkspace.includes("originalBodyNodes"));
-  assert.ok(doctorPage.includes("<title>SAHAYSETU | Doctor Dashboard</title>"));
-  assert.ok(doctorPage.includes('class="doctor-standalone"'));
-  assert.ok(doctorPage.includes('id="doctorBootStatus"'));
-  assert.ok(doctorPage.includes("window.loadAccount(data.user)"));
-  assert.ok(doctorPage.includes("identity.role!=='doctor'"));
-  assert.ok(doctorPage.includes("Doctor sign-in required"));
-  const bookingSource = app;
-  assert.match(html, /<option value="diagnostic">Diagnostic service<\/option>/);assert.doesNotMatch(html, /<option value="in_person">In-person doctor appointment<\/option>/);assert.doesNotMatch(html, /<option value="video">WhatsApp video consultation request<\/option>/);assert.ok(bookingSource.includes("function openDoctorBooking(index)"));assert.ok(bookingSource.includes("DOCTOR APPOINTMENT"));assert.ok(bookingSource.includes("if(b.dataset.type==='doctor')"));
-  assert.ok(bookingSource.includes("dateInput.required=diagnostic"));
-  assert.ok(bookingSource.includes("timeSelect.required=diagnostic"));
-  assert.ok(bookingSource.includes("clinicSelect.required=false"));
-  assert.ok(bookingSource.includes("diagnostic-availability"));
-  assert.ok(doctorPage.indexOf('doctor-workspace.js') < doctorPage.indexOf('app.js'));
-  assert.ok(doctorPage.includes('app.js?v=20261226-doctor-handoff-5'));
-  assert.ok(html.indexOf('doctor-workspace.js') < html.indexOf('app.js'));
-  assert.ok(!doctorPage.includes("setTimeout(()=>{if(!document.body.classList.contains('doctor-dashboard-mode'))location.replace('/#join')"));
-  assert.ok(app.includes("location.replace('/doctor-dashboard.html')"));
-  assert.ok(app.includes("isDoctorDashboardPath()&&accountUser.role!=='doctor'"));
+test("Doctor workspace is a standalone application with a single isolated authentication controller", () => {
+  assert.ok(doctorPage.includes('id="doctorWorkspaceRoot"'));
+  assert.ok(doctorPage.includes('id="doctorOperations"'));
+  assert.ok(doctorPage.includes('doctor-dashboard-bootstrap.js'));
+  assert.ok(doctorPage.includes('doctor-workspace.js'));
+  assert.ok(doctorPage.includes('doctor-clinic-workspace.js'));
+  assert.doesNotMatch(doctorPage, /src="\\/app\\.js/);
+  assert.doesNotMatch(doctorPage, /id="siteNavigation"|id="myCartDrawer"|id="adminPanel"/);
+  assert.match(doctorWorkspace, /window.activateDoctorPortal=function\\(\\)/);
+  assert.match(doctorWorkspace, /window.deactivateDoctorPortal=function\\(\\)/);
+  assert.doesNotMatch(doctorWorkspace, /bootstrapDoctorWorkspaceFromLogin|window\\.loadAccount|MutationObserver|setInterval/);
+  assert.match(app, /location.replace\\('\/doctor-dashboard\\.html'\\)/);
+  assert.doesNotMatch(app, /isDoctorDashboardPath|identityFallback|bootstrapDoctorWorkspaceFromLogin/);
 });
 
 test("extensionless and .html Doctor dashboard routes both serve the standalone Doctor HTML asset", () => {
@@ -357,12 +342,9 @@ test("extensionless and .html Doctor dashboard routes both serve the standalone 
   assert.match(route, /env\.ASSETS\.fetch\(new Request\(doctorAssetUrl,req\)\)/);
   assert.match(route, /headers\.set\("Cache-Control","no-store"\)/);
 });
-test("Doctor successful login validates the bearer session directly before revealing the workspace", () => {
-  assert.ok(app.includes("sessionStorage.setItem('ss_account_user'"));
-  assert.ok(doctorPage.includes("const token=sessionStorage.getItem('ss_account_token')"));
-  assert.ok(doctorPage.includes("identity=JSON.parse(sessionStorage.getItem('ss_account_user')||'null')"));
-  assert.ok(doctorPage.includes("window.activateDoctorPortal()"));
-  assert.ok(doctorPage.includes("fetch('/api/v1/auth/me'"));
-  assert.ok(doctorPage.includes("window.loadAccount(data.user)"));
-  assert.ok(doctorPage.indexOf("window.activateDoctorPortal()") < doctorPage.indexOf("fetch('/api/v1/auth/me'"));
+test("Doctor workspace controller validates the real session before revealing the workspace", () => {
+  assert.match(doctorPage, /request\\('\/api\\/v1\\/auth\\/me'\\)/);
+  assert.match(doctorPage, /auth\\.user\\?\\.role!=='doctor'/);
+  assert.ok(doctorPage.indexOf("request('/api/v1/auth/me')") < doctorPage.indexOf("window.activateDoctorPortal?.()"));
+  assert.match(doctorPage, /window\\.doctorSignOut=signOut/);
 });
