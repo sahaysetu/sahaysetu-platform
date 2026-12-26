@@ -23,9 +23,9 @@ test("shared account state is initialized before startup controllers", () => {
 test("Doctor dashboard bootstrap can call the shared account loader", () => {
   assert.match(app, /window\.loadAccount\s*=\s*loadAccount\s*;/);
   assert.match(dashboard, /fetch\('\/api\/v1\/auth\/me'/);
-  assert.match(dashboard, /data\?\.user\?\.role!=='doctor'/);
+  assert.match(dashboard, /identity\.role!=='doctor'/);
   assert.match(dashboard, /window\.activateDoctorPortal\(\)/);
-  assert.match(dashboard, /window\.loadAccount\(identity\)/);
+  assert.match(dashboard, /window\.loadAccount\(data\.user\)/);
   assert.match(dashboard, /document\.addEventListener\('DOMContentLoaded',bootDoctorWorkspace/);
   assert.doesNotMatch(dashboard, /window\.addEventListener\('load'/);
   assert.ok(app.includes("if(d.user.role==='doctor'){sessionStorage.setItem('ss_account_user'"));
@@ -39,7 +39,7 @@ test("professional sign-in rejects cross-role credentials and revokes the reject
 });
 
 test("Doctor-only portal activation remains role-gated", () => {
-  assert.match(dashboard, /data\?\.user\?\.role!=='doctor'/);
+  assert.match(dashboard, /identity\.role!=='doctor'/);
   assert.match(app, /accountUser\.role==='doctor'&&providerApproved/);
 });
 
@@ -63,7 +63,7 @@ test("Doctor route detection covers both extensionless and .html Preview routes"
 test("Doctor dashboard is excluded from the shared automatic account bootstrap", () => {
   assert.match(app, /if\(!isDoctorDashboardPath\(\)\)loadAccount\(\)/);
   assert.match(app, /Doctor workspace request timed out/);
-  assert.match(dashboard, /const bootDoctorWorkspace=async\(\)=>/);
+  assert.match(dashboard, /const bootDoctorWorkspace=\(\)=>/);
   assert.match(dashboard, /fetch\('\/api\/v1\/auth\/me'/);
   assert.match(dashboard, /window\.activateDoctorPortal\(\)/);
 });
@@ -97,9 +97,9 @@ test("Doctor login persists its identity and the standalone page independently v
   assert.match(app, /api\('\/api\/v1\/account\/provider'/);
 });
 
-test("Doctor page uses the cached role only to enter a session-validated workspace bootstrap", () => {
+test("Doctor page opens the role-scoped shell immediately and revalidates the bearer session in the background", () => {
   assert.match(dashboard, /const token=sessionStorage\.getItem\('ss_account_token'\)/);
-  assert.match(dashboard, /const controller=new AbortController\(\)/);
+  assert.match(dashboard, /const controller=new AbortController\(\),timer=setTimeout/);
   assert.match(dashboard, /fetch\('\/api\/v1\/auth\/me'/);
   assert.match(dashboard, /data\?\.user\?\.role!=='doctor'/);
   assert.match(dashboard, /window\.activateDoctorPortal\(\)/);
