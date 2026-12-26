@@ -1498,3 +1498,7 @@ body.patient-account-active{overflow:hidden}
 .collection-agent-access-area>.professional-auth-heading{margin-bottom:16px}
 .collection-agent-access-area>#agentApplyForm,.collection-agent-access-area>#agent-portal{max-width:620px;margin:0 auto}
 .collection-agent-access-area #agent-portal{width:100%}
+
+/* Keep Doctor operational panels hidden until provider approval is confirmed. */
+body.doctor-dashboard-mode #doctorOperations[hidden],body.doctor-dashboard-mode #doctorOperations>.doctor-workspace-section[hidden],body.doctor-dashboard-mode #doctorOperations>.doctor-workspace-metrics[hidden]{display:none!important}
+body.doctor-dashboard-mode #doctorProviderApplication[hidden]{display:none!important}
