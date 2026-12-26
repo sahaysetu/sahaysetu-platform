@@ -60,7 +60,7 @@ test('generic diagnostic cart preserves each service branch across account sync 
   assert.match(route, /diagnostic_cart_service_items\(user_id,provider_id,centre_service_id,branch_id\)/);
   assert.match(route, /COALESCE\(ci\.branch_id,s\.branch_id\) branch_id/);
   assert.match(route, /COALESCE\(cb\.name,b\.name\) branch_name/);
-  assert.match(app, /items:diagnosticCart\.map\(x=>\(\{serviceId:x\.serviceId\|\|x\.id,branchId:x\.branchId\|\|null\}\)\)/);
+  assert.match(app, /items:items\.map\(x=>\(\{serviceId:x\.serviceId\|\|x\.id,branchId:x\.branchId\|\|null\}\)\)/);\n  assert.match(app, /let diagnosticCartSyncQueue=Promise\.resolve\(\)/);\n  assert.match(app, /diagnosticCartRevision===revisionAtRequest/);
   assert.match(app, /branchId:x\.branch_id\|\|null/);
   assert.match(app, /branchName:x\.branch_name\|\|''/);
   assert.match(app, /data-branch-name="'\+esc\(x\.branch_name\|\|''\)\+'"/);
