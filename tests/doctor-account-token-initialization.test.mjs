@@ -49,7 +49,7 @@ test("Doctor availability loading cannot block the dedicated dashboard handoff",
   assert.doesNotMatch(segment, /await window\.loadDoctorClinicWorkspace\(\)/);
 });
 test("Doctor route detection covers both extensionless and .html Preview routes", () => {
-  assert.match(app, /const isDoctorDashboardPath=\(\)=>\^\\\/doctor-dashboard\(\?:\\\.html\)\?\\\/?\$\/\.test\(location\.pathname\)/);
+  assert.ok(app.includes("const isDoctorDashboardPath=()=>/^\\/doctor-dashboard(?:\\.html)?\\/?$/.test(location.pathname);"));
   assert.match(app, /if\(!isDoctorDashboardPath\(\)\)loadAccount\(\)/);
   assert.match(app, /if\(isDoctorDashboardPath\(\)&&accountUser\.role!=='doctor'\)/);
   assert.match(app, /const doctorPage=isDoctorDashboardPath\(\)/);
