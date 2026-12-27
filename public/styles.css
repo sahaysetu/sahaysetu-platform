@@ -1595,3 +1595,36 @@ body.patient-account-active{overflow:hidden}
  .patient-workspace-shell{padding-top:env(safe-area-inset-top)}
  .patient-workspace-sidebar{padding-bottom:calc(8px + env(safe-area-inset-bottom))}
 }
+
+
+/* Compact, centre-scoped diagnostic catalogue */
+.centre-service-search{display:grid;gap:8px;padding:0 10px 10px}
+.centre-test-search-toggle{justify-self:start;min-height:36px;padding:8px 12px;font-size:12px}
+.centre-test-search-field{display:block}
+.centre-test-search-field[hidden]{display:none}
+.centre-test-search-field input{width:100%;min-height:42px;padding:10px 12px;border:1px solid #cbdedb;border-radius:10px;background:#fff;color:var(--ink);font:inherit;font-size:13px}
+.centre-test-item{border:1px solid #dce8e6;border-radius:11px;background:#fff;overflow:hidden}
+.centre-test-item>summary{list-style:none;cursor:pointer}
+.centre-test-item>summary::-webkit-details-marker{display:none}
+.centre-test-compact{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 10px;padding:11px 12px}
+.centre-test-name{min-width:0;color:var(--navy);font-size:13px;font-weight:750;line-height:1.35}
+.centre-test-price-row{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap}
+.centre-test-price-row .discount-bubble{font-size:10px;padding:4px 7px}
+.centre-test-price-row .centre-test-original{color:var(--muted);font-size:11px}
+.centre-test-price-row .final-price{font-size:15px;white-space:nowrap}
+.centre-test-tap{grid-column:1/-1;color:var(--muted);font-size:10px}
+.centre-test-item>summary:after{content:"＋";grid-column:2;grid-row:1/3;color:var(--teal);font-size:17px;align-self:center}
+.centre-test-item[open]>summary:after{content:"−"}
+.centre-test-item[open]>.centre-test-expanded{padding:0 9px 9px}
+.centre-test-expanded .comparison-card{padding:10px;border-radius:9px;background:#fbfdfd;box-shadow:none;gap:7px}
+.centre-test-expanded .comparison-card>b{font-size:13px}
+.centre-test-expanded .comparison-card .final-price{font-size:1.1rem}
+.centre-test-expanded .comparison-card .btn{font-size:12px;padding:10px}
+.centre-test-no-results{padding:8px 3px;font-size:12px}
+.centre-test-item[hidden]{display:none}
+@media(max-width:520px){
+ .centre-test-compact{grid-template-columns:minmax(0,1fr) auto;gap:5px 6px;padding:10px}
+ .centre-test-name{font-size:12px}
+ .centre-test-price-row{gap:5px}
+ .centre-test-price-row .final-price{font-size:14px}
+}
