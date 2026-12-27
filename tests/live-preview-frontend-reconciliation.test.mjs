@@ -401,6 +401,6 @@ test("patient-facing booking entry points replace the retired generic service-re
   assert.match(app, /data-patient-home-target="diagnostics">Search Tests/);
   assert.doesNotMatch(app, /data-patient-home-target="request"/);
   assert.match(app, /Total bookings/);
-  assert.match(app, /<span>▣<\\/span>My Bookings/);
+  assert.ok(app.includes('<span>▣</span>My Bookings'));
   assert.doesNotMatch(app, /href="#request"|Request diagnostic service|legacy test type/);
 });
