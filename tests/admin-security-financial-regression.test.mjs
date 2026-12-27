@@ -994,8 +994,8 @@ test("patient account tracking omits internal diagnostic staff notes while retai
 
 
 test("patient diagnostic journey follows the latest known milestone and ignores terminal non-milestone events", () => {
-  assert.match(app, /const latestKnownEvent=\\[\\.\\.\\.normalized\\]\\.reverse\\(\\)\\.find\\(event=>stages\\.some\\(stage=>stage\\.status===event\\.status\\)\\)/);
-  assert.match(app, /let latestIndex=stages\\.findIndex\\(stage=>stage\\.status===latestKnownEvent\\?\\.status\\)/);
+  assert.ok(app.includes("const latestKnownEvent=[...normalized].reverse().find(event=>stages.some(stage=>stage.status===event.status))"));
+  assert.ok(app.includes("let latestIndex=stages.findIndex(stage=>stage.status===latestKnownEvent?.status)"));
   assert.ok(!app.includes("const latestIndex=Math.max(-1,...diagnosticJourneyStages)"));
 });
 
@@ -1013,8 +1013,8 @@ test("public and patient-account tracking explicitly explain cancelled and rejec
 
 
 test("patient diagnostic journey retains the last valid milestone when cancellation is the terminal event", () => {
-  assert.match(app, /const latestKnownEvent=\[\.\.\.normalized\]\.reverse\(\)\.find\(event=>diagnosticJourneyStages\.some\(stage=>stage\.status===event\.status\)\)/);
-  assert.match(app, /const latestIndex=diagnosticJourneyStages\.findIndex\(stage=>stage\.status===latestKnownEvent\?\.status\)/);
+  assert.ok(app.includes("const latestKnownEvent=[...normalized].reverse().find(event=>stages.some(stage=>stage.status===event.status))"));
+  assert.ok(app.includes("let latestIndex=stages.findIndex(stage=>stage.status===latestKnownEvent?.status)"));
 });
 
 test("patient account centre recognises report_ready even when the legacy report timestamp is absent", () => {
