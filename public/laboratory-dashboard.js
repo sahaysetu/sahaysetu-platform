@@ -5,6 +5,25 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const headers=()=>token?({Authorization:'Bearer '+token}):({});
 async function api(path,options={}){const r=await fetch(path,{...options,cache:'no-store',headers:{...(options.body?{'Content-Type':'application/json'}:{}),...headers(),...(options.headers||{})}});let d={};try{d=await r.json()}catch{throw Error('Unexpected server response.')}if(!r.ok||d.ok===false)throw Error(d.message||'Request failed ('+r.status+').');return d}
 function notice(id,text,ok=false){const e=$(id);if(e){e.textContent=text;e.className='lab-auth-message '+(ok?'success':'error')}}
+document.addEventListener('submit',async e=>{
+ const form=e.target;
+ if(!form||form.id!=='laboratoryApplyForm')return;
+ e.preventDefault();
+ const button=form.querySelector('button[type="submit"],button:not([type])');
+ if(button){button.disabled=true;button.textContent='Submitting application…'}
+ notice('#laboratoryApplyMessage','Sending your application to SAHAYSETU Admin…');
+ try{
+  const payload=Object.fromEntries(new FormData(form));
+  const result=await api('/api/v1/account/applications',{method:'POST',body:JSON.stringify(payload)});
+  notice('#laboratoryApplyMessage','Application submitted successfully. Reference: '+result.reference+'. Admin review and activation are now required.',true);
+  form.hidden=true;
+  await refresh();
+ }catch(error){
+  notice('#laboratoryApplyMessage','Application was not submitted: '+(error?.message||'Please try again.'));
+ }finally{
+  if(button){button.disabled=false;button.textContent='Submit laboratory application'}
+ }
+},true);
 function authView(view){$('#labAuthRoot').hidden=false;$('#laboratoryRoot').hidden=true;$('#labBootStatus').hidden=true;$('#labLoginForm').hidden=view!=='login';$('#labRegisterForm').hidden=view!=='register';$('#labForgotForm').hidden=view!=='forgot';$('#labShowLogin').setAttribute('aria-pressed',String(view==='login'));$('#labShowRegister').setAttribute('aria-pressed',String(view==='register'));$('#labAuthTitle').textContent=view==='register'?'Create laboratory account':view==='forgot'?'Password recovery':'Laboratory sign in';$('#labAuthDescription').textContent=view==='register'?'Create an account for your diagnostic laboratory. Admin review is required before publication.':view==='forgot'?'Request a password reset through independent identity verification.':'Sign in to manage your diagnostic centre’s orders and operations.'}
 function showPage(name){const labels={overview:['Overview','Your laboratory operations at a glance.'],orders:['Patient orders','Review bookings, patient details and sample-to-report progress.'],schedule:['Published schedules','View the operating schedules published by SAHAYSETU Admin.'],analytics:['Analytics','Patient-wise, date-wise and test-wise order volumes.'],application:['Profile & verification','Manage your facility details and application status.'],security:['Account security','Update your registered details and password.']};const [title,sub]=labels[name]||labels.overview;$('#labPageTitle').textContent=title;$('#labPageSubtitle').textContent=sub;document.querySelectorAll('[data-lab-panel]').forEach(x=>x.hidden=x.dataset.labPanel!==name);document.querySelectorAll('[data-lab-view]').forEach(x=>x.classList.toggle('active',x.dataset.labView===name));}
 async function loadLaboratoryScheduleReadOnly(){
@@ -89,7 +108,7 @@ $('#labShowLogin').addEventListener('click',()=>authView('login'));$('#labBackTo
 $('#labLoginForm').addEventListener('submit',async e=>{e.preventDefault();const b=e.currentTarget.querySelector('button[type=submit]');b.disabled=true;b.textContent='Verifying…';try{const d=await api('/api/v1/auth/login',{method:'POST',body:JSON.stringify(Object.fromEntries(new FormData(e.currentTarget))),headers:{}});if(d.user?.role!=='laboratory'){if(d.token)await fetch('/api/v1/auth/logout',{method:'POST',headers:{Authorization:'Bearer '+d.token}});throw Error('This is Diagnostic Laboratory-only access. Please use a laboratory account.')}token=d.token;sessionStorage.setItem(TOKEN,token);sessionStorage.setItem(USER,JSON.stringify(d.user));location.replace('/laboratory-dashboard.html')}catch(x){notice('#labLoginMessage',x.message)}finally{b.disabled=false;b.textContent='Sign in to Laboratory Operations'}});
 $('#labRegisterForm').addEventListener('submit',async e=>{e.preventDefault();const b=e.currentTarget.querySelector('button[type=submit]');b.disabled=true;try{const payload=Object.fromEntries(new FormData(e.currentTarget));payload.role='laboratory';const d=await api('/api/v1/provider/register',{method:'POST',body:JSON.stringify(payload),headers:{}});if(d.user?.role!=='laboratory')throw Error('The server did not create a laboratory account.');token=d.token;sessionStorage.setItem(TOKEN,token);sessionStorage.setItem(USER,JSON.stringify(d.user));location.replace('/laboratory-dashboard.html')}catch(x){notice('#labRegisterMessage',x.message)}finally{b.disabled=false}});
 $('#labForgotForm').addEventListener('submit',async e=>{e.preventDefault();try{const payload=Object.fromEntries(new FormData(e.currentTarget));payload.manualRecoveryConsent=e.currentTarget.elements.manualRecoveryConsent.checked;const d=await api('/api/v1/auth/forgot-password',{method:'POST',body:JSON.stringify(payload),headers:{}});notice('#labForgotMessage',d.message||'Recovery request submitted.',true);e.currentTarget.reset()}catch(x){notice('#labForgotMessage',x.message)}});
-$('#laboratoryApplyForm').addEventListener('submit',async e=>{e.preventDefault();const b=e.currentTarget.querySelector('button[type=submit]');b.disabled=true;try{const d=await api('/api/v1/account/applications',{method:'POST',body:JSON.stringify(Object.fromEntries(new FormData(e.currentTarget)))});notice('#laboratoryApplyMessage','Application submitted. Reference: '+d.reference+'. Admin review and activation are required before operations are enabled.',true);e.currentTarget.hidden=true;await refresh()}catch(x){notice('#laboratoryApplyMessage',x.message)}finally{b.disabled=false}});
+
 $('#labProfileForm').addEventListener('submit',async e=>{e.preventDefault();try{await api('/api/v1/account/profile',{method:'PATCH',body:JSON.stringify(Object.fromEntries(new FormData(e.currentTarget)))});notice('#labProfileMessage','Account details updated. Sign out and sign in again to refresh all account details.',true)}catch(x){notice('#labProfileMessage',x.message)}});
 $('#labPasswordForm').addEventListener('submit',async e=>{e.preventDefault();const form=e.currentTarget,b=form.querySelector('button');b.disabled=true;try{const d=await api('/api/v1/auth/change-password',{method:'POST',body:JSON.stringify(Object.fromEntries(new FormData(form)))});notice('#labPasswordMessage',d.message||'Password updated. Sign in again.',true);await signOut()}catch(x){notice('#labPasswordMessage',x.message)}finally{b.disabled=false}});
 document.addEventListener('click',e=>{
