@@ -1674,3 +1674,12 @@ body.patient-account-active{overflow:hidden}
 .doctor-service-journey h4{margin:0 0 8px;font-size:12px;color:#1d4350}
 .doctor-service-journey .lab-history{margin:0}
 @media(max-width:520px){.medical-journey,.ssj-card{padding:12px}.medical-journey-item,.ssj-stage{grid-template-columns:30px minmax(0,1fr) auto;gap:8px}.medical-journey-marker,.ssj-marker{width:30px;height:30px}.medical-journey-item:not(:last-child):before,.ssj-stage:not(:last-child):before{left:14px}.medical-journey-copy>b,.ssj-stage-body>b{font-size:12px}.medical-journey-state,.ssj-stage-state{font-size:9px;padding:4px 6px}.ssj-stage-detail{font-size:9px}}
+
+
+.diagnostic-history{margin:12px 0;padding:0;list-style:none;display:grid;gap:0}
+.diagnostic-history>li{position:relative;display:grid;grid-template-columns:18px minmax(0,1fr);gap:8px;padding:7px 0;color:#314b58;font-size:12px}
+.diagnostic-history>li:before{content:"";grid-column:1;grid-row:1;width:10px;height:10px;margin:4px;border-radius:50%;background:#d9e4e5;z-index:1}
+.diagnostic-history>li:not(:last-child):after{content:"";position:absolute;left:8px;top:20px;bottom:-8px;width:2px;background:#dfe8e8}
+.diagnostic-history>li>b,.diagnostic-history>li>small,.diagnostic-history>li>p{grid-column:2}
+.diagnostic-history>li>small{font-size:10px;color:#78888e}
+.diagnostic-history>li>p{margin:2px 0 0;color:#61747a}
