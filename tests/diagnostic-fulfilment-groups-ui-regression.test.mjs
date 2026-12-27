@@ -21,6 +21,12 @@ test('patient checkout groups tests automatically and schedules each familiar se
   assert.match(app, /data-group-branch/);
   assert.match(app, /data-group-address/);
   assert.match(app, /function collectDiagnosticCheckoutGroups\(/);
+  assert.match(app, /id='checkoutAuthMode'/);
+  assert.match(app, /setDiagnosticCheckoutPanel\(login,true,'block'\)/);
+  assert.match(app, /setDiagnosticCheckoutPanel\(register,false,'block'\)/);
+  assert.match(app, /groupSchedules\[method\]/);
+  assert.match(app, /pendingSchedule\.date/);
+  assert.match(app, /pendingSchedule\.time/);
   assert.match(app, /String\(branchIds\[0\]\)!==String\(branch\.value\)/);
   assert.match(app, /String\(state\.branchId\)!==String\(branch\.value\)/);
   assert.match(app, /diagnosticCheckoutReviewSnapshot=\{cart:diagnosticCart\.map\(x=>\(\{\.\.\.x\}\)\),groups:collected\.groups/);
