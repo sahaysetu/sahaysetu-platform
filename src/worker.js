@@ -797,7 +797,7 @@ if(p==="/api/v1/track"&&m==="POST"){
     env.DB.prepare("SELECT test_name_snapshot FROM diagnostic_order_items WHERE request_ref=? ORDER BY created_at").bind(r.reference).all(),
     env.DB.prepare("SELECT service_name_snapshot,requirement_snapshot_json,booking_group_id FROM diagnostic_order_service_items WHERE request_ref=? ORDER BY created_at").bind(r.reference).all(),
     env.DB.prepare("SELECT status,created_at FROM diagnostic_status_history WHERE request_ref=? ORDER BY created_at,id").bind(r.reference).all(),
-    env.DB.prepare("SELECT bg.id,bg.fulfilment_method,bg.branch_id,b.name branch_name,bg.preferred_date,bg.preferred_time,bg.collection_address FROM diagnostic_service_booking_groups bg LEFT JOIN diagnostic_centre_branches b ON b.id=bg.branch_id AND b.provider_id=bg.provider_id WHERE bg.request_ref=? ORDER BY CASE bg.fulfilment_method WHEN 'home' THEN 0 ELSE 1 END").bind(r.reference).all()
+    env.DB.prepare("SELECT bg.id,bg.fulfilment_method,bg.branch_id,b.name branch_name,bg.preferred_date,bg.preferred_time FROM diagnostic_service_booking_groups bg LEFT JOIN diagnostic_centre_branches b ON b.id=bg.branch_id AND b.provider_id=bg.provider_id WHERE bg.request_ref=? ORDER BY CASE bg.fulfilment_method WHEN 'home' THEN 0 ELSE 1 END").bind(r.reference).all()
    ]);
    r.tests=[...(items.results||[]).map(x=>x.test_name_snapshot)].filter(Boolean);r.tests=[...(r.tests||[]),...(genericItems.results||[]).map(x=>x.service_name_snapshot)].filter(Boolean);
    if(!r.tests.length&&d.lab_test_id){const legacy=await env.DB.prepare("SELECT test_name FROM lab_tests WHERE id=?").bind(d.lab_test_id).first();if(legacy)r.tests=[legacy.test_name]}
