@@ -56,3 +56,15 @@ test('restoring a signed-in patient account cart preserves each locally selected
   assert.match(app, /selectedMethod,kind:'service'/);
   assert.match(app, /diagnosticCart\.filter\(x=>\(x\.selectedMethod\|\|\(!x\.visit\?'home':'visit'\)\)===method\)/);
 });
+
+test('diagnostic checkout uses the available modal width and places fulfilment groups side by side on wide screens', () => {
+  assert.match(app, /setDiagnosticCheckoutPanel\(\$\('#requestForm'\),true,'flex'\)/);
+  assert.match(app, /setDiagnosticCheckoutPanel\(form,true,'flex'\)/);
+  assert.match(app, /diagnosticCheckoutShell\.style\.width='min\(1100px,calc\(100vw - 32px\)\)'/);
+  assert.match(app, /host\.dataset\.groupCount=String\(groups\.length\)/);
+  assert.match(admin, /Diagnostic Centre/);
+  const styles = readFileSync(new URL('../public/styles.css', import.meta.url), 'utf8');
+  assert.match(styles, /#requestForm\.diagnostic-checkout-form>#diagnosticGroupSchedulers\{display:grid!important;grid-template-columns:minmax\(0,1fr\)!important/);
+  assert.match(styles, /@media\(min-width:820px\)[\s\S]*data-group-count="2"[\s\S]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(styles, /@media\(max-width:640px\)[\s\S]*#requestForm\.diagnostic-checkout-form>#diagnosticGroupSchedulers/);
+});
