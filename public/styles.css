@@ -1683,3 +1683,10 @@ body.patient-account-active{overflow:hidden}
 .diagnostic-history>li>b,.diagnostic-history>li>small,.diagnostic-history>li>p{grid-column:2}
 .diagnostic-history>li>small{font-size:10px;color:#78888e}
 .diagnostic-history>li>p{margin:2px 0 0;color:#61747a}
+
+
+.medical-journey-stage-button{position:relative;z-index:1;display:grid;width:100%;grid-template-columns:32px minmax(0,1fr) auto;align-items:start;gap:10px;padding:0;border:0;background:transparent;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.medical-journey-stage-button:disabled{cursor:default}
+.medical-journey-stage-button:focus-visible{outline:3px solid #55b7ad;outline-offset:3px;border-radius:8px}
+.medical-journey-stage-button .medical-journey-state{align-self:center}
+@media(max-width:520px){.medical-journey-stage-button{grid-template-columns:30px minmax(0,1fr) auto;gap:8px}}
