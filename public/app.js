@@ -562,7 +562,7 @@ function diagnosticHistoryMarkup(events,reference='',labName='',fulfilmentMethod
  const markup=stages.map((stage,i)=>{
   const event=byStatus.get(stage.status),state=event?(i===latestIndex?'current':'complete'):'upcoming';
   const timestamp=event?.created_at||'Upcoming';
-  return '<button type="button" class="medical-journey-stage '+state+'" '+(event?'data-track-event="'+esc(String(event._sourceIndex??normalized.indexOf(event)))+'" data-track-ref="'+esc(reference)+'"':'disabled')+' aria-label="'+esc(stage.label+(event?' · '+timestamp:' · Upcoming'))+'"><span class="medical-journey-icon">'+stage.icon+'</span><b>'+esc(stage.label)+'</b><small>'+esc(timestamp)+'</small></button>';
+  return '<button type="button" class="medical-journey-stage '+state+'" '+(event&&event._sourceIndex!==undefined?'data-track-event="'+esc(String(event._sourceIndex))+'" data-track-ref="'+esc(reference)+'"':'disabled')+' aria-label="'+esc(stage.label+(event?' · '+timestamp:' · Upcoming'))+'"><span class="medical-journey-icon">'+stage.icon+'</span><b>'+esc(stage.label)+'</b><small>'+esc(timestamp)+'</small></button>';
  }).join('');
  const progress=Math.max(0,Math.min(100,(latestIndex/Math.max(1,stages.length-1))*100));
  const pulsePath='M59 14 H105 L113 2 L121 26 L129 14 H232 L240 2 L248 26 L256 14 H359 L367 2 L375 26 L383 14 H486 L494 2 L502 26 L510 14 H613 L621 2 L629 26 L637 14 H740 L748 2 L756 26 L764 14 H867 L875 2 L883 26 L891 14 H994 L1002 2 L1010 26 L1018 14 H1061';
