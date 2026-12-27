@@ -94,7 +94,7 @@ test('patient booking account renders one booking with separate Home Collection 
   assert.match(app, /This order goes directly to/);
   assert.match(app, /diagnosticHistoryMarkup\(g\.tracking_history\|\|\[\],r\.reference,diagnosticCentreName\(r\),method,r\.status\)/);
   assert.match(app, /const diagnosticCentreVisitStages=\[/);
-  assert.match(app, /const allowed=isVisit\?\['confirmed','patient_arrived','procedure_going_on','report_ready'\]/);
+  assert.match(app, /const stages=isVisit\\?diagnosticCentreVisitStages:diagnosticJourneyStages/);
 });
 
 test('patient service names are rendered as text instead of JavaScript object coercion', () => {
