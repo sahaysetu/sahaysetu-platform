@@ -119,10 +119,9 @@ test("Agent sign-in revokes a newly issued staff session when the account role i
   assert.match(loginHandler, /Authorization:'Bearer '\+d\.token/);
 });
 
-test("rejected agent assignment is recorded by the Worker and rendered as awaiting reassignment", () => {
-  assert.match(journey, /agent_assignment_rejected:'agent_assigned'/);
-  assert.match(journey, /agent_assignment_rejected:'Agent declined assignment — awaiting reassignment'/);
-  assert.match(journey, /titleForStatus\[e\.status\]/);
+test("rejected agent assignment remains auditable while shared journey uses approved milestone wording", () => {
+  assert.match(journey, /agent_assignment_rejected/);
+  assert.match(journey, /Agent Assignment/);
   const response = route('if(p==="/api/v1/agent/job/respond"&&m==="POST")', 'if(p==="/api/v1/admin/staff"&&m==="POST")');
   assert.match(response, /UPDATE collection_jobs SET status='unassigned'/);
   assert.match(response, /agent_assignment_rejected/);
@@ -246,7 +245,7 @@ test("Patient Account modal traps keyboard focus and supports backdrop dismissal
 });
 
 test("Homepage cache-busts the updated authentication and account-modal controller", () => {
-  assert.match(html, /app\.js\?v=patient-booking-journey-20261228-1/);
+  assert.match(html, /app\.js\?v=approved-service-journey-20261228-1/);
 });
 
 test("Guest diagnostic checkout bypasses premature native validation and opens in-modal patient access", () => {
@@ -403,4 +402,28 @@ test("patient-facing booking entry points replace the retired generic service-re
   assert.match(app, /Total bookings/);
   assert.ok(app.includes('<span>▣</span>My Bookings'));
   assert.doesNotMatch(app, /href="#request"|Request diagnostic service|legacy test type/);
+});
+
+test("patient diagnostic timelines use only the approved Home Collection and Centre Visit milestones", () => {
+  for (const label of ["Service Confirmed", "Agent Assignment", "On the way", "Arrived", "Procedure done", "Procedure going on", "Report Ready", "Patient Arrived"]) {
+    assert.ok(app.includes(label), "missing approved journey label " + label);
+  }
+  for (const retired of ["Booking received", "Booking confirmed", "Sample collected at centre", "Testing in progress", "Testing completed", "Received at lab", "Agent assigned"]) {
+    assert.ok(!app.includes(retired), "retired patient-facing journey wording remains: " + retired);
+  }
+  assert.match(app, /const diagnosticCentreVisitStages=\[\s*\{status:'confirmed'/);
+  assert.match(app, /const diagnosticJourneyStages=\[\s*\{status:'confirmed'/);
+  assert.match(css, /--journey-count/);
+});
+
+test("Laboratory and Collection Agent dashboards use the approved operational journey wording", () => {
+  for (const label of ["Service Confirmed", "Patient Arrived", "Procedure going on", "Report Ready"]) {
+    assert.ok(laboratoryPageController.includes(label), "missing laboratory label " + label);
+  }
+  for (const label of ["Agent Assignment", "On the way", "Arrived", "Procedure done"]) {
+    assert.ok(app.includes(label), "missing Collection Agent label " + label);
+  }
+  assert.ok(journey.includes("Centre Visit"));
+  assert.ok(journey.includes("Home Collection"));
+  assert.ok(journey.includes("Report Ready"));
 });
