@@ -1738,3 +1738,45 @@ body.patient-account-active{overflow:hidden}
 #trackResult .medical-journey-item.upcoming .medical-journey-state{background:#f1f3f4;color:#879398}
 #trackResult .medical-journey-stage-button{display:grid;width:100%;grid-template-columns:34px minmax(0,1fr) auto;align-items:start;gap:11px;padding:0;border:0;background:transparent;text-align:left;color:inherit;font:inherit;cursor:default}
 @media(max-width:520px){#trackResult .medical-journey{padding:13px}#trackResult .medical-journey-item{grid-template-columns:30px minmax(0,1fr) auto;gap:8px}#trackResult .medical-journey-marker{width:30px;height:30px}#trackResult .medical-journey-item:not(:last-child):before{left:14px;top:35px}#trackResult .medical-journey-state{font-size:9px;padding:4px 6px}}
+
+
+/* Provider Service Journey: match the clean vertical milestone design used in Track Booking. */
+.ssj-card{margin:14px 0;padding:16px 18px;border:1px solid #d8e5e4;border-radius:15px;background:#f8fbfa;color:#173d50;box-shadow:none}
+.ssj-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px}
+.ssj-head h3{margin:0 0 3px;font-size:16px;line-height:1.35;color:#203e4b}
+.ssj-centre{margin:0;color:#52666d;font-size:12px;line-height:1.45}
+.ssj-centre b{font-weight:750;color:#263f4b}
+.ssj-live{flex:0 0 auto;font-size:11px;font-weight:800;color:#14756e;background:#edf8f4;border:1px solid #d6ebe2;border-radius:20px;padding:7px 10px;white-space:nowrap}
+.ssj-timeline{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:0}
+.ssj-stage,.ssj-stage.done,.ssj-stage.current,.ssj-stage.upcoming{
+ position:relative;display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:start;gap:11px;
+ min-width:0;min-height:0;flex:initial;padding:9px 0;border:0!important;border-radius:0!important;
+ background:transparent!important;color:inherit!important;box-shadow:none!important;
+ font:inherit;cursor:default!important;justify-content:initial;
+}
+.ssj-stage:not(:last-child):before{content:"";position:absolute;z-index:0;left:16px;top:41px;bottom:-9px;width:2px;background:#dce5e6}
+.ssj-stage.done:not(:last-child):before{background:#35a477}
+.ssj-marker{position:relative;z-index:1;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#f0f3f4;color:#9aa7ab;border:1px solid #dce4e6;font-size:14px;font-weight:850}
+.ssj-stage.done .ssj-marker{background:#d9f3e5;color:#168653;border:1px solid #a7dfc2}
+.ssj-stage.current .ssj-marker{background:#dff5f2;color:#087f78;border:2px solid #15998b;box-shadow:0 0 0 2px #15998b18}
+.ssj-stage-body{display:flex;flex-direction:column;gap:3px;min-width:0;padding-top:3px}
+.ssj-stage-body>b{font-size:13px;line-height:1.4;color:#263f4b;font-weight:750}
+.ssj-stage.done .ssj-stage-body>b{color:#168653;font-weight:750}
+.ssj-stage.current .ssj-stage-body>b{color:#087f78;font-weight:850}
+.ssj-stage.upcoming .ssj-stage-body>b{color:#879398;font-weight:600}
+.ssj-stage-body>small{font-size:11px;color:#7b898e;line-height:1.4}
+.ssj-stage.upcoming .ssj-stage-body>small{color:#98a3a7}
+.ssj-stage-state{align-self:center;border-radius:30px;padding:5px 9px;background:#f1f3f4;color:#879398;font-size:10px;font-weight:750;white-space:nowrap}
+.ssj-stage.done .ssj-stage-state{background:#e0f4e9;color:#18845b}
+.ssj-stage.current .ssj-stage-state{background:#e2f1fb;color:#286c91}
+.ssj-stage-detail{display:none!important}
+.ssj-embed .ssj-card{margin:0;padding:16px 18px;box-shadow:none}
+#adminJourneyModal .ssj-modal-box{width:min(900px,100%);max-height:90vh;overflow:auto}
+@media(max-width:600px){
+ .ssj-card,.ssj-embed .ssj-card{padding:13px}
+ .ssj-stage,.ssj-stage.done,.ssj-stage.current,.ssj-stage.upcoming{grid-template-columns:30px minmax(0,1fr) auto;gap:8px;padding:8px 0}
+ .ssj-marker{width:30px;height:30px}
+ .ssj-stage:not(:last-child):before{left:14px;top:36px;bottom:-8px}
+ .ssj-stage-state{font-size:9px;padding:4px 6px}
+ .ssj-centre{font-size:11px}
+}
