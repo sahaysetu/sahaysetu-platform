@@ -1,54 +1,68 @@
-/* SAHAYSETU reusable medical ECG journey tracker — adapts to the existing live event ledger. */
+/* Shared SAHAYSETU journey tracker. Keeps legacy database status keys internal while showing approved patient-facing milestones. */
 (()=> {
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const stages=[
-  ['booking_received','Booking received','clipboard'],
-  ['lab_accepted','Booking confirmed','calendar'],
-  ['agent_assigned','Agent assignment','user'],
-  ['agent_en_route','Agent on the way','route'],
-  ['agent_arrived','Agent arrived','pin'],
-  ['sample_collected','Sample collected','tube'],
-  ['sample_received','Received at laboratory','building'],
-  ['testing','Testing in progress','microscope'],
-  ['report_ready','Report ready','report']
+ const homeStages=[
+  ['confirmed','Service Confirmed','✓'],
+  ['agent_assigned','Agent Assignment','♙'],
+  ['en_route','On the way','➜'],
+  ['arrived','Arrived','⌖'],
+  ['sample_collected','Procedure done','◉'],
+  ['processing','Procedure going on','⚕'],
+  ['report_ready','Report Ready','▣']
  ];
- const icons={clipboard:'▤',calendar:'▦',user:'♙',route:'⌖',pin:'⌖',tube:'◉',building:'▥',microscope:'⚕',report:'▧'};
- const stageForStatus={requested:'booking_received',accepted:'lab_accepted',confirmed:'lab_accepted',agent_assigned:'agent_assigned',agent_assignment_rejected:'agent_assigned',en_route:'agent_en_route',arrived:'agent_arrived',sample_collected:'sample_collected',sample_received:'sample_received',sampling_done:'sample_collected',processing:'testing',test_done:'testing',report_ready:'report_ready'};
- const titleForStatus={requested:'Booking received',accepted:'Booking confirmed',agent_assigned:'Agent assigned',agent_assignment_rejected:'Agent declined assignment — awaiting reassignment',en_route:'Agent on the way',arrived:'Agent arrived',payment_done:'Cash payment confirmed',sample_collected:'Sample collected',sample_received:'Sample received at laboratory',sampling_done:'Sample collection confirmed at laboratory',processing:'Testing in progress',test_done:'Testing completed',report_ready:'Report ready',cancelled:'Booking cancelled'};
- function normalize(item){
-  const raw=Array.isArray(item.events)?item.events:(Array.isArray(item.tracking_history)?item.tracking_history:[]);
-  const events=raw.map((e,i)=>({id:e.id??(String(e.status||e.stage_key||'event')+'-'+i),stage_key:e.stage_key||stageForStatus[e.status]||null,title:e.title||titleForStatus[e.status]||String(e.status||'Update').replaceAll('_',' '),created_at:e.created_at||'',updated_by:e.updated_by||e.actor_role||'System',responsible:e.responsible||e.actor_role||'SAHAYSETU',details:e.details||e.note||'No additional details recorded.'}));
-  const latest=[...events].reverse().find(e=>e.stage_key);
-  const current=latest?.stage_key||stageForStatus[item.tracking_status]||stageForStatus[item.sample_status]||stageForStatus[item.status]||'booking_received';
-  const idx=Math.max(0,stages.findIndex(s=>s[0]===current));
-  return {events,idx};
+ const visitStages=[
+  ['confirmed','Service Confirmed','✓'],
+  ['patient_arrived','Patient Arrived','⌖'],
+  ['procedure_going_on','Procedure going on','⚕'],
+  ['report_ready','Report Ready','▣']
+ ];
+ const aliases={accepted:'confirmed',confirmed:'confirmed',lab_accepted:'confirmed',booking_confirmed:'confirmed',agent_assignment:'agent_assigned',agent_en_route:'en_route',agent_arrived:'arrived',collection_agent_arrived:'arrived',sampling_done:'sample_collected',sample_received:'processing',lab_sample_received:'processing',sample_received_at_lab:'processing',testing:'processing',test_in_progress:'processing',test_done:'processing',test_completed:'processing',report_prepared:'report_ready'};
+ const icon={};
+ function normalize(events,method,requestStatus){
+  const isVisit=method==='visit';
+  const allowed=new Set((isVisit?visitStages:homeStages).map(x=>x[0]));
+  const normalized=(Array.isArray(events)?events:[]).map((e,i)=>{
+   let status=aliases[e.status]||e.status;
+   if(isVisit&&status==='sample_collected')status='patient_arrived';
+   if(isVisit&&status==='processing')status='procedure_going_on';
+   return {...e,id:e.id??(String(e.status||'event')+'-'+i),stage_key:allowed.has(status)?status:null,status,title:e.title||'',created_at:e.created_at||'',updated_by:e.updated_by||e.actor_role||'System',responsible:e.responsible||e.actor_role||'SAHAYSETU',details:e.details||e.note||'No additional details recorded.'};
+  }).filter(e=>e.stage_key);
+  if(['accepted','confirmed','completed'].includes(requestStatus)&&!normalized.some(e=>e.stage_key==='confirmed'))normalized.unshift({stage_key:'confirmed',status:'confirmed',title:'Service Confirmed',created_at:'Confirmed by Admin',updated_by:'Admin',responsible:'SAHAYSETU',details:'Your service has been confirmed.'});
+  return normalized;
+ }
+ function timeline(method,events,requestStatus){
+  const stages=method==='visit'?visitStages:homeStages,normalized=normalize(events,method,requestStatus);
+  const latest=normalized[normalized.length-1],currentIndex=latest?stages.findIndex(s=>s[0]===latest.stage_key):-1;
+  const cards=stages.map((s,i)=>{
+   const related=normalized.filter(e=>e.stage_key===s[0]),event=related[related.length-1],state=i<currentIndex?'done':i===currentIndex?'current':'upcoming';
+   const details=event?'<span class="ssj-stage-time">'+esc(event.created_at||'Update recorded')+'</span>':'<span class="ssj-stage-time">Upcoming</span>';
+   return '<button type="button" class="ssj-stage '+state+'" '+(event?'data-journey-stage="'+esc(s[0])+'"':'disabled')+'><span class="ssj-stage-icon">'+s[2]+'</span><span class="ssj-stage-title">'+esc(s[1])+'</span>'+details+'</button>';
+  }).join('');
+  return '<section class="ssj-card"><div class="ssj-head"><div><span class="ssj-eyebrow">SAHAYSETU SERVICE JOURNEY</span><h3>'+(method==='visit'?'Centre Visit':'Home Collection')+'</h3></div><span class="ssj-live">'+(currentIndex+1)+' / '+stages.length+' stages</span></div><div class="ssj-scroll" tabindex="0" aria-label="Scrollable service journey"><div class="ssj-rail" style="--ssj-count:'+stages.length+'">'+cards+'</div></div><div class="ssj-hint">Swipe horizontally to view every stage. Select an updated stage for details.</div></section>';
  }
  function render(target,item){
   if(!target)return;
-  // JourneyTrack is exclusively for home-collection diagnostic orders. Never render it for doctor appointments, video/audio telemedicine or other service requests.
-  if(item?.care_type!=='diagnostic'||item?.collection_method!=='home'){target.replaceChildren();target.hidden=true;return;}
+  if(item?.care_type&&item.care_type!=='diagnostic'){target.replaceChildren();target.hidden=true;return;}
+  const groups=Array.isArray(item?.fulfilment_groups)?item.fulfilment_groups:[];
+  const methods=groups.length?groups.map(g=>({method:g.fulfilment_method||'home',events:g.tracking_history||[]})):[{method:item?.collection_method==='visit'?'visit':'home',events:item?.events||item?.tracking_history||[]}];
   target.hidden=false;
-  const {events,idx}=normalize(item);
-  const visible=item.collection_method==='visit'?stages.filter(s=>!s[0].startsWith('agent_')):stages;
-  const currentKey=stages[idx]?.[0],stageIndex=Math.max(0,visible.findIndex(s=>s[0]===currentKey));
-  const boxes=visible.map((s,i)=>{
-   const done=i<stageIndex,current=i===stageIndex,cls=done?'done':current?'current':'upcoming';
-   const hasEvents=events.some(e=>e.stage_key===s[0]);
-   const stage='<button type="button" class="ssj-stage '+cls+'" '+(hasEvents?'data-journey-stage="'+esc(s[0])+'"':'disabled')+' aria-label="'+esc(s[1])+(done?' — completed':'')+'"><span class="ssj-stage-icon">'+icons[s[2]]+'</span><span class="ssj-stage-title">'+esc(s[1])+'</span>'+(done?'<span class="ssj-check">✓</span>':'')+'</button>';
-   const connector=i<visible.length-1?'<span class="ssj-connector '+(i<stageIndex?'completed':'upcoming')+'" aria-hidden="true"></span>':'';
-   return stage+connector;
-  }).join('');
-  target.innerHTML='<section class="ssj-card"><div class="ssj-head"><div><span class="ssj-eyebrow">SAHAYSETU JOURNEYTRACK</span><h3>Home collection diagnostic journey</h3></div><span class="ssj-live"><i></i> Live updates</span></div><div class="ssj-scroll" tabindex="0" aria-label="Scrollable diagnostic journey"><div class="ssj-rail">'+boxes+'</div></div><div class="ssj-hint">Swipe horizontally to view every stage. Select a completed or current milestone for details.</div></section><div class="ssj-modal" hidden role="dialog" aria-modal="true" aria-label="Journey update details"><div class="ssj-modal-box"><button type="button" class="ssj-close" aria-label="Close">×</button><span class="ssj-eyebrow">STATUS UPDATE DETAILS</span><h3 class="ssj-modal-title"></h3><dl><dt>Updated on</dt><dd data-field="created_at"></dd><dt>Updated by</dt><dd data-field="updated_by"></dd><dt>Responsible</dt><dd data-field="responsible"></dd><dt>Details</dt><dd data-field="details"></dd></dl></div></div>';
-  const modal=target.querySelector('.ssj-modal');
-  function open(e){if(!e)return;modal.querySelector('.ssj-modal-title').textContent=e.title||'Status update';['created_at','updated_by','responsible','details'].forEach(k=>modal.querySelector('[data-field="'+k+'"]').textContent=e[k]||'Not recorded');modal.hidden=false;}
+  target.innerHTML=methods.map(g=>timeline(g.method,g.events,item?.status)).join('');
   target.querySelectorAll('[data-journey-stage]').forEach(el=>el.addEventListener('click',()=>{
-   const related=events.filter(e=>e.stage_key===el.dataset.journeyStage);
-   const latestEvent=related[related.length-1];
-   open(latestEvent?{...latestEvent,details:[latestEvent.details,...related.slice(0,-1).map(e=>e.title+' · '+e.created_at+' · '+e.updated_by)].filter(Boolean).join('\\n')}:{title:stages.find(s=>s[0]===el.dataset.journeyStage)?.[1],created_at:'Historical event not retained',updated_by:'Not recorded',responsible:'Not recorded',details:'This milestone is complete based on the latest recorded booking status. An individual historical event is not available for this older update.'});
+   const method=methods.find(x=>x.method==='visit')?.method||'home';
+   const events=methods.flatMap(x=>normalize(x.events,x.method,item?.status));
+   const related=events.filter(e=>e.stage_key===el.dataset.journeyStage),event=related[related.length-1];
+   const modal=target.querySelector('.ssj-modal');
+   if(!modal)return;
+   modal.querySelector('.ssj-modal-title').textContent=event?.title||el.textContent.trim();
+   ['created_at','updated_by','responsible','details'].forEach(k=>modal.querySelector('[data-field="'+k+'"]').textContent=event?.[k]||'Not recorded');
+   modal.hidden=false;
   }));
-  target.querySelector('.ssj-close').addEventListener('click',()=>modal.hidden=true);
-  modal.addEventListener('click',e=>{if(e.target===modal)modal.hidden=true});
-  target.querySelector('.ssj-scroll').scrollLeft=Math.max(0,stageIndex*142-90);
+  const dialog=document.createElement('div');
+  dialog.className='ssj-modal';dialog.hidden=true;dialog.setAttribute('role','dialog');dialog.setAttribute('aria-modal','true');dialog.innerHTML='<div class="ssj-modal-box"><button type="button" class="ssj-close" aria-label="Close">×</button><span class="ssj-eyebrow">SERVICE UPDATE DETAILS</span><h3 class="ssj-modal-title"></h3><dl><dt>Updated on</dt><dd data-field="created_at"></dd><dt>Updated by</dt><dd data-field="updated_by"></dd><dt>Responsible</dt><dd data-field="responsible"></dd><dt>Details</dt><dd data-field="details"></dd></dl></div>';
+  target.append(dialog);
+  dialog.querySelector('.ssj-close').addEventListener('click',()=>dialog.hidden=true);
+  dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.hidden=true});
+  target.querySelectorAll('.ssj-scroll').forEach(scroll=>{scroll.scrollLeft=0});
  }
  window.SahaysetuJourneyTrack={render};
 })();
