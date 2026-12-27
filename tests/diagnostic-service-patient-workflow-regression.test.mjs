@@ -42,14 +42,14 @@ test('generic service cart uses one centre and submits through generic availabil
   assert.match(app, /isGenericDiagnosticCart/);
 });
 
-test('diagnostic checkout submits the immutable cart and price snapshot that was shown on the review screen', () => {
+test('diagnostic checkout submits the immutable cart, price and validated fulfilment groups shown on review', () => {
   assert.match(app, /let diagnosticCheckoutReviewSnapshot=null/);
-  assert.match(app, /diagnosticCheckoutReviewSnapshot=\{cart:diagnosticCart\.map\(x=>\(\{\.\.\.x\}\)\),lab:diagnosticCartLab/);
+  assert.match(app, /function collectDiagnosticCheckoutGroups\(/);
+  assert.match(app, /diagnosticCheckoutReviewSnapshot=\{cart:diagnosticCart\.map\(x=>\(\{\.\.\.x\}\)\),groups:collected\.groups/);
   assert.match(app, /bookingPriceEstimateFromSnapshot\(diagnosticCheckoutReviewSnapshot\)/);
   assert.match(app, /snapshot=diagnosticCheckoutReviewSnapshot,quote=bookingPriceEstimateFromSnapshot\(snapshot\)/);
-  assert.match(app, /function collectDiagnosticCheckoutGroups\(/);\n  assert.match(app, /diagnosticCheckoutReviewSnapshot=\{cart:diagnosticCart\.map\(x=>\(\{\.\.\.x\}\)\),groups:collected\.groups/);\n  assert.match(app, /b\.groups=Array\.isArray\(snapshot\?\.groups\)/);
-  assert.match(app, /items:groupItems\.map/);
-  assert.match(app, /preferredDate:date\?\.value/);
+  assert.match(app, /b\.groups=Array\.isArray\(snapshot\?\.groups\)/);
+  assert.match(app, /await validateDiagnosticGroupSchedules\(\)/);
   const route = between(worker, 'if(p==="/api/v1/diagnostic-services/book"&&m==="POST")', 'if(p==="/api/v1/requests"&&m==="POST")');
   assert.match(route, /confirmedPrice!==totalPrice-totalDiscount/);
   assert.match(route, /published price for /);
