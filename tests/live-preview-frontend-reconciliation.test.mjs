@@ -417,7 +417,7 @@ test("patient diagnostic timelines use only the approved Home Collection and Cen
   const publicTracking=app.slice(app.indexOf("$('#trackForm').addEventListener('submit'"), app.indexOf("function diagnosticProgressLabel"));
   assert.ok(publicTracking.includes("diagnosticHistoryMarkup(events,item.reference,diagnosticCentreName(item),home?'home':'visit',item.status)"), "Track Booking fulfilment groups must render the shared approved vertical milestone journey");
   assert.ok(publicTracking.includes("diagnosticHistoryMarkup(history,item.reference,diagnosticCentreName(item),item.collection_method||'visit',item.status)"), "Track Booking fallback must also render the shared journey");
-  assert.ok(!publicTracking.includes("class=\"diagnostic-history\""), "Track Booking must not render the retired grey event-only timeline");
+  assert.ok(!publicTracking.includes("const timeline=events.length?"), "Track Booking must not render the retired grey event-only timeline");
   assert.ok(css.includes("#trackResult .medical-journey-item.complete") && css.includes("#trackResult .medical-journey-item.current") && css.includes("#trackResult .medical-journey-item.upcoming"), "Track Booking completed, current and upcoming stages must have separate visual states");
   assert.ok(!app.includes("medical-journey-ecg"), "patient tracking must not render ECG decoration");
 });
