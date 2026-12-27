@@ -84,6 +84,8 @@ test('patient booking account renders one booking with separate Home Collection 
   assert.match(worker, /fulfilment_groups:\[\]/);
   assert.match(worker, /WHERE bg\.request_ref=\? ORDER BY CASE bg\.fulfilment_method WHEN 'home' THEN 0 ELSE 1 END/);
   assert.match(worker, /booking_group_id FROM diagnostic_order_service_items/);
+  assert.match(worker, /_sourceIndex:\(history\.results\|\|\[\]\)\.findIndex/);
+  assert.match(app, /_sourceIndex:Number\.isInteger\(h\._sourceIndex\)\?h\._sourceIndex:index/);
   assert.match(worker, /collection_agent_name FROM service_requests/);
   const accountRoute = worker.slice(worker.indexOf('if(p==="/api/v1/account/requests"'), worker.indexOf('if(p==="/api/v1/account/applications"'));
   assert.doesNotMatch(accountRoute, /LEFT JOIN diagnostic_service_booking_groups bg ON bg\.request_ref=sr\.reference/);
