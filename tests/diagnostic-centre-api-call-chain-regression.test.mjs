@@ -63,13 +63,13 @@ test('generic patient cart and booking use one centre with independently retaine
 test('diagnostic checkout caller sends the selected centre and confirmed patient/price fields to the legacy booking route', () => {
   const submit = between(app, 'async function submitDiagnosticBooking()', 'function continueDiagnosticCheckout()');
   assert.match(submit, /b\.providerId=snapshot\?\.lab\|\|b\.providerId/);
-  assert.match(submit, /b\.groups=\['home','visit'\]\.map/);
-  assert.match(submit, /items:groupItems\.map/);
+  assert.match(submit, /b\.groups=Array\.isArray\(snapshot\?\.groups\)/);
+  assert.match(submit, /snapshot\?\.groups/);
   assert.match(submit, /b\.confirmedFinalPricePaise=quote\.final/);
   assert.match(submit, /b\.idempotencyKey=getBookingIdempotencyKey/);
   assert.match(submit, /api\(generic\?'\/api\/v1\/diagnostic-services\/book':'\/api\/v1\/requests'/);
-  assert.match(submit, /b\.groups=\['home','visit'\]\.map/);
-  assert.match(submit, /items:groupItems\.map/);
+  assert.match(submit, /b\.groups=Array\.isArray\(snapshot\?\.groups\)/);
+  assert.match(submit, /snapshot\?\.groups/);
   assert.match(html, /name="patientAge"/);
   assert.match(html, /name="patientSex"/);
   const booking = between(worker, 'if(p==="/api/v1/requests"&&m==="POST")', 'if(p==="/api/v1/track"&&m==="POST")');
