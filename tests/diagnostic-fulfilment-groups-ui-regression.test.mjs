@@ -92,10 +92,31 @@ test('patient booking account renders one booking with separate Home Collection 
   assert.match(app, /This order goes directly to/);
   assert.match(app, /diagnosticHistoryMarkup\(r\.tracking_history,r\.reference,diagnosticCentreName\(r\),method,r\.status\)/);
   assert.match(app, /const diagnosticCentreVisitStages=\[/);
-  assert.match(app, /if\(isVisit\)normalized=normalized\.filter\(e=>!\['agent_assigned','en_route','arrived','payment_done'\]\.includes\(e\.status\)\)/);
+  assert.match(app, /if\(isVisit\)normalized=normalized\.filter\(e=>\['requested','confirmed','sample_collected','processing','test_done','report_ready'\]\.includes\(e\.status\)\)/);
 });
 
 test('patient service names are rendered as text instead of JavaScript object coercion', () => {
   assert.match(app, /tests\.map\(x=>typeof x==='string'\?/);
   assert.doesNotMatch(app, /r\.tests\.join\(', '\)/);
+});
+
+test('Centre Visit operations are routed to the laboratory independently of Home Collection', () => {
+  const worker = readFileSync(new URL('../src/worker.js', import.meta.url), 'utf8');
+  const labRoute = worker.slice(worker.indexOf('if(p==="/api/v1/account/provider/diagnostic-group-status"'), worker.indexOf('if(p==="/api/v1/account/provider/diagnostic-status"'));
+  assert.match(labRoute, /group\.fulfilment_method!==\"visit\"/);
+  assert.match(labRoute, /centre_visit:\"\+groupId\+\":\"\+st/);
+  assert.match(labRoute, /actor_role\) VALUES/);
+  assert.match(worker, /order\.fulfilment_groups=/);
+  assert.match(worker, /group\.tracking_history=order\.tracking_history\.filter/);
+  assert.match(app, /diagnosticHistoryMarkup\(g\.tracking_history\|\|\[\]/);
+  const lab = readFileSync(new URL('../public/laboratory-dashboard.js', import.meta.url), 'utf8');
+  assert.match(lab, /const visitMarkup=visitGroups\.map/);
+  assert.match(lab, /data-centre-visit-status/);
+  assert.match(lab, /\/api\/v1\/account\/provider\/diagnostic-group-status/);
+  assert.match(lab, /homeGroup\?\.items\|\|o\.items\|\|\[\]/);
+});
+
+test('patient summary does not show a booking-wide collection status for mixed fulfilment', () => {
+  assert.doesNotMatch(app, /diagnostic-live-status/);
+  assert.match(app, /No Collection Agent is assigned/);
 });
