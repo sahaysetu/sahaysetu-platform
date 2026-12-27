@@ -157,7 +157,7 @@ test("public header keeps patient journeys and professional entry points distinc
   assert.match(html, /styles\.css\?v=three-role-professional-access-20261226-1/);
   assert.match(html, /mobile-navigation\.js\?v=20261223-stage2-nav-2/);
   assert.match(header, /id="mobileNavToggle"[^>]*aria-expanded="false"[^>]*aria-controls="siteNavigation"/);
-  assert.match(header, /class="patient-nav-group"[^>]*role="group"[^>]*aria-label="Patient services"/);
+  assert.match(header, /class="patient-nav-group"[^>]*role="group"[^>]*aria-label="Customer services"/);
   assert.match(header, /href="#care">Find a Doctor/);
   assert.match(header, /href="#diagnostics">Search Tests/);
   assert.match(header, /href="#account"[^>]*>Patient Account/);
@@ -187,7 +187,7 @@ test("mobile header provides touch-sized controls and a single-column expandable
 
 
 test("Patient Account opens its isolated account centre without navigating away from the homepage", () => {
-  assert.match(app, /Patient authentication is a separate, keyboard-accessible modal/);
+  assert.match(app, /Customer authentication is a separate, keyboard-accessible modal/);
   assert.match(app, /a\[href="#account"\]/);
   assert.match(app, /panel\.hidden=false/);
   assert.match(app, /patient-account-open/);
