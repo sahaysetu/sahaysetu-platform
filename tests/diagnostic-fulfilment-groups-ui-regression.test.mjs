@@ -48,3 +48,11 @@ test('booking migration stores at most one group per fulfilment method and attac
   assert.match(migration, /ADD COLUMN booking_group_id TEXT/);
   assert.match(migration, /collection_address/);
 });
+
+test('restoring a signed-in patient account cart preserves each locally selected fulfilment method', () => {
+  assert.match(app, /function applyServerDiagnosticCart\(data,kind='test'\)\{const previousSelections=new Map\(diagnosticCart\.filter\(x=>x&&x\.kind==='service'\)\.map\(x=>\[String\(x\.serviceId\|\|x\.id\),x\.selectedMethod\]\)\)/);
+  assert.match(app, /const id=String\(x\.serviceId\|\|x\.id\),home=!!x\.supportsHomeCollection,visit=!!x\.supportsCentreVisit,previous=previousSelections\.get\(id\),selectedMethod=/);
+  assert.match(app, /\(previous==='home'&&home\)\|\|\(previous==='visit'&&visit\)/);
+  assert.match(app, /selectedMethod,kind:'service'/);
+  assert.match(app, /diagnosticCart\.filter\(x=>\(x\.selectedMethod\|\|\(!x\.visit\?'home':'visit'\)\)===method\)/);
+});
