@@ -549,7 +549,7 @@ const diagnosticCentreVisitStages=[
 ];
 function diagnosticHistoryMarkup(events,reference='',labName='',fulfilmentMethod='home',requestStatus='pending'){
  const aliases={accepted:'confirmed',lab_accepted:'confirmed',agent_en_route:'en_route',agent_arrived:'arrived',collection_agent_arrived:'arrived',cash_received:'payment_done',cash_confirmed:'payment_done',payment_confirmed:'payment_done',lab_sample_received:'sample_received',sample_received_at_lab:'sample_received',testing:'processing',test_in_progress:'processing',test_completed:'test_done',report_prepared:'report_ready'};
- let normalized=(events||[]).map((h,index)=>({...h,_sourceIndex:index,status:aliases[h.status]||h.status}));
+ let normalized=(events||[]).map((h,index)=>({...h,_sourceIndex:Number.isInteger(h._sourceIndex)?h._sourceIndex:index,status:aliases[h.status]||h.status}));
  const isVisit=fulfilmentMethod==='visit';
  if(isVisit)normalized=normalized.filter(e=>['requested','confirmed','sample_collected','processing','test_done','report_ready'].includes(e.status));
  if(isVisit&&['accepted','confirmed','completed'].includes(requestStatus)&&!normalized.some(e=>['confirmed','sample_collected','processing','test_done','report_ready'].includes(e.status)))normalized.push({status:'confirmed',created_at:'Confirmed by Admin',actor_role:'admin',event_key:'booking_confirmed',details:'Your Centre Visit booking is confirmed. Please visit the selected Diagnostic Centre at the scheduled date and time.'});
