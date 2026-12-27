@@ -73,7 +73,7 @@ test('Home Collection checkout captures address and six-digit PIN in separate va
   assert.match(app, /Collection address<textarea data-group-address="home"/);
   assert.match(app, /6-digit PIN code<input type="text" data-group-pin="home"/);
   assert.match(app, /pattern="\[0-9\]\{6\}"/);
-  assert.match(app, /pinValue=String\(pin\?\.value\|\|' '\)\.replace/);
+  assert.ok(app.includes("pinValue=String(pin?.value||'').replace(/\\D/g,'' )") || app.includes("pinValue=String(pin?.value||'').replace(/\\D/g,'')"));
   assert.match(app, /collectionAddress:method==='home'\?addressValue\+', PIN '\+pinValue/);
   assert.match(app, /pendingSchedule\.pin/);
   assert.match(app, /Enter exactly 6 digits/);
