@@ -427,3 +427,16 @@ test("Laboratory and Collection Agent dashboards use the approved operational jo
   assert.ok(journey.includes("Home Collection"));
   assert.ok(journey.includes("Report Ready"));
 });
+
+test("Diagnostic Centre catalogues render compact expandable test cards with independent centre search", () => {
+  assert.ok(app.includes("function renderCompactDiagnosticServiceCard"));
+  assert.ok(app.includes("centre-test-compact"));
+  assert.ok(app.includes("centre-test-expanded"));
+  assert.ok(app.includes("data-centre-test-search-toggle"));
+  assert.ok(app.includes("data-centre-test-search"));
+  assert.ok(app.includes("No tests or packages match your search in this centre."));
+  assert.ok(app.includes("item.closest('.centre-service-list')"));
+  assert.ok(app.includes("if(item!==current)item.open=false"));
+  assert.ok(css.includes(".centre-test-compact"));
+  assert.ok(css.includes(".centre-test-item[open]"));
+});
