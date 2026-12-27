@@ -165,3 +165,12 @@ test('patient portal supports compact mobile browsers and installed-app safe are
   assert.match(styles, /@media\(display-mode:standalone\)[\s\S]*patient-workspace-shell/);
   assert.match(styles, /patient-workspace-main\{min-height:0;min-width:0;overflow-x:hidden/);
 });
+
+test('patient dashboard creates the missing diagnostic cart host before moving and rendering it', () => {
+  const dashboard = between(app, 'function openPatientDashboard()', 'function closePatientDashboard()');
+  assert.match(dashboard, /let cart=\$\('#diagnosticCart'\)/);
+  assert.match(dashboard, /if\(!cart\)\{cart=document\.createElement\('section'\);cart\.id='diagnosticCart'/);
+  assert.match(dashboard, /\$\('#patient-view-diagnostics'\)\.append\(cart\)/);
+  assert.match(dashboard, /renderDiagnosticCart\(\);/);
+  assert.match(app, /function renderDiagnosticCart\(\)\{const el=\$\('#diagnosticCart'\)/);
+});
