@@ -932,38 +932,6 @@ if(p==="/api/v1/agent/job/update"&&m==="POST"){
  try{const results=await env.DB.batch(statements);if(!(results[0]?.meta?.changes>0)||!(results[1]?.meta?.changes>0))return json({ok:false,message:"The update could not be committed. Refresh the booking; no partial status update was saved."},409)}catch(error){if(String(error?.message||error).includes("UNIQUE"))return json({ok:false,message:"This event was already recorded. Refresh the dashboard."},409);throw error}
  return json({ok:true,reference:rr,status,trackingStatus:nextTracking});
 }
-if(p==="/api/v1/diagnostics/cash-payment/confirm"&&m==="POST"){
- let b;try{b=await req.json()}catch{return json({ok:false,message:"Invalid payment confirmation."},400)}
- const rr=clean(b.reference,30);if(!rr)return json({ok:false,message:"Booking reference is required."},400);
- const agent=await adminActor(req);const user=agent?null:await userFrom(req);
- if(agent&&agent.role!=="collection_agent")return json({ok:false,message:"Only the assigned collection agent or owning laboratory can confirm cash."},403);
- if(!agent&&!user)return json({ok:false,message:"Please sign in."},401);
- let order;
- if(agent){
-  order=await env.DB.prepare("SELECT d.request_ref,d.lab_id,d.final_price_paise_snapshot,d.cash_payment_status,d.collection_method,j.agent_staff_id,j.assignment_response,j.status job_status FROM diagnostic_orders d JOIN collection_jobs j ON j.request_ref=d.request_ref WHERE d.request_ref=? AND d.collection_method='home' AND j.agent_staff_id=?").bind(rr,agent.id).first();
-  if(!order)return json({ok:false,message:"This home collection is not assigned to your agent account."},403);
-  if(order.assignment_response!=="accepted"||!["arrived","collected"].includes(order.job_status))return json({ok:false,message:"Accept the assignment and mark arrival before confirming cash received."},409);
- }else{
-  if(user.role!=="laboratory")return json({ok:false,message:"Only the owning laboratory can confirm laboratory cash."},403);
-  const provider=await env.DB.prepare("SELECT id FROM providers WHERE user_id=? AND provider_type='laboratory' AND verification_status='verified' AND is_active=1").bind(user.id).first();
-  if(!provider)return json({ok:false,message:"Your verified active laboratory account is required."},403);
-  order=await env.DB.prepare("SELECT request_ref,lab_id,final_price_paise_snapshot,cash_payment_status,collection_method FROM diagnostic_orders WHERE request_ref=? AND lab_id=? AND collection_method='visit'").bind(rr,provider.id).first();
-  if(!order)return json({ok:false,message:"This laboratory-visit order does not belong to your laboratory."},403);
- }
- const due=Number(order.final_price_paise_snapshot);
- if(!Number.isSafeInteger(due)||due<=0)return json({ok:false,message:"The saved payable amount is unavailable; contact admin."},409);
- if(order.cash_payment_status==="paid")return json({ok:false,message:"Cash payment has already been confirmed for this booking."},409);
- const actorId=agent?agent.id:user.id,role=agent?"collection_agent":"laboratory";
- const statements=[
-  env.DB.prepare("UPDATE diagnostic_orders SET cash_payment_status='paid',cash_paid_paise=final_price_paise_snapshot,cash_paid_by=?,cash_paid_by_role=?,cash_paid_at=datetime('now'),cash_receipt_note=NULL,updated_at=datetime('now') WHERE request_ref=? AND cash_payment_status='unpaid' AND final_price_paise_snapshot=? AND EXISTS(SELECT 1 FROM service_requests WHERE reference=? AND status IN ('accepted','confirmed')) AND (?<>'collection_agent' OR EXISTS(SELECT 1 FROM collection_jobs WHERE request_ref=? AND agent_staff_id=? AND assignment_response='accepted' AND status IN ('arrived','collected')))").bind(actorId,role,rr,due,rr,role,rr,agent?.id||""),
-  env.DB.prepare("INSERT INTO diagnostic_cash_ledger(request_ref,lab_id,collection_method,amount_paise,collected_by,collected_by_role,collected_at) SELECT request_ref,lab_id,collection_method,cash_paid_paise,cash_paid_by,cash_paid_by_role,cash_paid_at FROM diagnostic_orders WHERE request_ref=? AND cash_payment_status='paid' AND cash_paid_by=? AND cash_paid_by_role=? AND changes()=1").bind(rr,actorId,role),
-  env.DB.prepare("INSERT INTO diagnostic_status_history(id,request_ref,status,actor_id,actor_role,note,event_key) SELECT ?,?,?,?,?,'Exact order amount confirmed as cash','cash_payment_confirmed' WHERE changes()=1").bind("DSH-"+crypto.randomUUID(),rr,"payment_done",actorId,role),
-  env.DB.prepare("INSERT INTO audit_logs(actor,action,entity_ref,details) SELECT ?,?,?,? WHERE changes()=1").bind(actorId,"diagnostic_cash_paid",rr,JSON.stringify({role,amount_paise:due}))
- ];
- try{const results=await env.DB.batch(statements);if(!(results[0]?.meta?.changes>0)||!(results[1]?.meta?.changes>0))return json({ok:false,message:"Payment was already confirmed or the payable amount changed. No duplicate cash entry was created."},409)}catch(error){if(String(error?.message||error).includes("UNIQUE"))return json({ok:false,message:"Cash payment has already been recorded for this booking. Refresh the dashboard."},409);throw error}
- const saved=await env.DB.prepare("SELECT cash_paid_at FROM diagnostic_orders WHERE request_ref=?").bind(rr).first();
- return json({ok:true,reference:rr,amountPaise:due,paymentStatus:"paid",confirmedAt:saved?.cash_paid_at});
-}
 if(p==="/api/v1/client-errors"&&m==="POST"){let b;try{b=await req.json()}catch{return json({ok:false,message:"Invalid client diagnostic."},400)}const message=clean(b.message,500).replace(new RegExp("[A-Z0-9._%+-]+@[A-Z0-9.-]+[.][A-Z]{2,}","gi"),"[email]").replace(new RegExp("(^|[^0-9])[6-9][0-9]{9}([^0-9]|$)","g"),"$1[mobile]$2"),source=clean(b.source,200),line=Number(b.line||0),clientId=clean(b.clientErrorId,80);if(!message)return json({ok:false,message:"Diagnostic message is required."},400);const requestId=clientId||crypto.randomUUID();await env.DB.prepare("INSERT INTO system_error_logs(request_id,route,method,error_code,error_message,http_status) VALUES(?,?,?,?,?,?)").bind(requestId,clean(b.route||u.pathname,200),"CLIENT","JS_UNCAUGHT",message+" · "+source+":"+line,0).run();return json({ok:true})}
 const diagnosticLabMatch=p.match(/^\/api\/v1\/labs\/([A-Za-z0-9_-]+)\/diagnostic-availability$/);
 if(diagnosticLabMatch&&m==="GET"){
