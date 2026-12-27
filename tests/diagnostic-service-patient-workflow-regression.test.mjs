@@ -47,7 +47,7 @@ test('diagnostic checkout submits the immutable cart and price snapshot that was
   assert.match(app, /diagnosticCheckoutReviewSnapshot=\{cart:diagnosticCart\.map\(x=>\(\{\.\.\.x\}\)\),lab:diagnosticCartLab/);
   assert.match(app, /bookingPriceEstimateFromSnapshot\(diagnosticCheckoutReviewSnapshot\)/);
   assert.match(app, /snapshot=diagnosticCheckoutReviewSnapshot,quote=bookingPriceEstimateFromSnapshot\(snapshot\)/);
-  assert.match(app, /b\.groups=\['home','visit'\]\.map/);
+  assert.match(app, /function collectDiagnosticCheckoutGroups\(/);\n  assert.match(app, /diagnosticCheckoutReviewSnapshot=\{cart:diagnosticCart\.map\(x=>\(\{\.\.\.x\}\)\),groups:collected\.groups/);\n  assert.match(app, /b\.groups=Array\.isArray\(snapshot\?\.groups\)/);
   assert.match(app, /items:groupItems\.map/);
   assert.match(app, /preferredDate:date\?\.value/);
   const route = between(worker, 'if(p==="/api/v1/diagnostic-services/book"&&m==="POST")', 'if(p==="/api/v1/requests"&&m==="POST")');
