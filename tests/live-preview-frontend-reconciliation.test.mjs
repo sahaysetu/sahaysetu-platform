@@ -413,7 +413,18 @@ test("patient diagnostic timelines use only the approved Home Collection and Cen
   }
   assert.match(app, /const diagnosticCentreVisitStages=\[\s*\{status:'confirmed'/);
   assert.match(app, /const diagnosticJourneyStages=\[\s*\{status:'confirmed'/);
-  assert.match(css, /--journey-count/);
+  assert.ok(app.includes("medical-journey-list"), "patient tracking must use the vertical milestone timeline");
+  assert.ok(!app.includes("medical-journey-ecg"), "patient tracking must not render ECG decoration");
+});
+
+test("All service dashboards use the shared vertical milestone tracking design", () => {
+  assert.ok(journey.includes("ssj-timeline"), "Admin and shared provider journey must be vertical");
+  assert.ok(!journey.includes("ssj-rail"), "shared journey must not use the old horizontal rail");
+  assert.ok(laboratoryPageController.includes("SahaysetuJourneyTrack?.render"), "Laboratory Operations must render the shared journey");
+  assert.ok(adminCentre.includes("SahaysetuJourneyTrack?.render"), "Admin journey detail must render the shared journey");
+  assert.ok(doctorWorkspace.includes("doctor-service-journey"), "Doctor appointments must display the vertical service journey when supplied");
+  assert.ok(css.includes(".medical-journey-list") && css.includes(".ssj-timeline") && css.includes(".lab-history"), "shared vertical timeline styles must cover patient and provider history");
+  assert.ok(css.includes(".diagnostic-history"), "Collection Agent and operational activity histories must use vertical milestones");
 });
 
 test("Laboratory and Collection Agent dashboards use the approved operational journey wording", () => {
