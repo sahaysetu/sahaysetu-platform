@@ -78,7 +78,7 @@ test("patient diagnostic request cards and journey display the selected laborato
   assert.ok(patientRequests.includes("p.name diagnostic_lab_name"), "patient requests API must return the laboratory name");
   assert.ok(patientRequests.includes("LEFT JOIN providers p ON p.id=sr.provider_id AND p.provider_type='laboratory'"), "patient requests API must resolve the selected laboratory");
   assert.ok(app.includes("diagnosticCentreName(r)"), "patient request card must display the laboratory name");
-  assert.ok(app.includes("diagnosticHistoryMarkup(g.tracking_history,r.reference,diagnosticCentreName(r),method,r.status)"), "each fulfilment journey must receive the selected Diagnostic Centre name");
+  assert.ok(app.includes("diagnosticHistoryMarkup(g.tracking_history||[],r.reference,diagnosticCentreName(r),method,r.status)"), "each fulfilment journey must receive the selected Diagnostic Centre name");
   assert.ok(app.includes("medical-journey-lab"), "journey must render the laboratory label");
 });
 
