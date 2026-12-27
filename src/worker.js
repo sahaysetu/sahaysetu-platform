@@ -952,6 +952,43 @@ if(p==="/api/v1/account/provider/service-not-completed"&&m==="POST"){
  ])}catch(error){if(String(error?.message||error).includes("UNIQUE"))return json({ok:false,message:"Service Not Completed was already recorded for this booking."},409);throw error}
  return json({ok:true,reference:rr,status:"service_not_completed",message:"Admin has been notified. Refund review is pending."},201);
 }
+// Doctor-owned appointment journey and rescheduling. Admin retains booking confirmation authority.
+if(p==="/api/v1/account/provider/appointment-journey"&&m==="POST"){
+ const actor=await userFrom(req);if(!actor)return json({ok:false,message:"Please sign in."},401);
+ if(actor.role!=="doctor")return json({ok:false,message:"Doctor accounts only."},403);
+ let b;try{b=await req.json()}catch{return json({ok:false,message:"Invalid appointment update."},400)}
+ const rr=clean(b.reference,30),action=clean(b.action,20),reason=clean(b.reason,1000);
+ const provider=await env.DB.prepare("SELECT id FROM providers WHERE user_id=? AND provider_type='doctor' AND verification_status='verified' AND is_active=1").bind(actor.id).first();
+ if(!provider)return json({ok:false,message:"Verified Doctor profile required."},403);
+ const booking=await env.DB.prepare("SELECT reference,status,care_type,provider_id,preferred_date,preferred_time FROM service_requests WHERE reference=?").bind(rr).first();
+ if(!booking)return json({ok:false,message:"Appointment not found."},404);
+ if(booking.provider_id!==provider.id||booking.care_type==="diagnostic")return json({ok:false,message:"This appointment does not belong to your Doctor workspace."},403);
+ if(!["accepted","confirmed"].includes(booking.status))return json({ok:false,message:"Only an accepted or confirmed appointment can be updated."},409);
+ if(action==="done"){
+  const exists=await env.DB.prepare("SELECT id FROM service_lifecycle_events WHERE request_ref=? AND event_key='appointment_done'").bind(rr).first();
+  if(exists)return json({ok:false,message:"Appointment Done has already been recorded."},409);
+  await env.DB.batch([
+   env.DB.prepare("INSERT INTO service_lifecycle_events(id,request_ref,event_key,journey_label,actor_id,actor_role,note,event_data_json) VALUES(?,?,?,?,?,?,?,?)").bind("SLE-"+crypto.randomUUID(),rr,"appointment_done","Appointment Done",actor.id,"doctor",clean(b.note,500)||"Appointment completed",JSON.stringify({careType:booking.care_type})),
+   env.DB.prepare("INSERT INTO audit_logs(actor,action,entity_ref,details) VALUES(?,?,?,?)").bind(actor.id,"doctor_appointment_done",rr,JSON.stringify({careType:booking.care_type}))
+  ]);
+  return json({ok:true,reference:rr,journeyLabel:"Appointment Done"});
+ }
+ if(action==="reschedule"){
+  const date=clean(b.date,10),time=clean(b.time,5);
+  if(reason.trim().length<5)return json({ok:false,message:"Explanation Note is mandatory for rescheduling."},400);
+  if(!validDate(date)||!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time)||!validIndiaDateTime(date,time))return json({ok:false,message:"Choose a valid future date and time."},400);
+  const eventKey="appointment_rescheduled:"+crypto.randomUUID();
+  const details=JSON.stringify({previousDate:booking.preferred_date,previousTime:booking.preferred_time,newDate:date,newTime:time,explanationNote:reason});
+  const saved=await env.DB.batch([
+   env.DB.prepare("UPDATE service_requests SET preferred_date=?,preferred_time=?,updated_at=datetime('now') WHERE reference=? AND provider_id=? AND status IN ('accepted','confirmed') AND preferred_date=? AND preferred_time=?").bind(date,time,rr,provider.id,booking.preferred_date,booking.preferred_time),
+   env.DB.prepare("INSERT INTO service_lifecycle_events(id,request_ref,event_key,journey_label,actor_id,actor_role,note,event_data_json) SELECT ?,?,?,?,?,?,?,? WHERE changes()=1").bind("SLE-"+crypto.randomUUID(),rr,eventKey,"Appointment Rescheduled",actor.id,"doctor",reason,details),
+   env.DB.prepare("INSERT INTO audit_logs(actor,action,entity_ref,details) SELECT ?,?,?,? WHERE changes()=1").bind(actor.id,"doctor_appointment_rescheduled",rr,details)
+  ]);
+  if(!(saved[0]?.meta?.changes>0))return json({ok:false,message:"Appointment changed in another session. Refresh and try again."},409);
+  return json({ok:true,reference:rr,date,time,explanationNote:reason});
+ }
+ return json({ok:false,message:"Choose Appointment Done or reschedule."},400);
+}
 // Admin controls refunds; provider accounts cannot complete refunds.
 if(p==="/api/v1/admin/service-refunds"&&m==="POST"){
  const actor=await adminActor(req);if(!actor||!["super_admin","staff_admin"].includes(actor.role))return json({ok:false,message:"Admin permission required."},403);
