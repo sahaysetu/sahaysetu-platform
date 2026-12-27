@@ -153,7 +153,7 @@ test("Admin availability writes use the revision-checked V2 publisher, not the r
 
 test("public header keeps patient journeys and professional entry points distinct", () => {
   const header = html.slice(html.indexOf('<header class="top site-header">'), html.indexOf('</header>') + 9);
-  assert.match(html, /styles\.css\?v=track-booking-journey-20261228-3/);
+  assert.match(html, /styles\.css\?v=provider-journey-compact-20261228-1/);
   assert.match(html, /mobile-navigation\.js\?v=20261223-stage2-nav-2/);
   assert.match(header, /id="mobileNavToggle"[^>]*aria-expanded="false"[^>]*aria-controls="siteNavigation"/);
   assert.match(header, /class="patient-nav-group"[^>]*role="group"[^>]*aria-label="Patient services"/);
@@ -245,7 +245,7 @@ test("Patient Account modal traps keyboard focus and supports backdrop dismissal
 });
 
 test("Homepage cache-busts the updated authentication and account-modal controller", () => {
-  assert.match(html, /app\.js\?v=track-booking-journey-20261228-3/);
+  assert.match(html, /app\.js\?v=provider-journey-compact-20261228-1/);
 });
 
 test("Guest diagnostic checkout bypasses premature native validation and opens in-modal patient access", () => {
@@ -432,6 +432,11 @@ test("All service dashboards use the shared vertical milestone tracking design",
   assert.ok(css.includes(".diagnostic-history"), "Collection Agent and operational activity histories must use vertical milestones");
   assert.ok(journey.includes("requested:'confirmed'"), "legacy requested event is normalized to Service Confirmed when later operations prove confirmation");
   assert.ok(journey.includes("data-stage-status"), "each stage exposes completed, current or upcoming state");
+  assert.ok(journey.includes("<h3>Service Journey</h3>") && journey.includes("Diagnostic Centre: <b>"), "provider journey header must match the clean patient Track Booking design");
+  assert.ok(!journey.includes("ssj-stage-detail") && !journey.includes("SERVICE UPDATE DETAILS"), "provider journey must not render the old Details buttons or detail modal");
+  assert.ok(css.includes(".ssj-stage,.ssj-stage.done,.ssj-stage.current,.ssj-stage.upcoming") && css.includes("border:0!important") && css.includes("background:transparent!important"), "provider journey must reset the old oversized bordered stage cards");
+  assert.ok(css.includes(".ssj-stage.done .ssj-stage-state") && css.includes(".ssj-stage.current .ssj-stage-state"), "provider journey must show compact Completed and Current state pills");
+  assert.ok(app.includes("window.SahaysetuJourneyTrack?.render(host,j)"), "Collection Agent assignments must use the same shared journey renderer");
   assert.ok(css.includes(".ssj-stage.done .ssj-marker") && css.includes(".ssj-stage.current .ssj-marker") && css.includes(".ssj-stage.upcoming .ssj-marker"), "completed, current and upcoming milestones have distinct colours");
   assert.ok(!laboratoryPageController.includes("'<ol class=\"lab-history\">'+history"), "Laboratory does not show the retired event-only history list");
 });
