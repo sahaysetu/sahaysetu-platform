@@ -362,7 +362,8 @@ test("Laboratory Operations is a standalone application with its own role-checke
   assert.ok(laboratoryPageController.includes("location.replace('/laboratory-dashboard.html')"));
   assert.ok(laboratoryPageController.includes("/api/v1/account/provider/diagnostic-status"));
   assert.ok(laboratoryPageController.includes("/api/v1/diagnostics/cash-payment/confirm"));
-  assert.ok(laboratoryPageController.includes("/api/v1/account/provider/diagnostic-schedule"));
+  assert.ok(laboratoryPageController.includes("/api/v1/account/provider/diagnostic-centre-workspace"));
+  assert.ok(!laboratoryPageController.includes("api('/api/v1/account/provider/diagnostic-schedule')"));
   assert.ok(laboratoryPageController.includes("data-diagnostic-status"));
   assert.ok(!app.includes("openLaboratoryWorkspace"));
   assert.ok(!app.includes("renderLaboratoryDashboard"));
