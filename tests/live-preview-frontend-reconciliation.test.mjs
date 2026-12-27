@@ -435,7 +435,7 @@ test("Diagnostic Centre catalogues render compact expandable test cards with ind
   assert.ok(app.includes("data-centre-test-search-toggle"));
   assert.ok(app.includes("data-centre-test-search"));
   assert.ok(app.includes("No tests or packages match your search in this centre."));
-  assert.ok(app.includes("item.closest('.centre-service-list')"));
+  assert.ok(app.includes("current.closest('.centre-service-list')"));
   assert.ok(app.includes("if(item!==current)item.open=false"));
   assert.ok(css.includes(".centre-test-compact"));
   assert.ok(css.includes(".centre-test-item[open]"));
