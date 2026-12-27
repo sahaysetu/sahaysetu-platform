@@ -90,7 +90,7 @@ test('patient booking account renders one booking with separate Home Collection 
   assert.match(app, /function diagnosticFulfilmentGroupsMarkup\(r\)/);
   assert.match(app, /No Collection Agent is assigned/);
   assert.match(app, /This order goes directly to/);
-  assert.match(app, /diagnosticHistoryMarkup\(r\.tracking_history,r\.reference,diagnosticCentreName\(r\),method,r\.status\)/);
+  assert.match(app, /diagnosticHistoryMarkup\(g\.tracking_history\|\|\[\],r\.reference,diagnosticCentreName\(r\),method,r\.status\)/);
   assert.match(app, /const diagnosticCentreVisitStages=\[/);
   assert.match(app, /if\(isVisit\)normalized=normalized\.filter\(e=>\['requested','confirmed','sample_collected','processing','test_done','report_ready'\]\.includes\(e\.status\)\)/);
 });
@@ -105,7 +105,7 @@ test('Centre Visit operations are routed to the laboratory independently of Home
   const labRoute = worker.slice(worker.indexOf('if(p==="/api/v1/account/provider/diagnostic-group-status"'), worker.indexOf('if(p==="/api/v1/account/provider/diagnostic-status"'));
   assert.match(labRoute, /group\.fulfilment_method!==\"visit\"/);
   assert.match(labRoute, /centre_visit:\"\+groupId\+\":\"\+st/);
-  assert.match(labRoute, /actor_role\) VALUES/);
+  assert.match(labRoute, /actor_role,note,event_key\) VALUES/);
   assert.match(worker, /order\.fulfilment_groups=/);
   assert.match(worker, /group\.tracking_history=order\.tracking_history\.filter/);
   assert.match(app, /diagnosticHistoryMarkup\(g\.tracking_history\|\|\[\]/);
