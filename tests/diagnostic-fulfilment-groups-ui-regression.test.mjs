@@ -68,3 +68,13 @@ test('diagnostic checkout uses the available modal width and places fulfilment g
   assert.match(styles, /@media\(min-width:820px\)[\s\S]*data-group-count="2"[\s\S]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
   assert.match(styles, /@media\(max-width:640px\)[\s\S]*#requestForm\.diagnostic-checkout-form>#diagnosticGroupSchedulers/);
 });
+
+test('Home Collection checkout captures address and six-digit PIN in separate validated fields', () => {
+  assert.match(app, /Collection address<textarea data-group-address="home"/);
+  assert.match(app, /6-digit PIN code<input type="text" data-group-pin="home"/);
+  assert.match(app, /pattern="\[0-9\]\{6\}"/);
+  assert.match(app, /pinValue=String\(pin\?\.value\|\|' '\)\.replace/);
+  assert.match(app, /collectionAddress:method==='home'\?addressValue\+', PIN '\+pinValue/);
+  assert.match(app, /pendingSchedule\.pin/);
+  assert.match(app, /Enter exactly 6 digits/);
+});
