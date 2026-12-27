@@ -30,8 +30,6 @@
   if(['accepted','confirmed','completed','assigned','en_route','arrived','collected'].includes(requestStatus)&&!normalized.some(e=>e.stage_key==='confirmed'))normalized.unshift({stage_key:'confirmed',status:'confirmed',title:'Service Confirmed',created_at:'Confirmed by Admin',updated_by:'Admin',responsible:'SAHAYSETU',details:'Your service has been confirmed.'});
   const currentStatus=aliases[requestStatus]||requestStatus;
   if(allowed.has(currentStatus)&&!normalized.some(e=>e.stage_key===currentStatus))normalized.push({stage_key:currentStatus,status:currentStatus,title:'',created_at:'Current status',updated_by:'System',responsible:'SAHAYSETU',details:'This is the latest recorded operational status.'});
-  const currentStatus=aliases[requestStatus]||requestStatus;
-  if(allowed.has(currentStatus)&&!normalized.some(e=>e.stage_key===currentStatus))normalized.push({stage_key:currentStatus,status:currentStatus,title:'',created_at:'Current status',updated_by:'System',responsible:'SAHAYSETU',details:'This is the latest recorded operational status.'});
   return normalized;
  }
  function timeline(method,events,requestStatus){
