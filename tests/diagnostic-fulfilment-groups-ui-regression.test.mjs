@@ -21,6 +21,8 @@ test('patient checkout groups tests automatically and schedules each familiar se
   assert.match(app, /data-group-branch/);
   assert.match(app, /data-group-address/);
   assert.match(app, /function collectDiagnosticCheckoutGroups\(/);
+  assert.match(app, /String\(branchIds\[0\]\)!==String\(branch\.value\)/);
+  assert.match(app, /String\(state\.branchId\)!==String\(branch\.value\)/);
   assert.match(app, /diagnosticCheckoutReviewSnapshot=\{cart:diagnosticCart\.map\(x=>\(\{\.\.\.x\}\)\),groups:collected\.groups/);
   assert.match(app, /b\.groups=Array\.isArray\(snapshot\?\.groups\)/);
   assert.match(app, /await validateDiagnosticGroupSchedules\(\)/);
