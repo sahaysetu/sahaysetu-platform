@@ -3,59 +3,59 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const worker = readFileSync(new URL('../src/worker.js', import.meta.url), 'utf8');
+const bookingStart = worker.indexOf('if(p==="/api/v1/diagnostic-services/book"&&m==="POST"){');
+const bookingEnd = worker.indexOf('if(p==="/api/v1/requests"', bookingStart);
+const booking = worker.slice(bookingStart, bookingEnd);
 
-test('generic diagnostic booking requires patient demographics and a future scheduled time', () => {
-  const start = worker.indexOf('/api/v1/diagnostic-services/book');
-  const end = worker.indexOf('if(p==="/api/v1/requests"', start);
-  assert.ok(start > 0 && end > start);
-  const block = worker.slice(start, end);
-  assert.match(block, /patientAge|age=Number\(b\.patientAge\)/);
-  assert.match(block, /patientSex|sex=clean\(b\.patientSex/);
-  assert.match(block, /validIndiaDateTime\(date,time\)/);
-  assert.match(block, /idempotency_key/);
-  assert.match(block, /prior=await env\.DB\.prepare/);
+test('diagnostic booking accepts one or two independently scheduled patient-facing groups', () => {
+  assert.ok(bookingStart > 0 && bookingEnd > bookingStart);
+  assert.ok(booking.includes('Array.isArray(b.groups)'));
+  assert.ok(booking.includes('groups.length>2'));
+  assert.ok(booking.includes('new Set(groups.map(g=>g.method))'));
+  assert.ok(booking.includes('validIndiaDateTime(g.date,g.time)'));
+  assert.ok(booking.includes('A unique booking submission key is required'));
+  assert.ok(booking.includes('prior=await env.DB.prepare'));
 });
 
-test('generic diagnostic booking validates centre, branch, branch hours and fulfilment method', () => {
-  const start = worker.indexOf('/api/v1/diagnostic-services/book');
-  const end = worker.indexOf('if(p==="/api/v1/requests"', start);
-  const block = worker.slice(start, end);
-  assert.match(block, /s\.provider_id=\?/);
-  assert.match(block, /s\.branch_id IS \?/);
-  assert.match(block, /branch_id&&offer\.branch_id!==branchId/);
-  assert.match(block, /operatingDays\.includes\(bookingWeekday\)/);
-  assert.match(block, /time<branchOpen\|\|time>=branchClose/);
-  assert.match(block, /supports_centre_visit/);
-  assert.match(block, /supports_home_collection/);
+test('each group is validated against its own branch, method support and published operating hours', () => {
+  for (const value of [
+    'diagnostic_centre_branches WHERE id=? AND provider_id=?',
+    'operatingDays.includes(weekday)',
+    'group.time<branchOpen||group.time>=branchClose',
+    'offer.branch_id!==group.branchId',
+    'offer.supports_centre_visit',
+    'offer.supports_home_collection',
+    'entry.group.method==="home"?entry.group.address:null'
+  ]) assert.ok(booking.includes(value), value);
 });
 
-test('generic booking snapshots prices and services atomically without capacity reservations', () => {
-  const start = worker.indexOf('/api/v1/diagnostic-services/book');
-  const end = worker.indexOf('if(p==="/api/v1/requests"', start);
-  const block = worker.slice(start, end);
-  assert.match(block, /diagnostic_order_service_items/);
-  assert.doesNotMatch(block, /diagnostic_service_schedule_reservations/);
-  assert.doesNotMatch(block, /reservation_number|capacity/i);
-  assert.match(block, /offer_revision_snapshot/);
-  assert.match(block, /schedule_revision/);
-  assert.match(block, /env\.DB\.batch\(statements\)/);
-  assert.match(block, /INSERT INTO collection_jobs/);
-  assert.match(block, /patient_age/);
-  assert.match(block, /patient_sex/);
+test('every selected service is attached to exactly one persisted booking group', () => {
+  assert.ok(booking.includes('new Set(ids).size!==ids.length'));
+  assert.ok(booking.includes('INSERT INTO diagnostic_service_booking_groups'));
+  assert.ok(booking.includes('booking_group_id) VALUES'));
+  assert.ok(booking.includes('env.DB.batch(statements)'));
 });
 
-test('generic booking checks idempotency before validating mutable branch availability', () => {
-  const start = worker.indexOf('/api/v1/diagnostic-services/book');
-  const end = worker.indexOf('if(p==="/api/v1/requests"', start);
-  const block = worker.slice(start, end);
-  assert.ok(block.indexOf('idempotency_key') < block.indexOf('const branch='));
-  assert.doesNotMatch(block, /diagnostic_service_schedule_publications/);
-  assert.match(block, /uq_service_requests_idempotency_key|idempotency_key/);
+test('mixed bookings create one Home Collection job and one booking reference', () => {
+  assert.ok(booking.includes('const reference=ref()'));
+  assert.ok(booking.includes('homeGroup=groups.find(g=>g.method==="home")'));
+  assert.ok(booking.includes('if(homeGroup){'));
+  assert.ok(booking.includes('INSERT INTO collection_jobs'));
+  assert.ok(booking.includes('groups:groups.map'));
 });
 
-test('price-on-request offers cannot enter a priced booking', () => {
-  const start = worker.indexOf('/api/v1/diagnostic-services/book');
-  const end = worker.indexOf('if(p==="/api/v1/requests"', start);
-  const block = worker.slice(start, end);
-  assert.match(block, /s\.price_paise IS NOT NULL/);
+test('legacy single-method payload remains supported through a one-group adapter', () => {
+  assert.ok(booking.includes('rawGroups?rawGroups.map'));
+  assert.ok(booking.includes(':[{method:clean(b.fulfilmentMethod'));
+  assert.ok(booking.includes('items:legacyItems'));
+});
+
+test('Admin and Collection Agent read group-specific Home Collection data', () => {
+  for (const value of ['home_collection_branch_id','home_collection_date','home_collection_time','home_collection_tests',"bg.fulfilment_method='home'",'g.booking_group_id=bg.id']) assert.ok(worker.includes(value), value);
+});
+
+test('price-on-request offers cannot enter a priced grouped booking', () => {
+  assert.ok(booking.includes('s.price_paise IS NOT NULL'));
+  assert.ok(booking.includes('offer.price_paise===null'));
+  assert.ok(booking.includes('confirmedPrice!==totalPrice-totalDiscount'));
 });
