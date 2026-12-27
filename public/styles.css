@@ -1564,3 +1564,34 @@ body.patient-account-active{overflow:hidden}
 /* Separate address and postal PIN controls for grouped Home Collection. */
 #requestForm.diagnostic-checkout-form .diagnostic-address-field,#requestForm.diagnostic-checkout-form .diagnostic-pin-field{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:7px!important;width:100%!important;min-width:0!important}
 #requestForm.diagnostic-checkout-form [data-group-pin="home"]{width:100%!important;max-width:100%!important;letter-spacing:.08em;font-variant-numeric:tabular-nums}
+
+
+/* Patient portal: responsive browser and installed-app safe areas. */
+.patient-workspace-shell{width:100%;height:100vh;height:100dvh;min-height:0;box-sizing:border-box}
+.patient-workspace-shell,.patient-workspace-shell *{box-sizing:border-box}
+.patient-workspace-main,.patient-workspace-sidebar{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.patient-view,#diagnosticCart,.patient-view>*{min-width:0;max-width:100%;overflow-wrap:anywhere}
+@media(max-width:650px){
+ .patient-workspace-shell{padding-top:env(safe-area-inset-top);padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+ .patient-workspace-top{gap:8px;justify-content:space-between}
+ .patient-top-user{min-width:0;max-width:100%;flex:1 1 auto;justify-content:flex-end;flex-wrap:wrap}
+ .patient-top-user>span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .patient-workspace-layout{min-height:0;height:calc(100% - 66px)}
+ .patient-workspace-main{min-height:0;min-width:0;overflow-x:hidden;overflow-y:auto;padding:14px 12px calc(20px + env(safe-area-inset-bottom))}
+ .patient-workspace-sidebar{padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+ .patient-workspace-sidebar nav{width:100%;max-width:100%;overscroll-behavior-x:contain}
+ .patient-workspace-sidebar nav button{min-width:66px;max-width:96px;white-space:normal;line-height:1.2}
+ .patient-page-heading{min-width:0;flex-wrap:wrap}
+ .patient-view>.account-overview-panel,.patient-view>.account-section,.patient-view>details,.patient-view>form,.patient-view>#diagnosticCart{min-width:0;max-width:100%;padding:13px}
+ #diagnosticCart .cart-items,#diagnosticCart .cart-item{min-width:0;max-width:100%}
+}
+@media(max-width:380px){
+ .patient-brand small{font-size:8px}
+ .patient-top-user .btn{padding:7px 8px;font-size:9px}
+ .patient-workspace-main{padding-left:9px;padding-right:9px}
+ .patient-workspace-sidebar nav button{min-width:58px;padding-left:5px;padding-right:5px;font-size:8px}
+}
+@media(display-mode:standalone){
+ .patient-workspace-shell{padding-top:env(safe-area-inset-top)}
+ .patient-workspace-sidebar{padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+}
