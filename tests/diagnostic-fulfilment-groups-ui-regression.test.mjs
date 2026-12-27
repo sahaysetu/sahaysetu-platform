@@ -109,6 +109,10 @@ test('Centre Visit operations are routed to the laboratory independently of Home
   assert.match(labRoute, /centre_visit:\"\+groupId\+\":\"\+st/);
   assert.match(labRoute, /actor_role,note,event_key\) VALUES/);
   assert.match(worker, /order\.fulfilment_groups=/);
+  assert.match(worker, /if\(p===\"\/api\/v1\/track\"&&m===\"POST\"\)/);
+  assert.match(worker, /r\.fulfilment_groups=\(groups\.results\|\|\[\]\)\.map/);
+  assert.match(app, /item\.fulfilment_groups\?\.length/);
+  assert.match(app, /This order goes directly to/);
   assert.match(worker, /group\.tracking_history=order\.tracking_history\.filter/);
   assert.match(app, /diagnosticHistoryMarkup\(g\.tracking_history\|\|\[\]/);
   const lab = readFileSync(new URL('../public/laboratory-dashboard.js', import.meta.url), 'utf8');
