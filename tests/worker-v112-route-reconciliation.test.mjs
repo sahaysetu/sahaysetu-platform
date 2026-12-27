@@ -69,7 +69,7 @@ test("candidate-only route conditions are limited to the documented V2 lifecycle
     "POST /api/v1/diagnostic-services/book",
     "PUT /api/v1/admin/diagnostic-centre-foundation/branches",
     "PUT /api/v1/admin/diagnostic-centre-foundation/services"
-]);  ]);
+ ]);
   for (const route of addedRoutes) {
     const [method, path] = route.split(" ");
     assert.ok(worker.includes('p==="' + path + '"') && worker.includes('m==="' + method + '"'), route);
