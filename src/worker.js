@@ -932,6 +932,62 @@ if(p==="/api/v1/agent/job/update"&&m==="POST"){
  try{const results=await env.DB.batch(statements);if(!(results[0]?.meta?.changes>0)||!(results[1]?.meta?.changes>0))return json({ok:false,message:"The update could not be committed. Refresh the booking; no partial status update was saved."},409)}catch(error){if(String(error?.message||error).includes("UNIQUE"))return json({ok:false,message:"This event was already recorded. Refresh the dashboard."},409);throw error}
  return json({ok:true,reference:rr,status,trackingStatus:nextTracking});
 }
+// Unified Service Not Completed exception. Doctor and Diagnostic Centre only; a reason is mandatory.
+if(p==="/api/v1/account/provider/service-not-completed"&&m==="POST"){
+ const actor=await userFrom(req);if(!actor)return json({ok:false,message:"Please sign in."},401);
+ if(!["doctor","laboratory"].includes(actor.role))return json({ok:false,message:"Doctor or Diagnostic Centre access only."},403);
+ let b;try{b=await req.json()}catch{return json({ok:false,message:"Invalid update."},400)}
+ const rr=clean(b.reference,30),reason=clean(b.reason,1000);
+ if(!rr||reason.trim().length<5)return json({ok:false,message:"A reason is mandatory. Please explain why the service was not completed."},400);
+ const provider=await env.DB.prepare("SELECT id,provider_type FROM providers WHERE user_id=? AND is_active=1 AND verification_status='verified'").bind(actor.id).first();
+ if(!provider||((actor.role==="doctor"&&provider.provider_type!=="doctor")||(actor.role==="laboratory"&&provider.provider_type!=="laboratory")))return json({ok:false,message:"Verified provider profile required."},403);
+ const booking=await env.DB.prepare("SELECT sr.reference,sr.status,sr.care_type,sr.provider_id,d.lab_id,d.tracking_status FROM service_requests sr LEFT JOIN diagnostic_orders d ON d.request_ref=sr.reference WHERE sr.reference=?").bind(rr).first();
+ if(!booking)return json({ok:false,message:"Service Request not found."},404);
+ if((actor.role==="doctor"&&booking.provider_id!==provider.id)||(actor.role==="laboratory"&&booking.lab_id!==provider.id))return json({ok:false,message:"This Service Request does not belong to your account."},403);
+ if(["completed","rejected","cancelled"].includes(booking.status))return json({ok:false,message:"This Service Request is already closed."},409);
+ const eid="SLE-"+crypto.randomUUID(),details=JSON.stringify({reason,providerType:provider.provider_type});
+ try{await env.DB.batch([
+  env.DB.prepare("INSERT INTO service_lifecycle_events(id,request_ref,event_key,journey_label,actor_id,actor_role,note,event_data_json) VALUES(?,?,?,?,?,?,?,?)").bind(eid,rr,"service_not_completed","Service Not Completed",actor.id,actor.role,reason,details),
+  env.DB.prepare("INSERT INTO audit_logs(actor,action,entity_ref,details) VALUES(?,?,?,?)").bind(actor.id,"service_not_completed",rr,details)
+ ])}catch(error){if(String(error?.message||error).includes("UNIQUE"))return json({ok:false,message:"Service Not Completed was already recorded for this booking."},409);throw error}
+ return json({ok:true,reference:rr,status:"service_not_completed",message:"Admin has been notified. Refund review is pending."},201);
+}
+// Admin controls refunds; provider accounts cannot complete refunds.
+if(p==="/api/v1/admin/service-refunds"&&m==="POST"){
+ const actor=await adminActor(req);if(!actor||!["super_admin","staff_admin"].includes(actor.role))return json({ok:false,message:"Admin permission required."},403);
+ let b;try{b=await req.json()}catch{return json({ok:false,message:"Invalid refund details."},400)}
+ const rr=clean(b.reference,30),action=clean(b.action,20),reason=clean(b.reason,1000),refundReference=clean(b.refundReference,100),completionNote=clean(b.completionNote,500);
+ const booking=await env.DB.prepare("SELECT sr.reference,sr.status,pr.receipt_number,pr.payment_amount_paise,pr.snapshot_json FROM service_requests sr LEFT JOIN service_payment_receipts pr ON pr.request_ref=sr.reference WHERE sr.reference=?").bind(rr).first();
+ if(!booking)return json({ok:false,message:"Service Request not found."},404);
+ if(!booking.receipt_number)return json({ok:false,message:"No Payment Receipt exists for this Service Request. Refund cannot be recorded."},409);
+ if(action==="initiate"){
+  if(reason.trim().length<5)return json({ok:false,message:"Refund reason is mandatory."},400);
+  const prior=await env.DB.prepare("SELECT id,status FROM service_refunds WHERE request_ref=? ORDER BY initiated_at DESC LIMIT 1").bind(rr).first();
+  if(prior&&prior.status!=="completed")return json({ok:false,message:"A refund is already pending for this Service Request."},409);
+  const id="SRF-"+crypto.randomUUID(),amount=Number(booking.payment_amount_paise);
+  await env.DB.batch([
+   env.DB.prepare("INSERT INTO service_refunds(id,request_ref,receipt_number,refund_amount_paise,reason,status,initiated_by) VALUES(?,?,?,?,?,'initiated',?)").bind(id,rr,booking.receipt_number,amount,reason,actor.id),
+   env.DB.prepare("INSERT INTO service_lifecycle_events(id,request_ref,event_key,journey_label,actor_id,actor_role,note,event_data_json) VALUES(?,?,?,?,?,?,?,?)").bind("SLE-"+crypto.randomUUID(),rr,"refund_initiated","Refund Initiated",actor.id,actor.role,reason,JSON.stringify({refundId:id,amountPaise:amount})),
+   env.DB.prepare("INSERT INTO audit_logs(actor,action,entity_ref,details) VALUES(?,?,?,?)").bind(actor.id,"service_refund_initiated",rr,JSON.stringify({refundId:id,amountPaise:amount,reason}))
+  ]);
+  return json({ok:true,refundId:id,status:"initiated",amountPaise:amount},201);
+ }
+ if(action==="complete"){
+  const refund=await env.DB.prepare("SELECT id,refund_amount_paise,reason,status FROM service_refunds WHERE request_ref=? ORDER BY initiated_at DESC LIMIT 1").bind(rr).first();
+  if(!refund||refund.status!=="initiated")return json({ok:false,message:"No initiated refund is awaiting completion."},409);
+  if(refundReference.trim().length<3)return json({ok:false,message:"Enter the successful refund transaction/reference number."},400);
+  const snapshot=(()=>{try{return JSON.parse(booking.snapshot_json||"{}")}catch{return {}}})();
+  const updated={...snapshot,refundStatus:"Refunded",refundedAt:new Date().toISOString(),refundAmountPaise:Number(refund.refund_amount_paise),refundReference};
+  await env.DB.batch([
+   env.DB.prepare("UPDATE service_refunds SET status='completed',completed_by=?,completed_at=datetime('now'),refund_reference=?,completion_note=? WHERE id=? AND status='initiated'").bind(actor.id,refundReference,completionNote||null,refund.id),
+   env.DB.prepare("UPDATE service_payment_receipts SET snapshot_json=? WHERE request_ref=? AND receipt_number=?").bind(JSON.stringify(updated),rr,booking.receipt_number),
+   env.DB.prepare("INSERT INTO service_lifecycle_events(id,request_ref,event_key,journey_label,actor_id,actor_role,note,event_data_json) VALUES(?,?,?,?,?,?,?,?)").bind("SLE-"+crypto.randomUUID(),rr,"refund_completed","Refund Completed",actor.id,actor.role,completionNote||"Refund completed",JSON.stringify({refundId:refund.id,amountPaise:Number(refund.refund_amount_paise),refundReference})),
+   env.DB.prepare("INSERT INTO audit_logs(actor,action,entity_ref,details) VALUES(?,?,?,?)").bind(actor.id,"service_refund_completed",rr,JSON.stringify({refundId:refund.id,refundReference,amountPaise:Number(refund.refund_amount_paise)}))
+  ]);
+  return json({ok:true,refundId:refund.id,status:"completed",receiptStatus:"Refunded"},200);
+ }
+ return json({ok:false,message:"Choose initiate or complete."},400);
+}
 if(p==="/api/v1/client-errors"&&m==="POST"){let b;try{b=await req.json()}catch{return json({ok:false,message:"Invalid client diagnostic."},400)}const message=clean(b.message,500).replace(new RegExp("[A-Z0-9._%+-]+@[A-Z0-9.-]+[.][A-Z]{2,}","gi"),"[email]").replace(new RegExp("(^|[^0-9])[6-9][0-9]{9}([^0-9]|$)","g"),"$1[mobile]$2"),source=clean(b.source,200),line=Number(b.line||0),clientId=clean(b.clientErrorId,80);if(!message)return json({ok:false,message:"Diagnostic message is required."},400);const requestId=clientId||crypto.randomUUID();await env.DB.prepare("INSERT INTO system_error_logs(request_id,route,method,error_code,error_message,http_status) VALUES(?,?,?,?,?,?)").bind(requestId,clean(b.route||u.pathname,200),"CLIENT","JS_UNCAUGHT",message+" · "+source+":"+line,0).run();return json({ok:true})}
 const diagnosticLabMatch=p.match(/^\/api\/v1\/labs\/([A-Za-z0-9_-]+)\/diagnostic-availability$/);
 if(diagnosticLabMatch&&m==="GET"){
