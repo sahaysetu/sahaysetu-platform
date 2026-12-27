@@ -52,14 +52,17 @@ test('server cart read joins every item to the cart centre and verified provider
   assert.match(route, /labId:items\[0\]\?\.lab\|\|null/);
 });
 
-test('generic diagnostic cart preserves one selected branch across account sync and restore', () => {
+test('generic diagnostic cart preserves each service branch across account sync and restore', () => {
   const route = between(worker, 'if(p==="/api/v1/account/diagnostic-service-cart"', 'if(p==="/api/v1/account/diagnostic-cart"');
   assert.match(route, /cartItems=Array\.isArray\(b\.items\)/);
-  assert.match(route, /selectedBranchIds=new Set/);
+  assert.match(route, /branchByService=new Map/);
+  assert.match(route, /The selected service or its Diagnostic Centre branch is no longer available/);
   assert.match(route, /diagnostic_cart_service_items\(user_id,provider_id,centre_service_id,branch_id\)/);
   assert.match(route, /COALESCE\(ci\.branch_id,s\.branch_id\) branch_id/);
   assert.match(route, /COALESCE\(cb\.name,b\.name\) branch_name/);
-  assert.match(app, /items:diagnosticCart\.map\(x=>\(\{serviceId:x\.serviceId\|\|x\.id,branchId:x\.branchId\|\|null\}\)\)/);
+  assert.match(app, /items:items\.map\(x=>\(\{serviceId:x\.serviceId\|\|x\.id,branchId:x\.branchId\|\|null\}\)\)/);
+  assert.match(app, /let diagnosticCartSyncQueue=Promise\.resolve\(\)/);
+  assert.match(app, /diagnosticCartRevision===revisionAtRequest/);
   assert.match(app, /branchId:x\.branch_id\|\|null/);
   assert.match(app, /branchName:x\.branch_name\|\|''/);
   assert.match(app, /data-branch-name="'\+esc\(x\.branch_name\|\|''\)\+'"/);
@@ -100,18 +103,21 @@ test('generic booking rejects a changed payable amount until the patient reviews
 
 test('Centre Visit does not require Home Collection address or PIN details', () => {
   const consent = between(app, 'function toggleConsent()', 'let genericAvailabilityByService');
-  assert.match(consent, /collectionAddress\.required=home/);
-  assert.match(consent, /\$\('#collectionPincode'\)\.required=home/);
-  assert.match(consent, /Address \(optional for Centre Visit\)/);
+  assert.ok(consent.includes('collectionAddress.required=home'));
+  assert.ok(consent.includes("$('#collectionPincode').required=home"));
+  assert.ok(consent.includes('Address (optional for Centre Visit)'));
   const checkout = between(app, 'function continueDiagnosticCheckout()', "$('#checkoutLogin').addEventListener('submit'");
-  assert.match(checkout, /if\(home&&pinValue\.length!==6\)/);
-  assert.match(checkout, /if\(!home&&pinValue&&pinValue\.length!==6\)/);
+  assert.ok(checkout.includes('!genericCart&&home&&pinValue.length!==6'));
+  assert.ok(checkout.includes('!genericCart&&!home&&pinValue&&pinValue.length!==6'));
+  assert.ok(checkout.includes("address=method==='home'?document.querySelector"));
+  assert.ok(checkout.includes('address&&(address.value.trim().length<8'));
+  assert.ok(checkout.includes('address.value.trim()'));
   const booking = between(worker, 'if(p==="/api/v1/diagnostic-services/book"', 'if(p==="/api/v1/requests"&&m==="POST")');
   assert.ok(booking.includes('method==="home"'));
   assert.ok(booking.includes('address.length<8'));
-  assert.ok(booking.includes(String.raw`\d{6}\s*$`));
+  assert.ok(booking.includes('g.method==="home"&&(g.address.length<8'));
+  assert.ok(booking.includes('g.address)))return'));
 });
-
 
 test('legacy diagnostic Centre Visit does not require an address or PIN, while Home Collection requires a six-digit PIN', () => {
   const route = between(worker, 'if(p==="/api/v1/requests"&&m==="POST")', 'if(p==="/api/v1/track"');

@@ -1,0 +1,39 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
+const admin = readFileSync(new URL('../public/admin-centre.js', import.meta.url), 'utf8');
+const migration = readFileSync(new URL('../recovery/migrations/0058_diagnostic_booking_fulfilment_groups.sql', import.meta.url), 'utf8');
+
+test('patient cart offers only the fulfilment methods supported by each selected test', () => {
+  assert.match(app, /data-cart-fulfilment/);
+  assert.match(app, /x\.home\?'<option value="home"/);
+  assert.match(app, /x\.visit\?'<option value="visit"/);
+  assert.match(app, /selectedMethod/);
+});
+
+test('patient checkout groups tests automatically and schedules each familiar service type independently', () => {
+  assert.match(app, /Home collection/);
+  assert.match(app, /Visit diagnostic centre/);
+  assert.match(app, /data-group-date/);
+  assert.match(app, /data-group-time/);
+  assert.match(app, /data-group-branch/);
+  assert.match(app, /data-group-address/);
+  assert.match(app, /b\.groups=\['home','visit'\]/);
+  assert.match(app, /One booking reference/);
+});
+
+test('Admin request list displays both Home Collection and Centre Visit group details', () => {
+  for (const field of ['home_collection_tests','home_collection_date','home_collection_time','home_collection_address','centre_visit_tests','centre_visit_date','centre_visit_time']) {
+    assert.ok(admin.includes(field), field);
+  }
+});
+
+test('booking migration stores at most one group per fulfilment method and attaches each service item', () => {
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS diagnostic_service_booking_groups/);
+  assert.match(migration, /UNIQUE\(request_ref,fulfilment_method\)/);
+  assert.match(migration, /CHECK\(fulfilment_method IN \('visit','home'\)\)/);
+  assert.match(migration, /ADD COLUMN booking_group_id TEXT/);
+  assert.match(migration, /collection_address/);
+});

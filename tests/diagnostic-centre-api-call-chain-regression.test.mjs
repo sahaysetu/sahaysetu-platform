@@ -31,25 +31,45 @@ test('patient centre discovery and catalogue callers use the generic Diagnostic 
   assert.ok(route.includes('centre_visit_available'));
   assert.ok(route.includes('home_collection_available'));
   assert.ok(route.includes('b.operating_days branch_operating_days'));
+  assert.ok(route.includes('b.operating_days branch_operating_days'));
+  assert.ok(route.includes('b.opening_time branch_opening_time'));
   assert.ok(route.includes('b.opening_time branch_opening_time'));
 });
-test('generic patient cart and booking use one centre and one branch', () => {
+test('diagnostic cart renderer updates the actual drawer even when the optional inline cart host is absent', () => {
+  const render = between(app, 'function renderDiagnosticCart(){', 'let diagnosticCheckoutDialog=');
+  assert.ok(render.includes("const drawerContent=$('#drawerCartContent')"));
+  assert.ok(render.includes('if(drawerContent)drawerContent.innerHTML=contents'));
+  assert.ok(!render.includes('if(!el)return'));
+  assert.ok(render.includes('if(el)el.innerHTML='));
+});
+
+test('patient cart never replaces its local items with an incomplete server save response', () => {
+  const sync = between(app, 'function syncDiagnosticCartToAccount(){', 'async function restorePatientDiagnosticCart(){');
+  assert.ok(sync.includes('requestedIds=items.map'));
+  assert.ok(sync.includes('persistedExactly=data.ok===true'));
+  assert.ok(sync.includes('returnedIds.length===requestedIds.length'));
+  assert.ok(sync.includes('The Diagnostic Centre did not confirm every cart item'));
+  assert.ok(sync.includes('if(diagnosticCartRevision===revisionAtRequest)applyServerDiagnosticCart'));
+});
+test('generic patient cart and booking use one centre with independently retained group branches', () => {
   assert.match(app, /api\('\/api\/v1\/account\/diagnostic-service-cart/);
   assert.match(app, /api\(generic\?'\/api\/v1\/diagnostic-services\/book'/);
   const cart = between(worker, 'if(p==="/api/v1/account/diagnostic-service-cart"', 'if(p==="/api/v1/account/diagnostic-cart"');
-  assert.match(cart, /selectedBranchIds=new Set/);
+  assert.match(cart, /branchByService=new Map/);
+  assert.match(cart, /The selected service or its Diagnostic Centre branch is no longer available/);
   assert.match(cart, /diagnostic_cart_service_items/);
   assert.match(cart, /s\.provider_id=\?/);
 });
 test('diagnostic checkout caller sends the selected centre and confirmed patient/price fields to the legacy booking route', () => {
   const submit = between(app, 'async function submitDiagnosticBooking()', 'function continueDiagnosticCheckout()');
   assert.match(submit, /b\.providerId=snapshot\?\.lab\|\|b\.providerId/);
-  assert.match(submit, /b\.labTestIds=reviewCart\.map\(x=>x\.id\)/);
+  assert.match(submit, /b\.groups=\['home','visit'\]\.map/);
+  assert.match(submit, /items:groupItems\.map/);
   assert.match(submit, /b\.confirmedFinalPricePaise=quote\.final/);
   assert.match(submit, /b\.idempotencyKey=getBookingIdempotencyKey/);
   assert.match(submit, /api\(generic\?'\/api\/v1\/diagnostic-services\/book':'\/api\/v1\/requests'/);
-  assert.match(submit, /b\.items=reviewCart\.map/);
-  assert.match(submit, /b\.labTestIds=reviewCart\.map\(x=>x\.id\)/);
+  assert.match(submit, /b\.groups=\['home','visit'\]\.map/);
+  assert.match(submit, /items:groupItems\.map/);
   assert.match(html, /name="patientAge"/);
   assert.match(html, /name="patientSex"/);
   const booking = between(worker, 'if(p==="/api/v1/requests"&&m==="POST")', 'if(p==="/api/v1/track"&&m==="POST")');
@@ -167,9 +187,11 @@ test('Admin diagnostic requests, cash, collection jobs and catalogues expose can
   assert.match(worker, /labs:labs\.map\(withDiagnosticCentreIdentity\),offers:offers\.map\(withDiagnosticCentreIdentity\)/);
   assert.match(worker, /SELECT d\.request_ref,d\.lab_id,sr\.patient_name,sr\.patient_phone/);
   assert.match(worker, /for\(const item of items\)\{Object\.assign\(item,withDiagnosticCentreIdentity\(item\)\);item\.tracking_history=byRef\.get\(item\.request_ref\)\|\|\[\]\}/);
-  assert.match(worker, /d\.lab_id,p\.name lab_name,d\.collection_address/);
+  assert.match(worker, /d\.lab_id,p\.name lab_name/);
+  assert.match(worker, /home_collection_address/);
   const adminRequests = between(worker, 'if(p==="/api/v1/admin/requests"&&m==="GET")', 'if(p==="/api/v1/admin/requests/status"&&m==="POST")');
-  assert.match(adminRequests, /withDiagnosticCentreIdentity\(item\)/);
+  assert.match(adminRequests, /home_collection_branch_id/);
+  assert.match(adminRequests, /centre_visit_branch_id/);
   assert.match(worker, /p\.name lab_name FROM lab_tests t JOIN providers p ON p\.id=t\.lab_id ORDER BY p\.name,t\.test_name LIMIT 500\"\)\.all\(\);return json\(\{items:\(r\.results\|\|\[\]\)\.map\(withDiagnosticCentreIdentity\)\}\)/);
   assert.match(worker, /p\.name lab_name FROM lab_packages x JOIN providers p ON p\.id=x\.lab_id ORDER BY p\.name,x\.package_name LIMIT 300\"\)\.all\(\);return json\(\{items:\(r\.results\|\|\[\]\)\.map\(withDiagnosticCentreIdentity\)\}\)/);
   assert.match(worker, /sr\.provider_id,p\.name lab_name,p\.phone lab_phone/);

@@ -24,8 +24,10 @@ test('date availability is scoped to the selected centre service and branch oper
   const block = worker.slice(start, end);
   assert.match(block, /s\.branch_id=\?/);
   assert.match(block, /b\.provider_id=s\.provider_id/);
-  assert.match(block, /b\.operating_days/);
-  assert.match(block, /b\.opening_time/);
+  assert.match(block, /centre_visit_operating_days/);
+  assert.match(block, /home_collection_operating_days/);
+  assert.match(block, /centre_visit_opening_time/);
+  assert.match(block, /home_collection_opening_time/);
   assert.match(block, /branch_operating_hours/);
   assert.match(block, /Asia\/Kolkata/);
   assert.doesNotMatch(block, /diagnostic_service_schedule_exceptions|scheduleWindowId|scheduleExceptionId/);

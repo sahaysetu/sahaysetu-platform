@@ -246,7 +246,7 @@ test("Patient Account modal traps keyboard focus and supports backdrop dismissal
 });
 
 test("Homepage cache-busts the updated authentication and account-modal controller", () => {
-  assert.match(html, /app\.js\?v=separate-laboratory-portal-20261226-1/);
+  assert.match(html, /app\.js\?v=diagnostic-cart-drawer-render-fix-20261226-3/);
 });
 
 test("Guest diagnostic checkout bypasses premature native validation and opens in-modal patient access", () => {
@@ -255,7 +255,7 @@ test("Guest diagnostic checkout bypasses premature native validation and opens i
   assert.ok(app.includes("diagnosticSubmitButton.addEventListener('click'"));
   assert.ok(app.includes("diagnosticSubmitButton.type='button'"));
   assert.ok(app.includes("Enter a valid 6-digit PIN code"));
-  assert.ok(app.includes("const pinValue=String(pin.value||'').replace(/[^0-9]/g,'')"), "PIN validation must normalize digits before checking length");
+  assert.ok(app.includes("genericCart=isGenericDiagnosticCart(),pinValue=String(pin.value||'').replace(/[^0-9]/g,'')"), "PIN validation must normalize digits before checking length");
   assert.ok(app.includes("$('#collectionPincode').addEventListener('input'"), "editing the PIN must clear stale validation and normalize the field");
 });
 
