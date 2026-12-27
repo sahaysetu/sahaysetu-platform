@@ -552,7 +552,7 @@ function diagnosticHistoryMarkup(events,reference='',labName='',fulfilmentMethod
  let normalized=(events||[]).map((h,index)=>({...h,_sourceIndex:index,status:aliases[h.status]||h.status}));
  const isVisit=fulfilmentMethod==='visit';
  if(isVisit)normalized=normalized.filter(e=>['requested','confirmed','sample_collected','processing','test_done','report_ready'].includes(e.status));
- if(isVisit&&['accepted','confirmed','completed'].includes(requestStatus)&&!normalized.some(e=>e.status==='confirmed'))normalized.push({status:'confirmed',created_at:'Confirmed by Admin',actor_role:'admin',event_key:'booking_confirmed',details:'Your Centre Visit booking is confirmed. Please visit the selected Diagnostic Centre at the scheduled date and time.'});
+ if(isVisit&&['accepted','confirmed','completed'].includes(requestStatus)&&!normalized.some(e=>['confirmed','sample_collected','processing','test_done','report_ready'].includes(e.status)))normalized.push({status:'confirmed',created_at:'Confirmed by Admin',actor_role:'admin',event_key:'booking_confirmed',details:'Your Centre Visit booking is confirmed. Please visit the selected Diagnostic Centre at the scheduled date and time.'});
  const stages=isVisit?diagnosticCentreVisitStages:diagnosticJourneyStages;
  const byStatus=new Map(normalized.map(h=>[h.status,h]));
  const latestKnownEvent=[...normalized].reverse().find(event=>stages.some(stage=>stage.status===event.status));
