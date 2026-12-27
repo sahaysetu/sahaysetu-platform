@@ -25,7 +25,8 @@
    const stamp=event?.created_at||'Upcoming';
    return '<li class="ssj-stage '+state+'" data-stage-status="'+state+'"><span class="ssj-marker" aria-hidden="true">'+(state==='done'?'✓':state==='current'?'●':'')+'</span><div class="ssj-stage-body"><b>'+esc(s[1])+'</b><small>'+(event?esc(stamp):'Upcoming')+'</small></div><span class="ssj-stage-state">'+(state==='done'?'Completed':state==='current'?'Current':'Upcoming')+'</span></li>';
   }).join('');
-  return '<section class="ssj-card"><div class="ssj-head"><div><h3>Service Journey</h3><p class="ssj-centre">Diagnostic Centre: <b>'+esc(centre||'Selected Diagnostic Centre')+'</b></p></div><span class="ssj-live">'+(Math.max(0,currentIndex+1))+' / '+stages.length+' stages</span></div><ol class="ssj-timeline">'+cards+'</ol></section>';
+  const fulfilmentLabel=method==='visit'?'Centre Visit':'Home Collection';
+  return '<section class="ssj-card"><div class="ssj-head"><div><h3>Service Journey</h3><p class="ssj-centre">Diagnostic Centre: <b>'+esc(centre||'Selected Diagnostic Centre')+'</b><small class="ssj-fulfilment"> · '+fulfilmentLabel+'</small></p></div><span class="ssj-live">'+(Math.max(0,currentIndex+1))+' / '+stages.length+' stages</span></div><ol class="ssj-timeline">'+cards+'</ol></section>';
  }
  function centreName(item,group){
   return String(group?.diagnostic_centre_name||group?.diagnostic_centre?.name||group?.diagnostic_lab_name||group?.lab_name||item?.diagnostic_centre_name||item?.diagnostic_centre?.name||item?.diagnostic_lab_name||item?.lab_name||item?.labName||item?.name||'').trim();
