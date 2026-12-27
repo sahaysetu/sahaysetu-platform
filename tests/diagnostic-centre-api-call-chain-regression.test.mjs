@@ -94,14 +94,20 @@ test('diagnostic date/time caller matches the centre-scoped availability route a
   assert.match(route, /span>45/);
 });
 
-test('centre workspace reads only the signed-in laboratory provider and its own diagnostic orders', () => {
+test('centre workspace reads only the signed-in laboratory provider and its own Diagnostic Centre Platform records', () => {
   assert.match(laboratoryApp, /api\('\/api\/v1\/account\/provider'\)/);
-  assert.match(laboratoryApp, /api\('\/api\/v1\/account\/provider\/diagnostic-schedule'\)/);
-  const route = between(worker, 'if(p==="/api/v1/account/provider/diagnostic-schedule"', 'if(p==="/api/v1/lab-packages"');
-  assert.match(route, /user\.role!=="laboratory"/);
-  assert.match(route, /providers WHERE user_id=\? AND provider_type='laboratory'/);
-  assert.match(route, /d\.lab_id=\?/);
-  assert.match(route, /r\.patient_age,r\.patient_sex/);
+  assert.match(laboratoryApp, /api\('\/api\/v1\/account\/provider\/diagnostic-centre-workspace'\)/);
+  assert.doesNotMatch(laboratoryApp, /api\('\/api\/v1\/account\/provider\/diagnostic-schedule'\)/);
+  const workspace = between(worker, 'if(p==="/api/v1/account/provider/diagnostic-centre-workspace"', 'if(p==="/api/v1/account/provider/diagnostic-schedule"');
+  assert.match(workspace, /user\.role!=="laboratory"/);
+  assert.match(workspace, /providers WHERE user_id=\? AND provider_type='laboratory'/);
+  assert.match(workspace, /diagnostic_centre_branches WHERE provider_id=\?/);
+  assert.match(workspace, /diagnostic_centre_services s[\s\S]*?WHERE s\.provider_id=\?/);
+  assert.match(workspace, /diagnostic_centre_equipment[\s\S]*?WHERE e\.provider_id=\?/);
+  const orders = between(worker, 'if(p==="/api/v1/account/provider"&&m==="GET")', 'if(p==="/api/v1/lab-packages"&&m==="GET")');
+  assert.match(orders, /providers WHERE user_id=\?/);
+  assert.match(orders, /WHERE d\.lab_id=\?/);
+  assert.match(orders, /r\.patient_age,r\.patient_sex/);
 });
 
 test('Admin centre UI calls the legacy catalogue and schedule endpoints with Super Admin-only publication controls', () => {
