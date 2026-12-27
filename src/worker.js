@@ -976,11 +976,9 @@ if(p==="/api/v1/admin/service-refunds"&&m==="POST"){
   const refund=await env.DB.prepare("SELECT id,refund_amount_paise,reason,status FROM service_refunds WHERE request_ref=? ORDER BY initiated_at DESC LIMIT 1").bind(rr).first();
   if(!refund||refund.status!=="initiated")return json({ok:false,message:"No initiated refund is awaiting completion."},409);
   if(refundReference.trim().length<3)return json({ok:false,message:"Enter the successful refund transaction/reference number."},400);
-  const snapshot=(()=>{try{return JSON.parse(booking.snapshot_json||"{}")}catch{return {}}})();
-  const updated={...snapshot,refundStatus:"Refunded",refundedAt:new Date().toISOString(),refundAmountPaise:Number(refund.refund_amount_paise),refundReference};
   await env.DB.batch([
    env.DB.prepare("UPDATE service_refunds SET status='completed',completed_by=?,completed_at=datetime('now'),refund_reference=?,completion_note=? WHERE id=? AND status='initiated'").bind(actor.id,refundReference,completionNote||null,refund.id),
-   env.DB.prepare("UPDATE service_payment_receipts SET snapshot_json=? WHERE request_ref=? AND receipt_number=?").bind(JSON.stringify(updated),rr,booking.receipt_number),
+
    env.DB.prepare("INSERT INTO service_lifecycle_events(id,request_ref,event_key,journey_label,actor_id,actor_role,note,event_data_json) VALUES(?,?,?,?,?,?,?,?)").bind("SLE-"+crypto.randomUUID(),rr,"refund_completed","Refund Completed",actor.id,actor.role,completionNote||"Refund completed",JSON.stringify({refundId:refund.id,amountPaise:Number(refund.refund_amount_paise),refundReference})),
    env.DB.prepare("INSERT INTO audit_logs(actor,action,entity_ref,details) VALUES(?,?,?,?)").bind(actor.id,"service_refund_completed",rr,JSON.stringify({refundId:refund.id,refundReference,amountPaise:Number(refund.refund_amount_paise)}))
   ]);
