@@ -16,7 +16,7 @@
   ['procedure_going_on','Procedure going on','⚕'],
   ['report_ready','Report Ready','▣']
  ];
- const aliases={accepted:'confirmed',confirmed:'confirmed',lab_accepted:'confirmed',booking_confirmed:'confirmed',agent_assignment:'agent_assigned',agent_en_route:'en_route',agent_arrived:'arrived',collection_agent_arrived:'arrived',sampling_done:'sample_collected',sample_received:'processing',lab_sample_received:'processing',sample_received_at_lab:'processing',testing:'processing',test_in_progress:'processing',test_done:'processing',test_completed:'processing',report_prepared:'report_ready'};
+ const aliases={accepted:'confirmed',confirmed:'confirmed',lab_accepted:'confirmed',booking_confirmed:'confirmed',agent_assignment:'agent_assigned',agent_assignment_rejected:'agent_assigned',assigned:'agent_assigned',agent_en_route:'en_route',agent_arrived:'arrived',collection_agent_arrived:'arrived',sampling_done:'sample_collected',sample_received:'processing',lab_sample_received:'processing',sample_received_at_lab:'processing',testing:'processing',test_in_progress:'processing',test_done:'processing',test_completed:'processing',report_prepared:'report_ready'};
  const icon={};
  function normalize(events,method,requestStatus){
   const isVisit=method==='visit';
@@ -27,7 +27,9 @@
    if(isVisit&&status==='processing')status='procedure_going_on';
    return {...e,id:e.id??(String(e.status||'event')+'-'+i),stage_key:allowed.has(status)?status:null,status,title:e.title||'',created_at:e.created_at||'',updated_by:e.updated_by||e.actor_role||'System',responsible:e.responsible||e.actor_role||'SAHAYSETU',details:e.details||e.note||'No additional details recorded.'};
   }).filter(e=>e.stage_key);
-  if(['accepted','confirmed','completed'].includes(requestStatus)&&!normalized.some(e=>e.stage_key==='confirmed'))normalized.unshift({stage_key:'confirmed',status:'confirmed',title:'Service Confirmed',created_at:'Confirmed by Admin',updated_by:'Admin',responsible:'SAHAYSETU',details:'Your service has been confirmed.'});
+  if(['accepted','confirmed','completed','assigned','en_route','arrived','collected'].includes(requestStatus)&&!normalized.some(e=>e.stage_key==='confirmed'))normalized.unshift({stage_key:'confirmed',status:'confirmed',title:'Service Confirmed',created_at:'Confirmed by Admin',updated_by:'Admin',responsible:'SAHAYSETU',details:'Your service has been confirmed.'});
+  const currentStatus=aliases[requestStatus]||requestStatus;
+  if(allowed.has(currentStatus)&&!normalized.some(e=>e.stage_key===currentStatus))normalized.push({stage_key:currentStatus,status:currentStatus,title:'',created_at:'Current status',updated_by:'System',responsible:'SAHAYSETU',details:'This is the latest recorded operational status.'});
   return normalized;
  }
  function timeline(method,events,requestStatus){
