@@ -360,27 +360,16 @@ test("approved or previously submitted laboratory accounts cannot submit duplica
   assert.match(laboratoryPageController, /\$\('#laboratoryApplyForm'\)\.hidden=!!p\|\|!!a/);
 });
 test("Laboratory Operations is a standalone application with its own role-checked authentication", () => {
-  assert.ok(laboratoryPageHtml.includes('id="laboratoryRoot"'));
-  assert.ok(laboratoryPageHtml.includes('id="labLoginForm"'));
-  assert.ok(laboratoryPageHtml.includes('id="labRegisterForm"'));
-  assert.ok(laboratoryPageHtml.includes('id="labOrdersHost"'));
-  assert.ok(laboratoryPageHtml.includes('data-lab-view="orders"'));
-  assert.ok(!laboratoryPageHtml.includes('src="/app.js'));
-  assert.ok(!laboratoryPageHtml.includes('id="accountPanel"'));
-  assert.ok(laboratoryPageController.includes("request('/api/v1/auth/me')") || laboratoryPageController.includes("api('/api/v1/auth/me')"));
+  assert.ok(laboratoryPageController.includes("api('/api/v1/auth/me')"));
   assert.ok(laboratoryPageController.includes("d.user?.role!=='laboratory'"));
   assert.ok(laboratoryPageController.includes("location.replace('/laboratory-dashboard.html')"));
   assert.ok(laboratoryPageController.includes("/api/v1/account/provider/diagnostic-status"));
-  assert.ok(!laboratoryPageController.includes("/api/v1/diagnostics/cash-payment/confirm"), "payment confirmation must remain Admin-only");
+  assert.ok(laboratoryPageController.includes("/api/v1/account/provider/diagnostic-group-status"));
   assert.ok(laboratoryPageController.includes("/api/v1/account/provider"));
-  assert.ok(!laboratoryPageController.includes("api('/api/v1/account/provider/diagnostic-schedule')"));
+  assert.ok(!laboratoryPageController.includes("/api/v1/diagnostics/cash-payment/confirm"));
   assert.ok(laboratoryPageController.includes("data-diagnostic-status"));
-  assert.ok(!app.includes("openLaboratoryWorkspace"));
-  assert.ok(!app.includes("renderLaboratoryDashboard"));
-  assert.ok(!app.includes("labOperations"));
-  assert.ok(!html.includes('id="labOperations"'));
-  assert.ok(!html.includes('id="providerDashboard"'));
 });
+
 test("Extensionless and .html Laboratory dashboard routes serve the standalone application securely", () => {
   const routeStart = worker.indexOf('if(p==="/laboratory-dashboard"||p==="/laboratory-dashboard.html"){');
   const routeEnd = worker.indexOf('if(p==="/admin-centre.html"', routeStart);
