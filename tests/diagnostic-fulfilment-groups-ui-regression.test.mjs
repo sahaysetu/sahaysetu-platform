@@ -78,3 +78,24 @@ test('Home Collection checkout captures address and six-digit PIN in separate va
   assert.match(app, /pendingSchedule\.pin/);
   assert.match(app, /Enter exactly 6 digits/);
 });
+
+test('patient booking account renders one booking with separate Home Collection and Centre Visit operations', () => {
+  const worker = readFileSync(new URL('../src/worker.js', import.meta.url), 'utf8');
+  assert.match(worker, /fulfilment_groups:\[\]/);
+  assert.match(worker, /WHERE bg\.request_ref=\? ORDER BY CASE bg\.fulfilment_method WHEN 'home' THEN 0 ELSE 1 END/);
+  assert.match(worker, /booking_group_id FROM diagnostic_order_service_items/);
+  assert.match(worker, /collection_agent_name FROM service_requests/);
+  const accountRoute = worker.slice(worker.indexOf('if(p==="/api/v1/account/requests"'), worker.indexOf('if(p==="/api/v1/account/applications"'));
+  assert.doesNotMatch(accountRoute, /LEFT JOIN diagnostic_service_booking_groups bg ON bg\.request_ref=sr\.reference/);
+  assert.match(app, /function diagnosticFulfilmentGroupsMarkup\(r\)/);
+  assert.match(app, /No Collection Agent is assigned/);
+  assert.match(app, /This order goes directly to/);
+  assert.match(app, /diagnosticHistoryMarkup\(r\.tracking_history,r\.reference,diagnosticCentreName\(r\),method,r\.status\)/);
+  assert.match(app, /const diagnosticCentreVisitStages=\[/);
+  assert.match(app, /if\(isVisit\)normalized=normalized\.filter\(e=>!\['agent_assigned','en_route','arrived','payment_done'\]\.includes\(e\.status\)\)/);
+});
+
+test('patient service names are rendered as text instead of JavaScript object coercion', () => {
+  assert.match(app, /tests\.map\(x=>typeof x==='string'\?x:\(x\.service_name_snapshot\|\|x\.name\|\|x\.test_name\|\|' '\)\)/);
+  assert.doesNotMatch(app, /r\.tests\.join\(', '\)/);
+});
