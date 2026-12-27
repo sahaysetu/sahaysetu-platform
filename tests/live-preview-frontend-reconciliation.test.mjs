@@ -78,7 +78,7 @@ test("patient diagnostic request cards and journey display the selected laborato
   assert.ok(patientRequests.includes("p.name diagnostic_lab_name"), "patient requests API must return the laboratory name");
   assert.ok(patientRequests.includes("LEFT JOIN providers p ON p.id=sr.provider_id AND p.provider_type='laboratory'"), "patient requests API must resolve the selected laboratory");
   assert.ok(app.includes("diagnosticCentreName(r)"), "patient request card must display the laboratory name");
-  assert.ok(app.includes("diagnosticHistoryMarkup(r.tracking_history,r.reference,diagnosticCentreName(r))"), "journey must receive the laboratory name");
+  assert.ok(app.includes("diagnosticHistoryMarkup(g.tracking_history,r.reference,diagnosticCentreName(r),method,r.status)"), "each fulfilment journey must receive the selected Diagnostic Centre name");
   assert.ok(app.includes("medical-journey-lab"), "journey must render the laboratory label");
 });
 
@@ -371,8 +371,8 @@ test("Laboratory Operations is a standalone application with its own role-checke
   assert.ok(laboratoryPageController.includes("d.user?.role!=='laboratory'"));
   assert.ok(laboratoryPageController.includes("location.replace('/laboratory-dashboard.html')"));
   assert.ok(laboratoryPageController.includes("/api/v1/account/provider/diagnostic-status"));
-  assert.ok(laboratoryPageController.includes("/api/v1/diagnostics/cash-payment/confirm"));
-  assert.ok(laboratoryPageController.includes("/api/v1/account/provider/diagnostic-centre-workspace"));
+  assert.ok(!laboratoryPageController.includes("/api/v1/diagnostics/cash-payment/confirm"), "payment confirmation must remain Admin-only");
+  assert.ok(laboratoryPageController.includes("/api/v1/account/provider"));
   assert.ok(!laboratoryPageController.includes("api('/api/v1/account/provider/diagnostic-schedule')"));
   assert.ok(laboratoryPageController.includes("data-diagnostic-status"));
   assert.ok(!app.includes("openLaboratoryWorkspace"));
