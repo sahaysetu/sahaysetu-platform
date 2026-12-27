@@ -62,8 +62,8 @@ test('price-on-request offers cannot enter a priced grouped booking', () => {
 
 test('diagnostic booking validates full 10-digit mobile numbers and grouped schedule formats correctly', () => {
   assert.ok(booking.includes('phone=clean(b.patientPhone,20)'));
-  assert.ok(booking.includes('!/^[6-9]\\\\d{9}$/.test(phone)'));
+  assert.ok(booking.includes('!/^[6-9]\\d{9}$/.test(phone)'));
   assert.ok(booking.includes('valid 10-digit Indian mobile number'));
-  assert.ok(booking.includes('/^([01]\\\\d|2[0-3]):[0-5]\\\\d$/'));
-  assert.ok(booking.includes('/(?:^|\\\\D)\\\\d{6}\\\\s*$/'));
+  assert.ok(booking.includes('/^([01]\\d|2[0-3]):[0-5]\\d$/'));
+  assert.ok(booking.includes('/(?:^|\\D)\\d{6}\\s*$/'));
 });
