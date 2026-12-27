@@ -160,7 +160,7 @@ test("public header keeps patient journeys and professional entry points distinc
   assert.match(header, /class="patient-nav-group"[^>]*role="group"[^>]*aria-label="Customer services"/);
   assert.match(header, /href="#care">Find a Doctor/);
   assert.match(header, /href="#diagnostics">Search Tests/);
-  assert.match(header, /href="#account"[^>]*>Patient Account/);
+  assert.match(header, /href="#account"[^>]*>Customer Account/);
   assert.match(header, /class="professional-nav-group"[^>]*role="group"[^>]*aria-label="Professional access"/);
   assert.match(header, /data-provider-role="doctor"/);
   assert.match(header, /data-provider-role="laboratory"/);
