@@ -199,7 +199,7 @@ async function validateDiagnosticGroupSchedules(){
   const group=document.querySelector('[data-schedule-group="'+method+'"]'),date=group?.querySelector('[data-group-date="'+method+'"]'),time=group?.querySelector('[data-group-time="'+method+'"]'),branch=group?.querySelector('[data-group-branch="'+method+'"]'),note=group?.querySelector('[data-group-availability-note="'+method+'"]');
   if(!date?.value||!time?.value||!branch?.value){msg($('#requestMessage'),'Choose an available date and preferred time for '+(method==='home'?'Home Collection':'Centre Visit')+'.');date?.focus();return false;}
   const state=diagnosticGroupAvailabilityState.get(method);
-  if(!state||state.branchId!==branch.value||state.checkedDate!==date.value)await refreshDiagnosticGroupTimes(method);
+  if(!state||String(state.branchId)!==String(branch.value)||state.checkedDate!==date.value)await refreshDiagnosticGroupTimes(method);
   const current=diagnosticGroupAvailabilityState.get(method),t=time.value;
   if(!current?.windows?.some(w=>t>=w.start&&t<w.end)){msg($('#requestMessage'),'The selected time is outside the branch’s published '+(method==='home'?'Home Collection':'Centre Visit')+' hours. Choose a time within the displayed hours.');time.focus();return false;}
   try{
@@ -287,7 +287,7 @@ function collectDiagnosticCheckoutGroups(cart=diagnosticCart){
   const items=cart.filter(x=>(x.selectedMethod||(!x.visit?'home':'visit'))===method);if(!items.length)continue;
   const group=document.querySelector('[data-schedule-group="'+method+'"]'),branch=group?.querySelector('[data-group-branch="'+method+'"]'),date=group?.querySelector('[data-group-date="'+method+'"]'),time=group?.querySelector('[data-group-time="'+method+'"]'),address=method==='home'?group?.querySelector('[data-group-address="home"]'):null,addressValue=String(address?.value||'').trim();
   if(!branch?.value||!date?.value||!time?.value||(method==='home'&&(addressValue.length<8||!/(?:^|\\D)\\d{6}\\s*$/.test(addressValue))))return {ok:false,method,field:!branch?.value?'branch':!date?.value?'date':!time?.value?'time':'address'};
-  const branchIds=[...new Set(items.map(x=>x.branchId).filter(Boolean))];if(branchIds.length!==1||branchIds[0]!==branch.value)return {ok:false,method,field:'branch'};
+  const branchIds=[...new Set(items.map(x=>x.branchId).filter(Boolean))];if(branchIds.length!==1||String(branchIds[0])!==String(branch.value))return {ok:false,method,field:'branch'};
   groups.push({fulfilmentMethod:method,branchId:branch.value,branchName:branch.selectedOptions?.[0]?.textContent||items[0]?.branchName||'Selected branch',preferredDate:date.value,preferredTime:time.value,collectionAddress:method==='home'?addressValue:'',items:items.map(item=>({serviceId:item.serviceId||item.id,name:item.name,acknowledgedRequirementRevision:(String(item.preparationInstructions||'').trim()||String(item.screeningInformation||'').trim())&&$('#genericRequirementAcknowledged')?.checked?Number(item.requirementRevision||0)||null:null}))});
  }
  return groups.length?{ok:true,groups}:{ok:false,method:'visit',field:'tests'};
