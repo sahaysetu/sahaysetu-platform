@@ -136,3 +136,32 @@ test('patient discovery carries preparation and screening requirements through c
   assert.match(app, /x\.screeningInformation/);
   assert.match(app, /Read and acknowledge the preparation and screening requirements/);
 });
+
+test('patient account restores both Diagnostic Centre service carts and legacy laboratory test carts across devices', () => {
+  const sync = between(app, 'function syncDiagnosticCartToAccount()', 'function accountMsg(');
+  assert.ok(sync.includes("api('/api/v1/account/diagnostic-service-cart'"));
+  assert.ok(sync.includes("api('/api/v1/account/diagnostic-cart'"));
+  assert.ok(sync.includes("body:JSON.stringify({providerId,items:items.map"));
+  assert.ok(sync.includes("body:JSON.stringify({labId:providerId,testIds})"));
+  assert.ok(sync.includes("api('/api/v1/account/diagnostic-service-cart',{headers:accountHeaders()})"));
+  assert.ok(sync.includes("api('/api/v1/account/diagnostic-cart',{headers:accountHeaders()})"));
+  assert.ok(sync.includes("applyServerDiagnosticCart(generic,'service')"));
+  assert.ok(sync.includes("applyServerDiagnosticCart(legacy,'test')"));
+  assert.ok(sync.includes("await syncDiagnosticCartToAccount()"));
+});
+
+test('patient dashboard renders the restored cart after moving it into the portal workspace', () => {
+  const dashboard = between(app, 'function openPatientDashboard()', 'function closePatientDashboard()');
+  assert.ok(dashboard.includes('if(cart){patientWorkspaceCartHome='));
+  assert.ok(dashboard.includes('renderDiagnosticCart();'));
+  assert.ok(app.includes('await restorePatientDiagnosticCart()'));
+});
+
+test('patient portal supports compact mobile browsers and installed-app safe areas', () => {
+  assert.ok(index.includes('viewport-fit=cover'));
+  assert.ok(index.includes('mobile-web-app-capable'));
+  const styles = readFileSync(new URL('../public/styles.css', import.meta.url), 'utf8');
+  assert.match(styles, /@media\(max-width:650px\)[\s\S]*patient-workspace-shell\{padding-top:env\(safe-area-inset-top\)/);
+  assert.match(styles, /@media\(display-mode:standalone\)[\s\S]*patient-workspace-shell/);
+  assert.match(styles, /patient-workspace-main\{min-height:0;min-width:0;overflow-x:hidden/);
+});
