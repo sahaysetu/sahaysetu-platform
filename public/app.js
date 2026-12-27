@@ -585,7 +585,7 @@ function diagnosticHistoryMarkup(events,reference='',labName='',fulfilmentMethod
  normalized=normalized.map(h=>({...h,status:isVisit&&h.status==='sample_collected'?'patient_arrived':isVisit&&h.status==='processing'?'procedure_going_on':h.status})).filter(e=>allowed.has(e.status));
  if(['accepted','confirmed','completed'].includes(requestStatus)&&!normalized.some(e=>e.status==='confirmed'))normalized.unshift({status:'confirmed',created_at:'Confirmed by Admin',actor_role:'admin',event_key:'booking_confirmed',details:'Your service has been confirmed.'});
  const latestKnownEvent=[...normalized].reverse().find(event=>allowed.has(event.status));
- const latestIndex=stages.findIndex(stage=>stage.status===latestKnownEvent?.status);
+ let latestIndex=stages.findIndex(stage=>stage.status===latestKnownEvent?.status);
  const latestByStatus=new Map();normalized.forEach(h=>latestByStatus.set(h.status,h));
  const markup=stages.map((stage,i)=>{
   const event=latestByStatus.get(stage.status),state=i<latestIndex?'complete':i===latestIndex?'current':'upcoming';
