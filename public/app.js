@@ -580,24 +580,19 @@ function diagnosticHistoryMarkup(events,reference='',labName='',fulfilmentMethod
  const aliases={accepted:'confirmed',confirmed:'confirmed',lab_accepted:'confirmed',booking_confirmed:'confirmed',agent_assignment:'agent_assigned',agent_en_route:'en_route',agent_arrived:'arrived',collection_agent_arrived:'arrived',cash_received:'payment_done',cash_confirmed:'payment_done',payment_confirmed:'payment_done',sample_received:'processing',lab_sample_received:'processing',sample_received_at_lab:'processing',sampling_done:'sample_collected',testing:'processing',test_in_progress:'processing',test_completed:'processing',test_done:'processing',report_prepared:'report_ready'};
  const isVisit=fulfilmentMethod==='visit';
  let normalized=(events||[]).map((h,index)=>({...h,_sourceIndex:Number.isInteger(h._sourceIndex)?h._sourceIndex:index,status:aliases[h.status]||h.status}));
- const allowed=isVisit?['confirmed','patient_arrived','procedure_going_on','report_ready']:['confirmed','agent_assigned','en_route','arrived','sample_collected','processing','report_ready'];
- normalized=normalized.map(h=>({...h,status:isVisit&&h.status==='sample_collected'?'patient_arrived':isVisit&&h.status==='processing'?'procedure_going_on':h.status}));
- normalized=normalized.filter(e=>allowed.includes(e.status));
- if(['accepted','confirmed','completed'].includes(requestStatus)&&!normalized.some(e=>e.status==='confirmed'))normalized.unshift({status:'confirmed',created_at:'Confirmed by Admin',actor_role:'admin',event_key:'booking_confirmed',details:'Your service has been confirmed.'});
  const stages=isVisit?diagnosticCentreVisitStages:diagnosticJourneyStages;
- const latestKnownEvent=[...normalized].reverse().find(event=>stages.some(stage=>stage.status===event.status));
- let latestIndex=stages.findIndex(stage=>stage.status===latestKnownEvent?.status);
- if(latestIndex<0)latestIndex=-1;
- const latestByStatus=new Map();
- normalized.forEach(h=>latestByStatus.set(h.status,h));
+ const allowed=new Set(stages.map(stage=>stage.status));
+ normalized=normalized.map(h=>({...h,status:isVisit&&h.status==='sample_collected'?'patient_arrived':isVisit&&h.status==='processing'?'procedure_going_on':h.status})).filter(e=>allowed.has(e.status));
+ if(['accepted','confirmed','completed'].includes(requestStatus)&&!normalized.some(e=>e.status==='confirmed'))normalized.unshift({status:'confirmed',created_at:'Confirmed by Admin',actor_role:'admin',event_key:'booking_confirmed',details:'Your service has been confirmed.'});
+ const latestKnownEvent=[...normalized].reverse().find(event=>allowed.has(event.status));
+ const latestIndex=stages.findIndex(stage=>stage.status===latestKnownEvent?.status);
+ const latestByStatus=new Map();normalized.forEach(h=>latestByStatus.set(h.status,h));
  const markup=stages.map((stage,i)=>{
   const event=latestByStatus.get(stage.status),state=i<latestIndex?'complete':i===latestIndex?'current':'upcoming';
   const timestamp=event?.created_at||(state==='upcoming'?'Upcoming':'Update recorded');
-  return '<button type="button" class="medical-journey-stage '+state+'" '+(event&&event._sourceIndex!==undefined?'data-track-event="'+esc(String(event._sourceIndex))+'" data-track-ref="'+esc(reference)+'"':'disabled')+' aria-label="'+esc(stage.label+(event?' · '+timestamp:' · Upcoming'))+'"><span class="medical-journey-icon">'+stage.icon+'</span><b>'+esc(stage.label)+'</b><small>'+esc(timestamp)+'</small></button>';
+  return '<li class="medical-journey-item '+state+'"><span class="medical-journey-marker" aria-hidden="true">'+(state==='complete'?'✓':state==='current'?'●':'')+'</span><div class="medical-journey-copy"><b>'+esc(stage.label)+'</b><small>'+esc(timestamp)+'</small>'+(state==='current'&&event?.details?'<p>'+esc(event.details)+'</p>':'')+'</div><span class="medical-journey-state">'+(state==='complete'?'Completed':state==='current'?'Current':'Upcoming')+'</span></li>';
  }).join('');
- const progress=Math.max(0,Math.min(100,((latestIndex+1)/stages.length)*100));
- const pulsePath='M59 14 H105 L113 2 L121 26 L129 14 H232 L240 2 L248 26 L256 14 H359 L367 2 L375 26 L383 14 H486 L494 2 L502 26 L510 14 H613 L621 2 L629 26 L637 14 H740 L748 2 L756 26 L764 14 H867 L875 2 L883 26 L891 14 H994 L1002 2 L1010 26 L1018 14 H1061';
- return '<section class="medical-journey"><div class="medical-journey-heading"><div><b>Diagnostic journey</b>'+(labName?'<p class="medical-journey-lab"><strong>Diagnostic Centre:</strong> '+esc(labName)+'</p>':'')+'<p class="muted">'+(isVisit?'Your Centre Visit is handled directly by this Diagnostic Centre. No Collection Agent is assigned.':'Your Collection Agent and Diagnostic Centre will update each step of your Home Collection.')+'</p></div><span class="medical-journey-progress">'+(latestIndex+1)+' / '+stages.length+' stages</span></div><div class="medical-journey-scroll"><div class="medical-journey-track" style="--journey-progress:'+progress+'%;--journey-count:'+stages.length+'"><svg class="medical-journey-ecg" viewBox="0 0 1120 28" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="patientJourneyGradient"><stop offset="'+progress+'%" stop-color="#40a77e"/><stop offset="'+progress+'%" stop-color="#d8c9a7"/></linearGradient></defs><path d="'+pulsePath+'" fill="none" stroke="url(#patientJourneyGradient)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>'+markup+'</div></div></section>';
+ return '<section class="medical-journey"><div class="medical-journey-heading"><div><b>Service Journey</b>'+(labName?'<p class="medical-journey-lab"><strong>Diagnostic Centre:</strong> '+esc(labName)+'</p>':'')+'</div><span class="medical-journey-progress">'+(latestIndex+1)+' / '+stages.length+' stages</span></div><ol class="medical-journey-list">'+markup+'</ol></section>';
 }
 function diagnosticFulfilmentGroupsMarkup(r){
  const groups=Array.isArray(r.fulfilment_groups)&&r.fulfilment_groups.length?r.fulfilment_groups:[{fulfilment_method:r.collection_method||'visit',branch_name:r.branch_name,preferred_date:r.preferred_date,preferred_time:r.preferred_time,collection_address:r.collection_address,tests:r.tests||[]}];
