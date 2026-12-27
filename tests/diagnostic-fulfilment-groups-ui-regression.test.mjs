@@ -96,6 +96,6 @@ test('patient booking account renders one booking with separate Home Collection 
 });
 
 test('patient service names are rendered as text instead of JavaScript object coercion', () => {
-  assert.match(app, /tests\\.map\\(x=>typeof x/);
+  assert.match(app, /tests\.map\(x=>typeof x==='string'\?/);
   assert.doesNotMatch(app, /r\.tests\.join\(', '\)/);
 });
