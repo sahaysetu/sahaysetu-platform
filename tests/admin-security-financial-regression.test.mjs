@@ -43,20 +43,20 @@ test("provider document reviewer and audit rows retain the authenticated actor",
   assert.match(route, /bind\(actor\.id,"provider_document_"\+status/);
 });
 
-test("cash payment ledger, history and audit are conditional on the unpaid-to-paid transition", () => {
-  const start = worker.indexOf('if(p==="/api/v1/diagnostics/cash-payment/confirm"');
-  const end = worker.indexOf('if(p==="/api/v1/admin/diagnostic-cash-analytics"', start);
+test("diagnostic payment is Admin-only and the central receipt is immutable and itemised", () => {
+  const legacy = worker.slice(worker.indexOf('if(p==="/api/v1/diagnostics/cash-payment/confirm"'), worker.indexOf('if(p==="/doctor-dashboard"'));
+  assert.match(legacy, /CENTRAL_PAYMENT_ONLY/);
+  assert.match(legacy, /},410\)/);
+  const start = worker.indexOf('if(p==="/api/v1/admin/payments/confirm"');
+  const end = worker.indexOf('if(p==="/api/v1/admin/service-receipts"', start);
   const route = worker.slice(start, end);
-  assert.match(route, /UPDATE diagnostic_orders SET cash_payment_status='paid'[\s\S]*?cash_payment_status='unpaid'/);
-  assert.match(route, /EXISTS\(SELECT 1 FROM service_requests WHERE reference=\? AND status IN \('accepted','confirmed'\)\)/);
-  assert.match(route, /EXISTS\(SELECT 1 FROM collection_jobs WHERE request_ref=\? AND agent_staff_id=\? AND assignment_response='accepted' AND status IN \('arrived','collected'\)\)/);
-  assert.match(route, /INSERT INTO diagnostic_cash_ledger[\s\S]*?AND changes\(\)=1/);
-  assert.match(route, /INSERT INTO diagnostic_status_history[\s\S]*?WHERE changes\(\)=1/);
-  assert.match(route, /INSERT INTO audit_logs[\s\S]*?WHERE changes\(\)=1/);
-  assert.match(route, /results\[0\]\?\.meta\?\.changes>0/);
-  assert.match(route, /results\[1\]\?\.meta\?\.changes>0/);
+  assert.match(route, /INSERT INTO service_payment_receipts/);
+  assert.match(route, /UPDATE diagnostic_orders SET cash_payment_status='paid'/);
+  assert.match(route, /service_payment_receipt_issued/);
+  assert.match(route, /items:lines/);
+  assert.match(route, /totalPaidPaise:final/);
+  assert.match(route, /alreadyRecorded:true/);
 });
-
 
 test("provider request audit follows only the winning status transition", () => {
   const start = worker.indexOf('if(p==="/api/v1/account/provider/request-status"');
@@ -115,7 +115,7 @@ test("cash analytics validates dates, counts distinct orders and exposes duplica
   assert.match(route, /!validCalendarDate\(from\)\|\|!validCalendarDate\(to\)/);
   assert.match(route, /COUNT\(DISTINCT l\.request_ref\) orders/);
   assert.match(route, /COUNT\(DISTINCT d\.request_ref\) paid_orders/);
-  assert.match(route, /COUNT\(DISTINCT CASE WHEN l\.request_ref IS NULL THEN d\.request_ref END\) missing_receipts/);
+  assert.match(route, /COUNT\\(DISTINCT CASE WHEN l\\.request_ref IS NULL AND NOT EXISTS\\(SELECT 1 FROM service_payment_receipts/);
   assert.match(route, /GROUP BY request_ref HAVING COUNT\(\*\)>1/);
   assert.match(route, /duplicate_receipt_orders/);
   assert.ok(route.includes('const range="date(l.collected_at,\'+5 hours\',\'+30 minutes\') BETWEEN ? AND ?"'));
@@ -994,9 +994,9 @@ test("patient account tracking omits internal diagnostic staff notes while retai
 
 
 test("patient diagnostic journey follows the latest known milestone and ignores terminal non-milestone events", () => {
-  assert.match(app, /const latestKnownEvent=\[\.\.\.normalized\]\.reverse\(\)\.find\(event=>diagnosticJourneyStages\.some\(stage=>stage\.status===event\.status\)\)/);
-  assert.match(app, /const latestIndex=diagnosticJourneyStages\.findIndex\(stage=>stage\.status===latestKnownEvent\?\.status\)/);
-  assert.doesNotMatch(app, /const latestIndex=Math\.max\(-1,\.\.\.diagnosticJourneyStages/);
+  assert.match(app, /const latestKnownEvent=\\[\\.\\.\\.normalized\\]\\.reverse\\(\\)\\.find\\(event=>stages\\.some\\(stage=>stage\\.status===event\\.status\\)\\)/);
+  assert.match(app, /let latestIndex=stages\\.findIndex\\(stage=>stage\\.status===latestKnownEvent\\?\\.status\\)/);
+  assert.doesNotMatch(app, /const latestIndex=Math\\.max\\(-1,\\.\\.\\.diagnosticJourneyStages/);
 });
 
 test("public and patient-account tracking explicitly explain cancelled and rejected bookings", () => {
