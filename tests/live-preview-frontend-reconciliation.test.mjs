@@ -355,7 +355,7 @@ test("approved or previously submitted laboratory accounts cannot submit duplica
   assert.match(applicationRoute, /SELECT reference,status FROM provider_applications WHERE user_id=\? OR lower\(email\)=lower\(\?\)/);
   assert.match(applicationRoute, /PROVIDER_APPLICATION_EXISTS/);
   assert.match(applicationRoute, /You cannot submit another application/);
-  const providerRoute = route('if(p==="/api/v1/account/provider"&&m==="GET")', 'if(p==="/api/v1/account/provider/closure-request"');
+  const providerRoute = route('if(p==="/api/v1/account/provider"&&m==="GET")', 'if(p==="/api/v1/lab-packages"&&m==="GET")');
   assert.match(providerRoute, /provider_applications WHERE user_id=\? OR lower\(email\)=lower\(\?\)/);
   assert.match(laboratoryPageController, /\$\('#laboratoryApplyForm'\)\.hidden=!!p\|\|!!a/);
 });
