@@ -7,13 +7,13 @@
   ['en_route','On the way','➜'],
   ['arrived','Arrived','⌖'],
   ['sample_collected','Procedure done','◉'],
-  ['processing','Procedure going on','⚕'],
+  ['processing','Test going on at Diagnostic centre','⚕'],
   ['report_ready','Report Ready','▣']
  ];
  const visitStages=[
   ['confirmed','Service Confirmed','✓'],
   ['patient_arrived','Patient Arrived','⌖'],
-  ['procedure_going_on','Procedure going on','⚕'],
+  ['procedure_going_on','Test going on at Diagnostic centre','⚕'],
   ['report_ready','Report Ready','▣']
  ];
  const aliases={accepted:'confirmed',confirmed:'confirmed',lab_accepted:'confirmed',booking_confirmed:'confirmed',agent_assignment:'agent_assigned',agent_assignment_rejected:'agent_assigned',assigned:'agent_assigned',agent_en_route:'en_route',agent_arrived:'arrived',collection_agent_arrived:'arrived',sampling_done:'sample_collected',sample_received:'processing',lab_sample_received:'processing',sample_received_at_lab:'processing',testing:'processing',test_in_progress:'processing',test_done:'processing',test_completed:'processing',report_prepared:'report_ready'};
