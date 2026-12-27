@@ -110,7 +110,8 @@ test('Centre Visit does not require Home Collection address or PIN details', () 
   assert.ok(checkout.includes('!genericCart&&home&&pinValue.length!==6'));
   assert.ok(checkout.includes('!genericCart&&!home&&pinValue&&pinValue.length!==6'));
   assert.ok(checkout.includes("address=method==='home'?document.querySelector"));
-  assert.ok(checkout.includes('address&&(address.value.trim().length<8'));
+  assert.ok(checkout.includes('address&&(address.value.trim().length<5'));
+  assert.ok(checkout.includes("document.querySelector('[data-group-pin=\"home\"]')?.value||''"));
   assert.ok(checkout.includes('address.value.trim()'));
   const booking = between(worker, 'if(p==="/api/v1/diagnostic-services/book"', 'if(p==="/api/v1/requests"&&m==="POST")');
   assert.ok(booking.includes('method==="home"'));
