@@ -1628,3 +1628,49 @@ body.patient-account-active{overflow:hidden}
  .centre-test-price-row{gap:5px}
  .centre-test-price-row .final-price{font-size:14px}
 }
+
+
+/* Unified premium vertical booking journey across patient and provider workspaces */
+.medical-journey{background:#fff;border:1px solid #dce7e8;border-radius:14px;padding:16px;margin:14px 0}
+.medical-journey-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px}
+.medical-journey-heading>div>b{font-size:16px;color:#203e4b}
+.medical-journey-progress{flex:0 0 auto}
+.medical-journey-list,.ssj-timeline{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:0}
+.medical-journey-item,.ssj-stage{position:relative;display:grid;grid-template-columns:32px minmax(0,1fr) auto;align-items:start;gap:10px;padding:8px 0;min-width:0}
+.medical-journey-item:not(:last-child):before,.ssj-stage:not(:last-child):before{content:"";position:absolute;left:15px;top:39px;bottom:-8px;width:2px;background:#e1e8e9}
+.medical-journey-item.complete:not(:last-child):before,.ssj-stage.done:not(:last-child):before{background:#24966c}
+.medical-journey-marker,.ssj-marker{position:relative;z-index:1;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#eef1f2;color:#8b969a;font-size:13px;font-weight:850}
+.medical-journey-item.complete .medical-journey-marker,.ssj-stage.done .ssj-marker{background:#dcf3e8;color:#18845b}
+.medical-journey-item.current .medical-journey-marker,.ssj-stage.current .ssj-marker{background:#e5f5f3;color:#087f78;box-shadow:0 0 0 2px #15998b}
+.medical-journey-copy,.ssj-stage-body{min-width:0;display:flex;flex-direction:column;gap:3px;padding-top:1px}
+.medical-journey-copy>b,.ssj-stage-body>b{font-size:13px;line-height:1.4;color:#263f4b}
+.medical-journey-item.upcoming .medical-journey-copy>b,.ssj-stage.upcoming .ssj-stage-body>b{color:#748187;font-weight:600}
+.medical-journey-copy>small,.ssj-stage-body>small{font-size:11px;color:#7b898e}
+.medical-journey-copy>p,.ssj-stage-body>p{margin:3px 0 0;font-size:12px;color:#52666d;line-height:1.45}
+.medical-journey-state,.ssj-stage-state{align-self:center;border-radius:30px;padding:4px 8px;background:#f0f2f3;color:#718087;font-size:10px;font-weight:750;white-space:nowrap}
+.medical-journey-item.complete .medical-journey-state,.ssj-stage.done .ssj-stage-state{background:#e0f4e9;color:#18845b}
+.medical-journey-item.current .medical-journey-state,.ssj-stage.current .ssj-stage-state{background:#e2f1fb;color:#286c91}
+.ssj-card{margin:14px 0;padding:16px;border:1px solid #dce7e8;border-radius:14px;background:#fff;color:#173d50}
+.ssj-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.ssj-eyebrow{font-size:10px;letter-spacing:.1em;font-weight:850;color:#16877f}
+.ssj-head h3{margin:4px 0;font-size:16px}
+.ssj-live{font-size:10px;font-weight:800;color:#14756e;background:#e6f7ef;border-radius:20px;padding:6px 9px;white-space:nowrap}
+.ssj-stage-detail{border:0;background:transparent;color:#16877f;font:inherit;font-size:10px;font-weight:750;cursor:pointer;padding:4px}
+.ssj-modal{position:fixed;inset:0;z-index:9999;background:#102c3bb8;display:grid;place-items:center;padding:18px}
+.ssj-modal[hidden]{display:none}
+.ssj-modal-box{position:relative;width:min(520px,100%);padding:25px;border-radius:18px;background:#fff;box-shadow:0 20px 70px #0003}
+.ssj-close{position:absolute;right:15px;top:12px;border:0;background:#eef5f4;border-radius:50%;width:34px;height:34px;font-size:22px;cursor:pointer}
+.ssj-modal-title{margin:8px 40px 18px 0;color:#173d50}
+.ssj-modal dl{display:grid;grid-template-columns:110px 1fr;gap:10px 14px;margin:0;font-size:12px}
+.ssj-modal dt{font-weight:800;color:#597078}.ssj-modal dd{margin:0;color:#183d50;overflow-wrap:anywhere}
+.ssj-embed .ssj-card{margin-top:0;padding:13px;box-shadow:none}
+.lab-history{list-style:none;padding:0;margin:12px 0;display:grid;gap:0}
+.lab-history li{position:relative;display:grid;grid-template-columns:18px minmax(0,1fr);gap:8px;padding:7px 0 7px 2px;font-size:12px;color:#314b58}
+.lab-history li:before{content:"";grid-column:1;grid-row:1;width:10px;height:10px;margin:4px;border-radius:50%;background:#d9e4e5;z-index:1}
+.lab-history li:not(:last-child):after{content:"";position:absolute;left:8px;top:20px;bottom:-8px;width:2px;background:#dfe8e8}
+.lab-history li b,.lab-history li small{grid-column:2}
+.lab-history li small{color:#78888e;font-size:10px}
+.doctor-service-journey{margin:10px 0;padding:12px;border:1px solid #dce7e8;border-radius:10px;background:#fff}
+.doctor-service-journey h4{margin:0 0 8px;font-size:12px;color:#1d4350}
+.doctor-service-journey .lab-history{margin:0}
+@media(max-width:520px){.medical-journey,.ssj-card{padding:12px}.medical-journey-item,.ssj-stage{grid-template-columns:30px minmax(0,1fr) auto;gap:8px}.medical-journey-marker,.ssj-marker{width:30px;height:30px}.medical-journey-item:not(:last-child):before,.ssj-stage:not(:last-child):before{left:14px}.medical-journey-copy>b,.ssj-stage-body>b{font-size:12px}.medical-journey-state,.ssj-stage-state{font-size:9px;padding:4px 6px}.ssj-stage-detail{font-size:9px}}
