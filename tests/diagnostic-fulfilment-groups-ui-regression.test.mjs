@@ -20,7 +20,10 @@ test('patient checkout groups tests automatically and schedules each familiar se
   assert.match(app, /data-group-time/);
   assert.match(app, /data-group-branch/);
   assert.match(app, /data-group-address/);
-  assert.match(app, /b\.groups=\['home','visit'\]/);
+  assert.match(app, /function collectDiagnosticCheckoutGroups\(/);
+  assert.match(app, /diagnosticCheckoutReviewSnapshot=\{cart:diagnosticCart\.map\(x=>\(\{\.\.\.x\}\)\),groups:collected\.groups/);
+  assert.match(app, /b\.groups=Array\.isArray\(snapshot\?\.groups\)/);
+  assert.match(app, /await validateDiagnosticGroupSchedules\(\)/);
   assert.match(app, /One booking reference/);
 });
 
