@@ -35,6 +35,7 @@ test("candidate-only route conditions are limited to the documented V2 lifecycle
     "GET /api/v1/account/provider/diagnostic-schedule",
     "GET /api/v1/admin/diagnostic-centre-foundation",
     "GET /api/v1/admin/diagnostic-schedules",
+    "GET /api/v1/admin/service-receipts",
     "GET /api/v1/agent/account/export",
     "GET /api/v1/diagnostic-departments",
     "GET /api/v1/diagnostic-departments/tests",
@@ -42,7 +43,10 @@ test("candidate-only route conditions are limited to the documented V2 lifecycle
     "GET /api/v1/diagnostic-services/search",
     "PATCH /api/v1/admin/clinic-sessions",
     "PATCH /api/v1/admin/diagnostic-centre-foundation/service-definitions",
+    "POST /api/v1/account/provider/appointment-journey",
     "POST /api/v1/account/provider/config",
+    "POST /api/v1/account/provider/diagnostic-group-status",
+    "POST /api/v1/account/provider/service-not-completed",
     "POST /api/v1/admin/account-recovery-requests/delete",
     "POST /api/v1/admin/account-recovery-requests/reject",
     "POST /api/v1/admin/clinic-closures/deactivate",
@@ -59,11 +63,13 @@ test("candidate-only route conditions are limited to the documented V2 lifecycle
     "POST /api/v1/admin/diagnostic-schedules/withdraw",
     "POST /api/v1/admin/doctor-exceptions/deactivate",
     "POST /api/v1/admin/doctor-exceptions/update",
+    "POST /api/v1/admin/payments/confirm",
+    "POST /api/v1/admin/service-refunds",
     "POST /api/v1/agent/account/closure-request",
     "POST /api/v1/diagnostic-services/book",
     "PUT /api/v1/admin/diagnostic-centre-foundation/branches",
-    "PUT /api/v1/admin/diagnostic-centre-foundation/services",
-  ]);
+    "PUT /api/v1/admin/diagnostic-centre-foundation/services"
+]);  ]);
   for (const route of addedRoutes) {
     const [method, path] = route.split(" ");
     assert.ok(worker.includes('p==="' + path + '"') && worker.includes('m==="' + method + '"'), route);
