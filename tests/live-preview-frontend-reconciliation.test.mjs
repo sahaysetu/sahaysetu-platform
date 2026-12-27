@@ -385,3 +385,20 @@ test("Doctor workspace controller validates the real session before revealing th
   assert.ok(doctorPage.indexOf("request('/api/v1/auth/me')") < doctorPage.indexOf("window.activateDoctorPortal?.()"));
   assert.ok(doctorPage.includes("window.doctorSignOut=signOut"));
 });
+
+
+test("patient-facing booking entry points replace the retired generic service-request journey", () => {
+  assert.match(html, /href="#care">Find a Doctor/);
+  assert.match(html, /href="#diagnostics">Search Tests/);
+  assert.match(html, /href="#track">Track Booking/);
+  assert.doesNotMatch(html, /href="#request"/);
+  assert.match(html, /BOOKING TRACKING/);
+  assert.match(html, /Track your booking/);
+  assert.match(html, /<b>My Bookings<\\/b>/);
+  assert.match(html, /<small>My bookings<\\/small>/);
+  assert.match(app, /<h2>Start a booking<\\/h2>/);
+  assert.match(app, /data-patient-home-target="care">Find a Doctor/);
+  assert.match(app, /data-patient-home-target="diagnostics">Search Tests/);
+  assert.doesNotMatch(app, /data-patient-home-target="request"/);
+  assert.match(app, /Total bookings/);
+});
