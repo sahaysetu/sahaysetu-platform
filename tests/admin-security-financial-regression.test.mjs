@@ -115,7 +115,7 @@ test("cash analytics validates dates, counts distinct orders and exposes duplica
   assert.match(route, /!validCalendarDate\(from\)\|\|!validCalendarDate\(to\)/);
   assert.match(route, /COUNT\(DISTINCT l\.request_ref\) orders/);
   assert.match(route, /COUNT\(DISTINCT d\.request_ref\) paid_orders/);
-  assert.match(route, /COUNT\\(DISTINCT CASE WHEN l\\.request_ref IS NULL AND NOT EXISTS\\(SELECT 1 FROM service_payment_receipts/);
+  assert.match(route, /COUNT\(DISTINCT CASE WHEN l\.request_ref IS NULL AND NOT EXISTS\(SELECT 1 FROM service_payment_receipts/);
   assert.match(route, /GROUP BY request_ref HAVING COUNT\(\*\)>1/);
   assert.match(route, /duplicate_receipt_orders/);
   assert.ok(route.includes('const range="date(l.collected_at,\'+5 hours\',\'+30 minutes\') BETWEEN ? AND ?"'));
