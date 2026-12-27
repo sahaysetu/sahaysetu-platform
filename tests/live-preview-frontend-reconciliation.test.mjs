@@ -405,7 +405,7 @@ test("patient-facing booking entry points replace the retired generic service-re
 });
 
 test("patient diagnostic timelines use only the approved Home Collection and Centre Visit milestones", () => {
-  for (const label of ["Service Confirmed", "Agent Assignment", "On the way", "Arrived", "Procedure done", "Procedure going on", "Report Ready", "Patient Arrived"]) {
+  for (const label of ["Service Confirmed", "Agent Assignment", "On the way", "Arrived", "Procedure done", "Test going on at Diagnostic centre", "Report Ready", "Patient Arrived"]) {
     assert.ok(app.includes(label), "missing approved journey label " + label);
   }
   for (const retired of ["Booking received", "Booking confirmed", "Sample collected at centre", "Testing in progress", "Testing completed", "Received at lab", "Agent assigned"]) {
@@ -417,7 +417,7 @@ test("patient diagnostic timelines use only the approved Home Collection and Cen
 });
 
 test("Laboratory and Collection Agent dashboards use the approved operational journey wording", () => {
-  for (const label of ["Service Confirmed", "Patient Arrived", "Procedure going on", "Report Ready"]) {
+  for (const label of ["Service Confirmed", "Patient Arrived", "Test going on at Diagnostic centre", "Report Ready"]) {
     assert.ok(laboratoryPageController.includes(label), "missing laboratory label " + label);
   }
   for (const label of ["Agent Assignment", "On the way", "Arrived", "Procedure done"]) {
