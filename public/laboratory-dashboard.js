@@ -30,10 +30,7 @@ async function loadLaboratoryScheduleReadOnly(){
  const target=$('#laboratoryPublishedScheduleContent');if(!target)return;
  target.innerHTML='<p class="muted">Loading your Diagnostic Centre Platform records…</p>';
  try{
-  const [workspace,legacy]=await Promise.all([
-   api('/api/v1/account/provider/diagnostic-centre-workspace'),
-   api('/api/v1/account/provider/diagnostic-schedule').catch(error=>({items:[],legacyError:error.message}))
-  ]);
+  const workspace=await api('/api/v1/account/provider/diagnostic-centre-workspace');
   const days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
   const parseDays=value=>{try{return Array.isArray(value)?value:JSON.parse(value||'[]')}catch{return []}};
   const schedule=(label,rawDays,opening,closing)=>{
@@ -45,10 +42,7 @@ async function loadLaboratoryScheduleReadOnly(){
   const money=value=>value==null?'—':'₹'+(Number(value)/100).toFixed(2);
   const offerHtml=services.map(s=>'<article class="account-section"><h3>'+esc(s.service_name)+'</h3><p>'+esc(s.department_name||'Uncategorised')+' · '+esc(s.branch_name||'Centre-wide offer')+'</p><p><b>Price:</b> '+money(s.price_paise)+' · <b>Discount:</b> '+esc(s.discount_percent??0)+'%</p><p><b>Publication:</b> '+esc(s.publication_status||'draft')+' · <b>Verification:</b> '+esc(s.verification_status||'pending')+' · <b>Active:</b> '+(Number(s.is_active)===1?'Yes':'No')+'</p><p><b>Fulfilment:</b> '+(Number(s.supports_centre_visit)===1?'Centre Visit':'')+(Number(s.supports_centre_visit)===1&&Number(s.supports_home_collection)===1?' · ':'')+(Number(s.supports_home_collection)===1?'Home Collection':'')+'</p>'+ (requirements.filter(x=>x.centre_service_id===s.id&&Number(x.is_active)===1).slice(0,1).map(x=>'<p><b>Preparation:</b> '+esc(x.preparation_instructions||'Not specified')+'</p><p><b>Screening:</b> '+esc(x.screening_information||'Not specified')+'</p>').join(''))+'</article>').join('')||'<p class="muted">No service offers are registered for this facility.</p>';
   const equipmentHtml=equipment.map(e=>'<article class="account-section"><h3>'+esc(e.equipment_category)+'</h3><p>'+esc([e.manufacturer,e.model].filter(Boolean).join(' · ')||'Manufacturer/model not recorded')+'</p><p>'+esc(e.branch_name||'Centre-wide')+' · '+esc(e.department_name||'No department')+'</p><p>'+esc(e.capability_summary||'No capability details')+'</p><p><b>Verification:</b> '+esc(e.verification_status||'pending')+' · <b>Active:</b> '+(Number(e.is_active)===1?'Yes':'No')+'</p></article>').join('')||'<p class="muted">No equipment records are registered for this facility.</p>';
-  const publications=(legacy.items||[]).map(x=>{
-   const sessions=(x.sessions||[]).map(y=>{const day=days[Number(y.weekday)]||'Day';const start=String(Math.floor(y.start_minute/60)).padStart(2,'0')+':'+String(y.start_minute%60).padStart(2,'0');const finish=String(Math.floor(y.end_minute/60)).padStart(2,'0')+':'+String(y.end_minute%60).padStart(2,'0');return '<li>'+day+' · '+start+'–'+finish+' · '+y.slot_minutes+' minute slots</li>'}).join('');
-   return '<article class="account-section"><h3>'+(x.collection_method==='visit'?'Centre Visit':'Home Collection')+' · published revision '+esc(x.revision)+'</h3><p>Effective '+esc(x.effective_from)+' to '+esc(x.effective_to||'No end date')+'</p><ul>'+sessions+'</ul><p>Closed dates: '+((x.closedDates||[]).map(y=>esc(y.exception_date)).join(', ')||'None recorded')+'</p></article>';
-  }).join('')||'<p class="muted">No separate date-specific schedule publication exists. Branch operating hours above are the current Admin-managed weekly availability source.</p>';
+  const publications='<p class="muted">Availability below is read directly from the current Admin-managed Diagnostic Centre Platform branch records. This view does not use the retired legacy schedule-publication feed.</p>';
   target.innerHTML='<section class="lab-panel"><h3>Centre branches & weekly availability</h3><p class="muted">Read-only view of the branch records maintained in Admin Diagnostic Centre Platform.</p>'+branchHtml+'</section><section class="lab-panel"><h3>Service catalogue & publication</h3><p class="muted">Prices, discounts and publication status from the shared service-offer records.</p>'+offerHtml+'</section><section class="lab-panel"><h3>Equipment & facility capabilities</h3>'+equipmentHtml+'</section><section class="lab-panel"><h3>Published date-specific schedules</h3><p class="muted">Legacy publication records are shown separately and do not replace branch weekly hours.</p>'+publications+'</section>';
  }catch(e){target.textContent='Diagnostic Centre data could not be loaded: '+e.message}
 }
