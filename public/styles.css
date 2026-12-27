@@ -1542,3 +1542,21 @@ body.patient-account-active{overflow:hidden}
 #requestForm.diagnostic-checkout-form [data-group-date]:disabled,
 #requestForm.diagnostic-checkout-form [data-group-time]:disabled{background:#f4f7f7;color:#71838b;opacity:1}
 #requestForm.diagnostic-checkout-form [data-group-time]{font-variant-numeric:tabular-nums}
+
+
+/* Diagnostic checkout: use the modal width instead of the legacy two-column form grid. */
+#requestForm.diagnostic-checkout-form{display:flex!important;flex-direction:column!important;align-items:stretch!important;width:100%!important;max-width:100%!important}
+#requestForm.diagnostic-checkout-form>#diagnosticGroupSchedulers{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:16px!important;width:100%!important;max-width:100%!important;min-width:0!important}
+#requestForm.diagnostic-checkout-form>#diagnosticGroupSchedulers>.diagnostic-groups-heading{grid-column:1/-1!important;margin:0!important}
+#requestForm.diagnostic-checkout-form>#diagnosticGroupSchedulers>.diagnostic-schedule-group{width:100%!important;min-width:0!important;margin:0!important;box-sizing:border-box!important}
+#requestForm.diagnostic-checkout-form .diagnostic-schedule-fields{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+@media(min-width:820px){
+ #requestForm.diagnostic-checkout-form>#diagnosticGroupSchedulers[data-group-count="2"]{grid-template-columns:repeat(2,minmax(0,1fr))!important;align-items:start!important;column-gap:18px!important;row-gap:16px!important}
+ #requestForm.diagnostic-checkout-form>#diagnosticGroupSchedulers[data-group-count="2"]>.diagnostic-groups-heading{grid-column:1/-1!important}
+ #requestForm.diagnostic-checkout-form>#diagnosticGroupSchedulers[data-group-count="2"]>.diagnostic-schedule-group{height:100%;align-content:start}
+}
+@media(max-width:640px){
+ #requestForm.diagnostic-checkout-form>#diagnosticGroupSchedulers{gap:12px!important}
+ #requestForm.diagnostic-checkout-form>#diagnosticGroupSchedulers>.diagnostic-schedule-group{padding:16px!important}
+ #requestForm.diagnostic-checkout-form>#diagnosticGroupSchedulers>.diagnostic-schedule-group>header{margin:-16px -16px 0!important;padding:13px 16px!important}
+}
