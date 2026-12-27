@@ -425,6 +425,10 @@ test("All service dashboards use the shared vertical milestone tracking design",
   assert.ok(doctorWorkspace.includes("doctor-service-journey"), "Doctor appointments must display the vertical service journey when supplied");
   assert.ok(css.includes(".medical-journey-list") && css.includes(".ssj-timeline") && css.includes(".lab-history"), "shared vertical timeline styles must cover patient and provider history");
   assert.ok(css.includes(".diagnostic-history"), "Collection Agent and operational activity histories must use vertical milestones");
+  assert.ok(journey.includes("requested:'confirmed'"), "legacy requested event is normalized to Service Confirmed when later operations prove confirmation");
+  assert.ok(journey.includes("data-stage-status"), "each stage exposes completed, current or upcoming state");
+  assert.ok(css.includes(".ssj-stage.done .ssj-marker") && css.includes(".ssj-stage.current .ssj-marker") && css.includes(".ssj-stage.upcoming .ssj-marker"), "completed, current and upcoming milestones have distinct colours");
+  assert.ok(!laboratoryPageController.includes("'<ol class=\"lab-history\">'+history"), "Laboratory does not show the retired event-only history list");
 });
 
 test("Laboratory and Collection Agent dashboards use the approved operational journey wording", () => {
