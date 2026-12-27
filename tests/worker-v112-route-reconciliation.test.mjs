@@ -31,6 +31,7 @@ test("candidate-only route conditions are limited to the documented V2 lifecycle
     "DELETE /api/v1/admin/diagnostic-centre-foundation/branches",
     "DELETE /api/v1/admin/diagnostic-centre-foundation/service-definitions",
     "DELETE /api/v1/admin/diagnostic-centre-foundation/services",
+    "GET /api/v1/account/provider/diagnostic-centre-workspace",
     "GET /api/v1/account/provider/diagnostic-schedule",
     "GET /api/v1/admin/diagnostic-centre-foundation",
     "GET /api/v1/admin/diagnostic-schedules",
