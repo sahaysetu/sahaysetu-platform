@@ -133,7 +133,7 @@ test('Collection Agent UI caller and Worker both restrict dashboard data to that
   assert.match(dashboard, /j\.agent_staff_id=\?/);
   assert.match(dashboard, /d\.collection_address/);
   assert.match(dashboard, /sr\.patient_age/);
-  const update = between(worker, 'if(p==="/api/v1/agent/job/update"&&m==="POST")', 'if(p==="/api/v1/admin/payments/confirm"');
+  const update = between(worker, 'if(p==="/api/v1/agent/job/update"&&m==="POST")', 'if(p==="/api/v1/account/provider/service-not-completed"');
   assert.match(update, /d\.collection_method='home'/);
   assert.match(update, /j\.agent_staff_id=\?/);
   assert.match(update, /job\.assignment_response!=="accepted"/);
