@@ -1560,3 +1560,7 @@ body.patient-account-active{overflow:hidden}
  #requestForm.diagnostic-checkout-form>#diagnosticGroupSchedulers>.diagnostic-schedule-group{padding:16px!important}
  #requestForm.diagnostic-checkout-form>#diagnosticGroupSchedulers>.diagnostic-schedule-group>header{margin:-16px -16px 0!important;padding:13px 16px!important}
 }
+
+/* Separate address and postal PIN controls for grouped Home Collection. */
+#requestForm.diagnostic-checkout-form .diagnostic-address-field,#requestForm.diagnostic-checkout-form .diagnostic-pin-field{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:7px!important;width:100%!important;min-width:0!important}
+#requestForm.diagnostic-checkout-form [data-group-pin="home"]{width:100%!important;max-width:100%!important;letter-spacing:.08em;font-variant-numeric:tabular-nums}
