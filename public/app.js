@@ -551,7 +551,7 @@ function diagnosticHistoryMarkup(events,reference='',labName='',fulfilmentMethod
  const aliases={accepted:'confirmed',lab_accepted:'confirmed',agent_en_route:'en_route',agent_arrived:'arrived',collection_agent_arrived:'arrived',cash_received:'payment_done',cash_confirmed:'payment_done',payment_confirmed:'payment_done',lab_sample_received:'sample_received',sample_received_at_lab:'sample_received',testing:'processing',test_in_progress:'processing',test_completed:'test_done',report_prepared:'report_ready'};
  let normalized=(events||[]).map((h,index)=>({...h,_sourceIndex:index,status:aliases[h.status]||h.status}));
  const isVisit=fulfilmentMethod==='visit';
- if(isVisit)normalized=normalized.filter(e=>!['agent_assigned','en_route','arrived','payment_done'].includes(e.status));
+ if(isVisit)normalized=normalized.filter(e=>['requested','confirmed'].includes(e.status));
  if(isVisit&&['accepted','confirmed','completed'].includes(requestStatus)&&!normalized.some(e=>e.status==='confirmed'))normalized.push({status:'confirmed',created_at:'Confirmed by Admin',actor_role:'admin',event_key:'booking_confirmed',details:'Your Centre Visit booking is confirmed. Please visit the selected Diagnostic Centre at the scheduled date and time.'});
  const stages=isVisit?diagnosticCentreVisitStages:diagnosticJourneyStages;
  const byStatus=new Map(normalized.map(h=>[h.status,h]));
@@ -607,7 +607,7 @@ function renderAccountRequests(items,target,provider=false){
  if(!items?.length){el.innerHTML='<p class="muted">No requests yet.</p>';return}
  el.innerHTML=items.map(r=>{
   const diagnostic=!provider&&r.care_type==='diagnostic';
-  const common='<article class="account-list-item" data-patient-request data-patient-request-status="'+esc(r.status||'')+'" data-patient-request-ref="'+esc(r.reference)+'"><b>'+esc(r.reference)+'</b> <span class="status '+esc(r.status)+'">'+esc((r.status||'').toUpperCase())+'</span>'+(diagnostic&&(r.tracking_status||r.sample_status)?' <span class="status diagnostic-live-status">'+esc(diagnosticProgressLabel(r.tracking_status||r.sample_status))+'</span>':'')+'<p>'+esc((r.care_type||'service').replaceAll('_',' '))+' · '+esc(r.locality||'')+'</p>';
+  const common='<article class="account-list-item" data-patient-request data-patient-request-status="'+esc(r.status||'')+'" data-patient-request-ref="'+esc(r.reference)+'"><b>'+esc(r.reference)+'</b> <span class="status '+esc(r.status)+'">'+esc((r.status||'').toUpperCase())+'</span>'++'<p>'+esc((r.care_type||'service').replaceAll('_',' '))+' · '+esc(r.locality||'')+'</p>';
   const centre= r.care_type==='diagnostic'&&diagnosticCentreName(r)?'<p class="diagnostic-lab-name"><strong>Diagnostic Centre:</strong> '+esc(diagnosticCentreName(r))+'</p>':'';
   const demographics=r.care_type==='diagnostic'?'<p><strong>Age / sex:</strong> '+esc(r.patient_age??'—')+' years · '+esc(({female:'Female',male:'Male',other:'Other',prefer_not_to_say:'Prefer not to say'}[r.patient_sex]||r.patient_sex||'—'))+'</p>':'';
   const diagnosticGroups=diagnostic?diagnosticFulfilmentGroupsMarkup(r):'';
