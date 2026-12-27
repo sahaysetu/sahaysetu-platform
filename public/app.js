@@ -82,10 +82,17 @@ function groupDiagnosticCentres(services){
  for(const service of services){const id=String(service.provider_id||'');if(!id)continue;if(!groups.has(id))groups.set(id,{id,name:service.diagnostic_centre_name||diagnosticCentreName(service)||'Diagnostic Centre',locality:service.locality||'',services:[]});groups.get(id).services.push(service)}
  return [...groups.values()].sort((a,b)=>a.name.localeCompare(b.name));
 }
+function renderCompactDiagnosticServiceCard(x){
+ const name=x.service_name||x.name||'Diagnostic service';
+ const original=x.price_paise===null?'Price on request':'₹'+(Number(x.price_paise||0)/100).toFixed(2);
+ const discount=Number(x.discount_percent||0);
+ const final=x.price_paise===null?'Price on request':'₹'+(Number(x.final_price_paise??Math.round(Number(x.price_paise||0)*(100-discount)/100))/100).toFixed(2);
+ return '<details class="centre-test-item"><summary class="centre-test-compact"><span class="centre-test-name">'+esc(name)+'</span><span class="centre-test-price-row">'+(discount>0?'<span class="discount-bubble">'+discount+'% OFF</span>':'')+'<span class="centre-test-original">'+(discount>0?'<s>'+esc(original)+'</s>':'')+'</span><strong class="final-price">'+esc(final)+'</strong></span><small class="centre-test-tap">Tap to view details</small></summary><div class="centre-test-expanded">'+renderGenericServiceCard(x)+'</div></details>';
+}
 function renderDiagnosticCentreCards(target,groups){
  const node=$(target);if(!node)return;
  if(!groups.length){node.innerHTML='<p class="muted">No verified Diagnostic Centres currently have published generic service offers.</p>';return}
- node.innerHTML=groups.map(group=>'<article class="provider-card"><span class="verified">✓ Verified listing</span><h3>'+esc(group.name)+'</h3><p class="centre-card-description">Diagnostic laboratory profile. Browse available tests and packages from this centre.</p><small class="centre-card-locality">'+esc(group.locality||'Location details available in centre profile.')+'</small><details class="centre-service-details"><summary><span>Browse tests &amp; packages</span><small>'+group.services.length+' available</small></summary><div class="centre-service-list">'+group.services.map(x=>renderGenericServiceCard(x)).join('')+'</div></details><a class="centre-request-link" href="#diagnostics">Search Tests <span aria-hidden="true">→</span></a></article>').join('');
+ node.innerHTML=groups.map(group=>'<article class="provider-card"><span class="verified">✓ Verified listing</span><h3>'+esc(group.name)+'</h3><p class="centre-card-description">Diagnostic laboratory profile. Browse available tests and packages from this centre.</p><small class="centre-card-locality">'+esc(group.locality||'Location details available in centre profile.')+'</small><details class="centre-service-details"><summary><span>Browse tests &amp; packages</span><small>'+group.services.length+' available</small></summary><div class="centre-service-search"><button type="button" class="btn light small centre-test-search-toggle" data-centre-test-search-toggle aria-expanded="false"><span aria-hidden="true">⌕</span> Search tests in this centre</button><label class="centre-test-search-field" hidden><span class="sr-only">Search tests in '+esc(group.name)+'</span><input type="search" data-centre-test-search placeholder="Search tests and packages..." autocomplete="off"></label></div><div class="centre-service-list">'+group.services.map(x=>renderCompactDiagnosticServiceCard(x)).join('')+'<p class="muted centre-test-no-results" hidden>No tests or packages match your search in this centre.</p></div></details></article>').join('');
 }
 async function loadFeaturedDiagnostics(){
  try{
@@ -107,6 +114,19 @@ async function loadLabs(){
   if(!groups.length)featuredHost.innerHTML='<p class="muted">No published generic Diagnostic Centre offers are available yet.</p>';
  }catch(error){host.textContent='Could not load Diagnostic Centres: '+error.message}
 }
+document.addEventListener('click',e=>{
+ const toggle=e.target.closest('[data-centre-test-search-toggle]');
+ if(toggle){const wrap=toggle.closest('.centre-service-search'),field=wrap?.querySelector('.centre-test-search-field'),input=field?.querySelector('input');if(!field||!input)return;const opening=field.hidden;field.hidden=!opening;toggle.setAttribute('aria-expanded',String(opening));toggle.innerHTML=opening?'✕ Close search':'⌕ Search tests in this centre';if(opening)input.focus();else{input.value='';input.dispatchEvent(new Event('input',{bubbles:true}));}return;}
+ const summary=e.target.closest('.centre-test-item > summary');
+ if(summary){const current=summary.parentElement,centre=current.closest('.centre-service-list');if(centre)centre.querySelectorAll('.centre-test-item[open]').forEach(item=>{if(item!==current)item.open=false;});}
+});
+document.addEventListener('input',e=>{
+ const input=e.target.closest('[data-centre-test-search]');if(!input)return;
+ const list=input.closest('.centre-service-details')?.querySelector('.centre-service-list');if(!list)return;
+ const q=input.value.trim().toLocaleLowerCase();let count=0;
+ list.querySelectorAll('.centre-test-item').forEach(item=>{const show=!q||item.textContent.toLocaleLowerCase().includes(q);item.hidden=!show;if(!show)item.open=false;if(show)count++;});
+ const empty=list.querySelector('.centre-test-no-results');if(empty)empty.hidden=count>0;
+});
 $('#labsViewMore').addEventListener('click',()=>{labsExpanded=!labsExpanded;$('#moreLabCards').hidden=!labsExpanded;const count=$('#moreLabCards').querySelectorAll('.provider-card').length;$('#labsViewMore').textContent=labsExpanded?'Show fewer Diagnostic Centres':'View more Diagnostic Centres ('+count+')'});
 $('#doctorSearchBtn').onclick=loadDoctors;$('#labSearchBtn').onclick=()=>{labsExpanded=false;loadLabs()};$('#doctorSearch').addEventListener('keydown',e=>{if(e.key==='Enter')loadDoctors()});$('#labSearch').addEventListener('keydown',e=>{if(e.key==='Enter'){labsExpanded=false;loadLabs()}});
 $('#labSearch').addEventListener('input',e=>{if(!e.target.value.trim()){labsExpanded=false;loadLabs()}});
