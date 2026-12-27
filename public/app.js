@@ -607,7 +607,7 @@ function renderAccountRequests(items,target,provider=false){
  if(!items?.length){el.innerHTML='<p class="muted">No requests yet.</p>';return}
  el.innerHTML=items.map(r=>{
   const diagnostic=!provider&&r.care_type==='diagnostic';
-  const common='<article class="account-list-item" data-patient-request data-patient-request-status="'+esc(r.status||'')+'" data-patient-request-ref="'+esc(r.reference)+'"><b>'+esc(r.reference)+'</b> <span class="status '+esc(r.status)+'">'+esc((r.status||'').toUpperCase())+'</span>'++'<p>'+esc((r.care_type||'service').replaceAll('_',' '))+' · '+esc(r.locality||'')+'</p>';
+  const common='<article class="account-list-item" data-patient-request data-patient-request-status="'+esc(r.status||'')+'" data-patient-request-ref="'+esc(r.reference)+'"><b>'+esc(r.reference)+'</b> <span class="status '+esc(r.status)+'">'+esc((r.status||'').toUpperCase())+'</span>'+'<p>'+esc((r.care_type||'service').replaceAll('_',' '))+' · '+esc(r.locality||'')+'</p>';
   const centre= r.care_type==='diagnostic'&&diagnosticCentreName(r)?'<p class="diagnostic-lab-name"><strong>Diagnostic Centre:</strong> '+esc(diagnosticCentreName(r))+'</p>':'';
   const demographics=r.care_type==='diagnostic'?'<p><strong>Age / sex:</strong> '+esc(r.patient_age??'—')+' years · '+esc(({female:'Female',male:'Male',other:'Other',prefer_not_to_say:'Prefer not to say'}[r.patient_sex]||r.patient_sex||'—'))+'</p>':'';
   const diagnosticGroups=diagnostic?diagnosticFulfilmentGroupsMarkup(r):'';
