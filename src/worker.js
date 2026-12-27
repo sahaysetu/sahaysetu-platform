@@ -976,7 +976,7 @@ if(p==="/api/v1/account/provider/appointment-journey"&&m==="POST"){
  if(action==="reschedule"){
   const date=clean(b.date,10),time=clean(b.time,5);
   if(reason.trim().length<5)return json({ok:false,message:"Explanation Note is mandatory for rescheduling."},400);
-  if(!validDate(date)||!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time)||!validIndiaDateTime(date,time))return json({ok:false,message:"Choose a valid future date and time."},400);
+  if(!validDate(date)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)||!validIndiaDateTime(date,time))return json({ok:false,message:"Choose a valid future date and time."},400);
   const eventKey="appointment_rescheduled:"+crypto.randomUUID();
   const details=JSON.stringify({previousDate:booking.preferred_date,previousTime:booking.preferred_time,newDate:date,newTime:time,explanationNote:reason});
   const saved=await env.DB.batch([
