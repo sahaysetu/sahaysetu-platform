@@ -13,3 +13,52 @@ test('unified lifecycle migration is additive and preserves existing service rec
   assert.match(migration, /status IN \('initiated','completed'\)/);
   assert.doesNotMatch(migration, /DROP TABLE|DELETE FROM|ALTER TABLE service_requests/i);
 });
+
+const worker = readFileSync(new URL('../src/worker.js', import.meta.url), 'utf8');
+const patient = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
+const admin = readFileSync(new URL('../public/admin-centre.js', import.meta.url), 'utf8');
+const doctor = readFileSync(new URL('../public/doctor-workspace.js', import.meta.url), 'utf8');
+const laboratory = readFileSync(new URL('../public/laboratory-dashboard.js', import.meta.url), 'utf8');
+
+test('provider journey milestones are recorded with role-scoped ownership checks', () => {
+  assert.match(worker, /if\(p===\"\/api\/v1\/account\/provider\/appointment-journey\"&&m===\"POST\"\)/);
+  assert.match(worker, /Appointment Done/);
+  assert.match(worker, /Explanation Note is mandatory for rescheduling/);
+  assert.match(worker, /service_not_completed/);
+  assert.match(worker, /On the way/);
+  assert.match(worker, /Procedure done/);
+  assert.match(worker, /Patient Arrived/);
+  assert.match(worker, /Procedure going on/);
+  assert.match(worker, /Report Ready/);
+});
+
+test('refund endpoints are Admin-only, receipt-backed and preserve immutable receipt snapshots', () => {
+  const routeStart = worker.indexOf('if(p==="/api/v1/admin/service-refunds"&&m==="POST")');
+  assert.notEqual(routeStart, -1);
+  const route = worker.slice(routeStart, routeStart + 6500);
+  assert.match(route, /Admin permission required/);
+  assert.match(route, /service_payment_receipts/);
+  assert.match(route, /Refund reason is mandatory/);
+  assert.match(route, /refund_reference/);
+  assert.match(route, /service_refund_completed/);
+  assert.doesNotMatch(route, /UPDATE service_payment_receipts/);
+  assert.match(admin, /data-refund-initiate/);
+  assert.match(admin, /data-refund-complete/);
+});
+
+test('patient account history and reference tracking expose journey and refund status', () => {
+  assert.match(worker, /item\.service_journey=journey\.results\|\|\[\]/);
+  assert.match(worker, /item\.refund=refund\|\|null/);
+  assert.match(worker, /r\.service_journey=/);
+  assert.match(worker, /r\.refund=refund\|\|null/);
+  assert.match(patient, /Service Journey/);
+  assert.match(patient, /Refund Completed/);
+});
+
+test('Doctor and Diagnostic Centre interfaces expose the agreed service journey actions', () => {
+  assert.match(doctor, /data-doctor-appointment-done/);
+  assert.match(doctor, /data-doctor-reschedule/);
+  assert.match(doctor, /data-doctor-service-not-completed/);
+  assert.match(laboratory, /data-service-not-completed/);
+  assert.match(laboratory, /Report Ready/);
+});
