@@ -18,3 +18,10 @@ test('patient auth screen uses one full-width form at a time and preserves the m
   assert.match(index, /id="checkoutLogin"/);
   assert.match(index, /id="checkoutRegister"/);
 });
+test('diagnostic patient details omit the redundant service type and inline price review while preserving final price review', () => {
+  assert.match(index, /<input type="hidden" name="careType" value="diagnostic">/);
+  assert.doesNotMatch(index, /<label>Service type<select name="careType"/);
+  assert.doesNotMatch(index, /id="bookingPriceReview"/);
+  assert.match(app, /<b>Payable amount:<\\/b>/);
+  assert.match(app, /bookingPriceEstimateFromSnapshot\\(diagnosticCheckoutReviewSnapshot\\)/);
+});
