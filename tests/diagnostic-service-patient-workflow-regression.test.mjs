@@ -60,6 +60,15 @@ test('generic checkout uses a plain time input rather than generated patient-fac
   assert.match(app, /Choose any time within these ranges/);
 });
 
+test('diagnostic review and submission use one validated snapshot of fulfilment groups', () => {
+  assert.match(app, /function collectDiagnosticCheckoutGroups\(/);
+  assert.match(app, /if\(!collected\.ok\)/);
+  assert.match(app, /await validateDiagnosticGroupSchedules\(\)/);
+  assert.match(app, /diagnosticCheckoutReviewSnapshot=\{cart:diagnosticCart\.map\(x=>\(\{\.\.\.x\}\)\),groups:collected\.groups/);
+  assert.match(app, /diagnosticGroupReviewMarkup\(diagnosticCheckoutReviewSnapshot\?\.groups\|\|\[\]\)/);
+  assert.match(app, /b\.groups=Array\.isArray\(snapshot\?\.groups\)/);
+  assert.doesNotMatch(app, /b\.groups=\['home','visit'\]\.map\(method=>/);
+});
 test('generic booking persists patient demographics, centre identity, service snapshots and home collection assignment', () => {
   const route = between(worker, 'if(p==="/api/v1/diagnostic-services/book"&&m==="POST")', 'if(p==="/api/v1/requests"&&m==="POST")');
   assert.ok(route.includes('patient_age,patient_sex'));
