@@ -1077,8 +1077,8 @@ test("laboratory provider feed retains completed diagnostic orders for read-only
 test("laboratory dashboard distinguishes report-ready pending Admin completion from completed read-only orders", () => {
   const route = laboratoryApp.slice(laboratoryApp.indexOf("function renderLaboratoryDashboard"), laboratoryApp.indexOf("function renderOverview"));
   assert.match(route, /if\(o\.request_status==='completed'\)next=null/);
-  assert.match(route, /Report ready · awaiting Admin completion/);
-  assert.match(route, /Booking completed · read-only/);
+  assert.match(route, /Report Ready · awaiting Admin completion/);
+  assert.match(route, /Service completed · read-only/);
   assert.match(route, /Admin can now mark this booking completed/);
   assert.match(route, /no further laboratory updates are available/);
   assert.match(route, /o\.request_status/);
