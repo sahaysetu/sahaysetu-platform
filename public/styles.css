@@ -1690,3 +1690,25 @@ body.patient-account-active{overflow:hidden}
 .medical-journey-stage-button:focus-visible{outline:3px solid #55b7ad;outline-offset:3px;border-radius:8px}
 .medical-journey-stage-button .medical-journey-state{align-self:center}
 @media(max-width:520px){.medical-journey-stage-button{grid-template-columns:30px minmax(0,1fr) auto;gap:8px}}
+
+/* Explicit state palette for the vertical shared service journey. */
+.ssj-timeline{display:flex!important;flex-direction:column!important;gap:0!important;list-style:none!important;padding:0!important;margin:0!important}
+.ssj-stage{position:relative!important;display:grid!important;grid-template-columns:32px minmax(0,1fr) auto!important;align-items:start!important;gap:10px!important;flex:initial!important;min-height:0!important;width:100%!important;border:0!important;border-radius:0!important;padding:9px 0!important;background:transparent!important;box-shadow:none!important;text-align:left!important;color:#263f4b!important}
+.ssj-stage:not(:last-child):before{content:"";position:absolute;left:15px;top:39px;bottom:-8px;width:2px;background:#dfe7e8;z-index:0}
+.ssj-stage.done:not(:last-child):before{background:#26966a}
+.ssj-marker{position:relative;z-index:1;display:grid!important;place-items:center;width:32px;height:32px;border-radius:50%;background:#e7ecee!important;color:#8a969b!important;font-size:13px;font-weight:850}
+.ssj-stage.done .ssj-marker{background:#d9f3e5!important;color:#168653!important;box-shadow:0 0 0 1px #a7dfc2}
+.ssj-stage.current .ssj-marker{background:#dff5f2!important;color:#087f78!important;box-shadow:0 0 0 2px #15998b}
+.ssj-stage.upcoming .ssj-marker{background:#f0f3f4!important;color:#a2adb1!important;border:1px solid #dce4e6}
+.ssj-stage-body{display:flex;flex-direction:column;gap:3px;min-width:0;padding-top:2px}
+.ssj-stage-body>b{font-size:13px;line-height:1.4;color:#263f4b}
+.ssj-stage.done .ssj-stage-body>b{color:#168653!important}
+.ssj-stage.current .ssj-stage-body>b{color:#087f78!important;font-weight:850}
+.ssj-stage.upcoming .ssj-stage-body>b{color:#829096!important;font-weight:600}
+.ssj-stage-body>small{font-size:11px;color:#7b898e}
+.ssj-stage-state{align-self:center;border-radius:20px;padding:4px 8px;background:#f0f2f3;color:#718087;font-size:10px;font-weight:750;white-space:nowrap}
+.ssj-stage.done .ssj-stage-state{background:#e0f4e9;color:#18845b}
+.ssj-stage.current .ssj-stage-state{background:#e2f1fb;color:#286c91}
+.ssj-stage.upcoming .ssj-stage-state{background:#f1f3f4;color:#879398}
+.ssj-stage-detail{align-self:center}
+@media(max-width:520px){.ssj-stage{grid-template-columns:30px minmax(0,1fr) auto!important;gap:8px!important}.ssj-marker{width:30px;height:30px}.ssj-stage:not(:last-child):before{left:14px}.ssj-stage-state{font-size:9px;padding:4px 6px}}
