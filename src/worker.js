@@ -963,7 +963,7 @@ if(p==="/api/v1/admin/service-refunds"&&m==="POST"){
  if(action==="initiate"){
   if(reason.trim().length<5)return json({ok:false,message:"Refund reason is mandatory."},400);
   const prior=await env.DB.prepare("SELECT id,status FROM service_refunds WHERE request_ref=? ORDER BY initiated_at DESC LIMIT 1").bind(rr).first();
-  if(prior&&prior.status!=="completed")return json({ok:false,message:"A refund is already pending for this Service Request."},409);
+  if(prior)return json({ok:false,message:prior.status==="completed"?"A refund has already been completed for this Service Request.":"A refund is already pending for this Service Request."},409);
   const id="SRF-"+crypto.randomUUID(),amount=Number(booking.payment_amount_paise);
   await env.DB.batch([
    env.DB.prepare("INSERT INTO service_refunds(id,request_ref,receipt_number,refund_amount_paise,reason,status,initiated_by) VALUES(?,?,?,?,?,'initiated',?)").bind(id,rr,booking.receipt_number,amount,reason,actor.id),
