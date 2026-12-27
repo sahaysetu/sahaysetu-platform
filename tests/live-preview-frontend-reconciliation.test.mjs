@@ -349,6 +349,16 @@ test("extensionless and .html Doctor dashboard routes both serve the standalone 
   assert.match(route, /env\.ASSETS\.fetch\(new Request\(doctorAssetUrl,req\)\)/);
   assert.match(route, /headers\.set\("Cache-Control","no-store"\)/);
 });
+test("approved or previously submitted laboratory accounts cannot submit duplicate applications", () => {
+  const applicationRoute = route('if(p==="/api/v1/account/applications"&&m==="POST")', 'if(p==="/api/v1/track"&&m==="POST")');
+  assert.match(applicationRoute, /SELECT id FROM providers WHERE user_id=\? OR lower\(email\)=lower\(\?\)/);
+  assert.match(applicationRoute, /SELECT reference,status FROM provider_applications WHERE user_id=\? OR lower\(email\)=lower\(\?\)/);
+  assert.match(applicationRoute, /PROVIDER_APPLICATION_EXISTS/);
+  assert.match(applicationRoute, /You cannot submit another application/);
+  const providerRoute = route('if(p==="/api/v1/account/provider"&&m==="GET")', 'if(p==="/api/v1/account/provider/closure-request"');
+  assert.match(providerRoute, /provider_applications WHERE user_id=\? OR lower\(email\)=lower\(\?\)/);
+  assert.match(laboratoryPageController, /\$\('#laboratoryApplyForm'\)\.hidden=!!p\|\|!!a/);
+});
 test("Laboratory Operations is a standalone application with its own role-checked authentication", () => {
   assert.ok(laboratoryPageHtml.includes('id="laboratoryRoot"'));
   assert.ok(laboratoryPageHtml.includes('id="labLoginForm"'));
