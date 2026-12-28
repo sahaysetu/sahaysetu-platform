@@ -10,7 +10,7 @@ const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf
 const css = readFileSync(new URL("../public/styles.css", import.meta.url), "utf8");
 
 test("Doctor specialty migration is additive, seeds the approved catalogue and preserves legacy text", () => {
-  assert.match(migration, /CREATE TABLE IF NOT EXISTS doctor_specialties/);
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS doctor_specialties/);\n  assert.match(migration, /ALTER TABLE doctor_specialties ADD COLUMN icon_data_url TEXT/);
   assert.match(migration, /ALTER TABLE providers ADD COLUMN specialty_id/);
   assert.match(migration, /ALTER TABLE provider_applications ADD COLUMN specialty_id/);
   for (const name of [
@@ -137,4 +137,17 @@ test("the eleven published doctor specialties have distinct anatomy-specific ico
   assert.match(resolver, /<svg viewBox="0 0 64 64"/);
   assert.match(resolver, /aria-hidden="true" focusable="false"/);
   assert.match(resolver, /const selected=catalogue\.find/);
+});
+test("Admin can crop, position, compress, save and remove custom specialty artwork", () => {
+  assert.match(worker, /icon_data_url/);
+  assert.match(worker, /iconDataUrl/);
+  assert.match(worker, /data:image\\\\\/(?:webp|jpeg|png)/);
+  assert.match(admin, /data-specialty-icon-file/);
+  assert.match(admin, /data-specialty-icon-zoom/);
+  assert.match(admin, /data-specialty-icon-x/);
+  assert.match(admin, /data-specialty-icon-y/);
+  assert.match(admin, /renderSpecialtyIconCrop/);
+  assert.match(admin, /toDataURL\\('image\\/webp'/);
+  assert.match(admin, /data-specialty-icon-clear/);
+  assert.match(css, /specialty-icon-crop-window/);
 });
