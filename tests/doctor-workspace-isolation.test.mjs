@@ -64,3 +64,12 @@ test('Doctor workspace controller installs its shell and navigation before login
   assert.match(workspace, /window\.doctorWorkspaceSelectTab\s*=\s*selectTab/);
   assert.match(workspace, /\n\s*install\(\);\s*\n\}\)\(\);\s*$/);
 });
+
+
+test('Doctor API reports response content type and a bounded preview for non-JSON success responses', async () => {
+  const api = await read('../public/doctor-api.js');
+  assert.match(api, /const raw=await response\.text\(\)/);
+  assert.match(api, /content-type/);
+  assert.match(api, /slice\(0,180\)/);
+  assert.doesNotMatch(api, /response\.json\(\)/);
+});
