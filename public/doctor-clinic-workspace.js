@@ -19,6 +19,7 @@ window.loadDoctorClinicWorkspace=async function(){
 
  const cfg=await api('/api/v1/account/provider/config');if(panel._dcaLoadId!==loadId)return;
  const clinics=cfg.clinics||[],items=(cfg.items||[]).map(x=>({...x,clinic_id:String(x.clinic_id??x.clinicId??x.clinic_scope??''),weekday:Number(x.weekday),start_time:String(x.start_time??x.startTime??'').slice(0,5),end_time:String(x.end_time??x.endTime??'').slice(0,5)})),revisions=cfg.revisions||{};
+ const metric=document.querySelector('#doctorScheduleMetric');if(metric){metric.textContent=String(items.length);const hint=metric.closest('.doctor-kpi')?.querySelector('small');if(hint)hint.textContent='Published weekly sessions';}window.dispatchEvent(new CustomEvent('doctor-availability-loaded',{detail:{publishedSessions:items.length}}));
  clinic.innerHTML='<option value="">Select a clinic affiliation</option>'+clinics.map(c=>'<option value="'+esc(c.clinic_id)+'">'+esc(c.clinic_name+(c.locality?' · '+c.locality:''))+'</option>').join('');
  if(!clinics.length)$('#dcaClinicHint').textContent='No active clinic affiliation was returned. Ask Admin to verify and activate the doctor–clinic link.';
  clinic.value=clinics[0]?.clinic_id||'';form.elements.practiceType.value=clinics.length?'visiting':'telemedicine';await loadExceptions();exceptionForm.dispatchEvent(new Event('change'));
