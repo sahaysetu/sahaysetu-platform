@@ -27,6 +27,18 @@ test("Obsolete Clinic OPD sessions table is not rendered in Admin clinic workspa
   assert.match(adminUi, /table\('Saved clinic closures'/);
 });
 
+test("Admin Doctor availability opens the same shared Doctor availability engine for a selected Doctor", () => {
+  assert.match(adminUi, /id="adminAvailabilityDoctor"/);
+  assert.match(adminUi, /window\.DoctorAvailabilityAdminContext/);
+  assert.match(adminUi, /window\.loadDoctorClinicWorkspace\(\)/);
+  assert.match(adminUi, /doctor-clinic-workspace\.js/);
+  assert.match(adminUi, /\/api\/v1\/admin\/availability\/bulk/);
+  assert.match(adminUi, /\/api\/v1\/admin\/doctor-availability\/config/);
+  assert.match(worker, /if\(p==="\/api\/v1\/admin\/doctor-availability\/config"&&m==="GET"\)/);
+  assert.match(worker, /if\(p==="\/api\/v1\/admin\/doctor-availability\/exceptions\/delete"&&m==="POST"\)/);
+  assert.match(worker, /admin_doctor_schedule_exception_deleted/);
+});
+
 test("Admin clinic workspace loads and renders sessions, closures and Doctor exceptions", () => {
   for (const endpoint of [
     "/api/v1/admin/clinic-sessions",
