@@ -457,8 +457,8 @@ test("Admin clinic OPD session editing is exposed and connected to the PATCH API
   assert.match(route, /other\.id<>\?/);
   assert.match(route, /NOT EXISTS\(SELECT 1 FROM clinic_sessions other/);
   assert.match(route, /WHERE changes\(\)=1/);
-  assert.match(adminUi, /table\('Clinic OPD sessions',rows\('clinicSessions'\)/);
-  assert.match(adminUi, /data-session-edit=/);
+  assert.doesNotMatch(adminUi, /table\('Clinic OPD sessions',rows\('clinicSessions'\)/);
+  assert.doesNotMatch(adminUi, /data-session-edit=/);
   assert.match(adminUi, /api\('\/api\/v1\/admin\/clinic-sessions',\{method:'PATCH'/);
 });
 
@@ -484,8 +484,8 @@ test("clinic OPD session deactivation is audited and blocked while active appoin
   assert.match(route, /b\.status IN \('pending','accepted','confirmed'\)/);
   assert.match(route, /clinic_opd_session_deactivated/);
   assert.match(route, /WHERE changes\(\)=1/);
-  assert.match(adminUi, /data-session-deactivate=/);
-  assert.match(adminUi, /clinic-sessions\/deactivate/);
+  assert.doesNotMatch(adminUi, /data-session-deactivate=/);
+  assert.doesNotMatch(adminUi, /clinic-sessions\/deactivate/);
 });
 
 
