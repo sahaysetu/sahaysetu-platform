@@ -1720,8 +1720,8 @@ if(p==="/api/v1/admin/provider-clinics"&&m==="POST"){
  if(feeSupplied||followupSupplied||datesSupplied)return json({ok:false,code:"AVAILABILITY_V2_REQUIRED",message:"Consultation fees and effective dates must be published with the revision-checked weekly availability workflow."},410);
  if(!provider||!clinic||!["resident","visiting","independent"].includes(practice))return json({ok:false,message:"Choose a verified doctor, active clinic and valid practice type."},400);
  const pr=await env.DB.prepare("SELECT id FROM providers WHERE id=? AND provider_type='doctor' AND verification_status='verified' AND is_active=1").bind(provider).first();
- const cl=await env.DB.prepare("SELECT id FROM clinics WHERE id=? AND is_active=1").bind(clinic).first();
- if(!pr||!cl)return json({ok:false,message:"Verified active doctor and active clinic must exist."},404);
+ const cl=await env.DB.prepare("SELECT id,is_active,is_verified FROM clinics WHERE id=?").bind(clinic).first();
+ if(!pr||!cl||(isActive&&(!Number(cl.is_active)||!Number(cl.is_verified))))return json({ok:false,message:"A verified active Doctor and verified active clinic are required to create an affiliation. Existing affiliations can still be deactivated."},404);
  try{
   const results=await env.DB.batch([
    env.DB.prepare("INSERT INTO provider_clinics(provider_id,clinic_id,consultation_fee,practice_type,followup_fee,effective_from,effective_to,is_active) VALUES(?,?,NULL,?,NULL,NULL,NULL,?) ON CONFLICT(provider_id,clinic_id) DO UPDATE SET practice_type=excluded.practice_type,is_active=excluded.is_active").bind(provider,clinic,practice,isActive),
