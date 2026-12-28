@@ -122,3 +122,19 @@ test("Doctor discovery uses responsive app-ready hero, specialty grid and doctor
   assert.match(app, /doctorSpecialtyIcon\(x\.name\)/);
   assert.match(app, /data-doctor-book-index/);
 });
+test("the eleven published doctor specialties have distinct anatomy-specific icon artwork", () => {
+  const start = app.indexOf("function doctorSpecialtyIcon(name){");
+  const end = app.indexOf("\\nasync function loadDoctorSpecialties()", start);
+  const resolver = app.slice(start, end);
+  for (const label of [
+    "general physician", "internal medicine", "paediatrics",
+    "obstetrics and gynecology", "general surgery", "cardiology",
+    "neurology", "neurology surgery", "rheumatology",
+    "endocrinology", "cardiothoracic and vascular surgery"
+  ]) assert.ok(resolver.includes(label), "missing dedicated clinical icon for " + label);
+  assert.match(resolver, /catalogue\.find/);
+  assert.match(resolver, /stroke-width="1\.55"/);
+  assert.match(resolver, /<svg viewBox="0 0 24 24"/);
+  assert.match(resolver, /aria-hidden="true" focusable="false"/);
+  assert.match(resolver, /const selected=catalogue\.find/);
+});
