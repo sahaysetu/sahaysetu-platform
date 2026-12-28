@@ -637,7 +637,7 @@ if(p==="/api/v1/requests"&&m==="POST"){let legacyRequestBody;try{legacyRequestBo
   const available=matching.some(x=>{
    const slotEnd=chosen+Number(x.slot_minutes);
    const overlappingBookings=occupied.filter(b=>{
-    if(typeof b.preferred_time!=="string"||!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(b.preferred_time))return false;
+    if(typeof b.preferred_time!=="string"||!/^([01]\d|2[0-3]):[0-5]\d$/.test(b.preferred_time))return false;
     const bookedStart=minutes(b.preferred_time);
     return bookedStart<slotEnd&&bookedStart+Number(x.slot_minutes)>chosen;
    }).length;
