@@ -7,6 +7,7 @@ const migration = readFileSync(new URL("../recovery/migrations/0061_doctor_speci
 const app = readFileSync(new URL("../public/app.js", import.meta.url), "utf8");
 const admin = readFileSync(new URL("../public/admin-centre.js", import.meta.url), "utf8");
 const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
+const css = readFileSync(new URL("../public/styles.css", import.meta.url), "utf8");
 
 test("Doctor specialty migration is additive, seeds the approved catalogue and preserves legacy text", () => {
   assert.match(migration, /CREATE TABLE IF NOT EXISTS doctor_specialties/);
