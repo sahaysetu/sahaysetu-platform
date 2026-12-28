@@ -1,13 +1,11 @@
 const teleEsc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 async function teleApi(path,body){
- const token=sessionStorage.getItem('ss_account_token');
- const response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+(token||'')},body:JSON.stringify(body)});
- const data=await response.json();if(!response.ok)throw new Error(data.message||'Telemedicine request failed.');return data;
+ if(!window.DoctorAPI)throw new Error('Doctor services are still loading. Refresh and try again.');
+ return window.DoctorAPI.post(path,body);
 }
 async function teleGet(path){
- const token=sessionStorage.getItem('ss_account_token');
- const response=await fetch(path,{headers:{Authorization:'Bearer '+(token||'')}});
- const data=await response.json();if(!response.ok)throw new Error(data.message||'Consultation record could not be loaded.');return data;
+ if(!window.DoctorAPI)throw new Error('Doctor services are still loading. Refresh and try again.');
+ return window.DoctorAPI.get(path);
 }
 function populateConsultationForm(form,data){
  const record=data.record,encounter=data.encounter||{},consultation=record?.consultation||{};
