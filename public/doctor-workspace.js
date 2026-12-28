@@ -59,6 +59,13 @@
  #providerApplyForm input,#providerApplyForm textarea{width:100%;min-height:43px;margin-top:6px;padding:10px 12px;border:1px solid #d5e0e7;border-radius:9px;font:inherit}
  #doctorWorkspaceRefreshStatus{font-size:11px;color:#82919b;margin-top:12px}
  #doctorAvailabilityPanel .dca-card{border-color:#e1e9ef;border-radius:12px;box-shadow:none}
+ /* Availability must occupy the full workspace column; prevent legacy form/card sizing from collapsing it. */
+ #doctorWorkspaceShell .dw-main,#doctorWorkspaceShell #dwWorkspaceContent,#doctorWorkspaceShell #doctorWorkspaceRoot,#doctorWorkspaceShell #doctorOperations{width:100%!important;max-width:none!important;min-width:0!important}
+ #doctorWorkspaceShell .dw-panel[data-dw-section="availability"],#doctorWorkspaceShell #doctorAvailabilityPanel{display:block;width:100%!important;max-width:none!important;min-width:0!important}
+ #doctorWorkspaceShell #doctorAvailabilityPanel .dca-card,#doctorWorkspaceShell #doctorAvailabilityPanel form,#doctorWorkspaceShell #doctorAvailabilityPanel .dca-grid,#doctorWorkspaceShell #doctorAvailabilityPanel #dcaSavedSessions,#doctorWorkspaceShell #doctorAvailabilityPanel #dcaExceptionsList{width:100%;max-width:none;min-width:0}
+ #doctorWorkspaceShell #doctorAvailabilityPanel .dca-card{display:block;box-sizing:border-box}
+ #doctorWorkspaceShell #doctorAvailabilityPanel .dca-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ @media(max-width:760px){#doctorWorkspaceShell #doctorAvailabilityPanel .dca-grid{grid-template-columns:minmax(0,1fr)}}
  #doctorTelemedicineRequests,#doctorEncounterForms,#doctorSecurityContent{min-width:0}
  @media(max-width:760px){
   #doctorWorkspaceShell{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto minmax(0,1fr)!important}
