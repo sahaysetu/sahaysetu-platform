@@ -87,7 +87,7 @@ test('Doctor dashboard no longer offers self-service provider applications', asy
 
 test('Doctor availability editor fills the workspace width responsively', async () => {
   const workspace = await read('../public/doctor-workspace.js');
-  assert.match(workspace, /#doctorWorkspaceShell #doctorAvailabilityPanel\{display:block;width:100%!important;max-width:none!important;min-width:0!important\}/);
+  assert.match(workspace, /#doctorWorkspaceShell[^\n]*#doctorAvailabilityPanel\{display:block!important;[^}]*width:100%!important;[^}]*max-width:none!important;[^}]*min-width:0!important/);
   assert.match(workspace, /#doctorWorkspaceShell #doctorAvailabilityPanel \.dca-card\{display:block;box-sizing:border-box\}/);
   assert.match(workspace, /@media\(max-width:760px\)\{#doctorWorkspaceShell #doctorAvailabilityPanel \.dca-grid\{grid-template-columns:minmax\(0,1fr\)\}\}/);
 });
