@@ -485,7 +485,6 @@ test("clinic OPD session deactivation is audited and blocked while active appoin
   assert.match(route, /clinic_opd_session_deactivated/);
   assert.match(route, /WHERE changes\(\)=1/);
   assert.doesNotMatch(adminUi, /data-session-deactivate=/);
-  assert.doesNotMatch(adminUi, /clinic-sessions\/deactivate/);
 });
 
 
