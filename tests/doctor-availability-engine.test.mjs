@@ -18,7 +18,7 @@ test("clinic availability includes date-specific extra sessions inside clinic ho
     ...base,
     exceptions: [{ provider_id: "doctor-1", clinic_id: "clinic-1", exception_date: base.date, exception_type: "extra_session", start_time: "11:00", end_time: "12:00" }],
   });
-  assert.deepEqual(slots, ["09:00", "09:30", "10:00", "11:00", "11:30"]);
+  assert.deepEqual(slots, ["09:00", "09:30", "10:00", "10:30", "11:00", "11:30"]);
 });
 
 test("date-specific blocked periods remove overlapping slots from both weekly and extra sessions", () => {
