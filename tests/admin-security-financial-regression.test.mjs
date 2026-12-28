@@ -1148,7 +1148,7 @@ test("in-person booking INSERT atomically rechecks clinic closures to prevent bo
   assert.match(bookingInsert, /\?<>'in_person' OR NOT EXISTS\(SELECT 1 FROM clinic_closures cc/);
   assert.match(bookingInsert, /cc\.clinic_id=\? AND cc\.closure_date=\?/);
   assert.match(bookingInsert, /cc\.start_time IS NULL OR cc\.end_time IS NULL/);
-  assert.match(bookingInsert, /SELECT a\\.slot_minutes FROM provider_availability a/);
+  assert.match(bookingInsert, /SELECT a\.slot_minutes FROM provider_availability a/);
   assert.match(bookingInsert, /doctor_schedule_exceptions e[\s\S]*?e\.exception_type='extra_session'/);
   assert.match(bookingInsert, /time\(\?, '\+' \|\| COALESCE\(/);
   assert.match(bookingInsert, /\.bind\([\s\S]*?care,clinicId,date,time,time,providerId,clinicId,date,time,time,providerId,clinicId,date,time,time\)/);
