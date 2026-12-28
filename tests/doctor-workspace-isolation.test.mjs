@@ -20,6 +20,7 @@ test('Doctor-only workspace modules are isolated from the patient homepage', asy
 test('the canonical Doctor dashboard loads its feature modules before its bootstrap', async () => {
   const html = await read('../public/doctor-dashboard.html');
   const assets = [
+    '/doctor-api.js',
     '/doctor-clinic-workspace.js',
     '/doctor-workspace.js',
     '/telemedicine.js',
@@ -38,4 +39,20 @@ test('Doctor sign-in still routes to the canonical dashboard and the Worker serv
   const worker = await read('../src/worker.js');
   assert.match(app, /identity\?\.role\s*===\s*['"]doctor['"][\s\S]{0,120}location\.replace\(['"]\/doctor-dashboard\.html['"]\)/);
   assert.match(worker, /p===["']\/doctor-dashboard(?:\.html)?["']/);
+});
+
+test('Doctor modules use one shared authenticated API client', async () => {
+  const api = await read('../public/doctor-api.js');
+  const bootstrap = await read('../public/doctor-dashboard-bootstrap.js');
+  const clinic = await read('../public/doctor-clinic-workspace.js');
+  const telemedicine = await read('../public/telemedicine.js');
+  assert.match(api, /window\.DoctorAPI=Object\.freeze/);
+  assert.match(api, /ss_account_token/);
+  assert.match(api, /doctor-api-unauthorized/);
+  assert.match(bootstrap, /window\.DoctorAPI\.request/);
+  assert.match(clinic, /window\.DoctorAPI\.request/);
+  assert.match(telemedicine, /window\.DoctorAPI\.post/);
+  assert.match(telemedicine, /window\.DoctorAPI\.get/);
+  assert.doesNotMatch(clinic, /fetch\(path/);
+  assert.doesNotMatch(telemedicine, /fetch\(path/);
 });
