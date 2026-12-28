@@ -15,6 +15,13 @@ function route(startMarker, endMarker) {
   return worker.slice(start, end);
 }
 
+test("Admin clinic appointment operations returns only Doctor appointments, never diagnostic bookings", () => {
+  const operations = route('if(p==="/api/v1/admin/appointment-operations"&&m==="GET")', 'if(p==="/api/v1/admin/appointment-operations/clinic"&&m==="PATCH")');
+  assert.match(operations, /sr\.provider_id IS NOT NULL/);
+  assert.match(operations, /sr\.care_type IN \('telemedicine','in_person'\)/);
+  assert.match(operations, /LEFT JOIN providers p ON p\.id=sr\.provider_id/);
+});
+
 test("Admin clinic workspace loads and renders sessions, closures and Doctor exceptions", () => {
   for (const endpoint of [
     "/api/v1/admin/clinic-sessions",
