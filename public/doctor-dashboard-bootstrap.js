@@ -36,7 +36,7 @@ async function loadOperationalData(){
   :application
    ?'<p>Application <b>'+escapeHtml(application.reference||'')+'</b> is <b>'+escapeHtml(application.status||'pending')+'</b>. Public listing remains unavailable until Admin approval and activation.</p>'
    :'<p class="notice">Your Doctor account is active. Complete the professional application below for Admin review.</p>';
- const form=$('#providerApplyForm');if(form){form.hidden=!!provider||application?.status==='pending';form.querySelectorAll('[name=specialty],[name=qualification],[name=registration],[name=experienceYears]').forEach(x=>x.required=true);}
+ const form=$('#providerApplyForm');if(form){form.hidden=!!provider||!!application;form.querySelectorAll('[name=specialty],[name=qualification],[name=registration],[name=experienceYears]').forEach(x=>x.required=true);}
  const ops=$('#doctorOperations');if(ops)ops.hidden=false;
  $('#doctorRequestMetric').textContent=String(requests.length);
  $('#doctorConfirmedMetric').textContent=String(requests.filter(x=>x.status==='confirmed').length);
@@ -48,7 +48,7 @@ async function loadOperationalData(){
  if(notes)notes.innerHTML=consults.length?consults.map(x=>'<form class="encounter-form account-list-item" data-encounter-ref="'+escapeHtml(x.reference)+'"><b>Clinical note · '+escapeHtml(x.reference)+'</b><label>Consultation summary<textarea name="summary" required maxlength="3000"></textarea></label><label>Advice<textarea name="advice" maxlength="2000"></textarea></label><label>Follow-up<input name="followUp" maxlength="500"></label><button class="btn primary small">Save clinical note</button><p class="form-message" aria-live="polite"></p></form>').join(''):'<p class="muted">Confirmed consultations will appear here for clinical documentation.</p>';
  const list=$('#providerRequests');if(list)list.textContent=requests.length?requests.length+' assigned appointment/service requests.':'No assigned requests yet.';
  const statusLine=$('#doctorWorkspaceRefreshStatus');if(statusLine)statusLine.textContent='Workspace ready · operational data refreshed';
- if(!approved&&form)form.hidden=!!provider||application?.status==='pending';
+ if(!approved&&form)form.hidden=!!provider||!!application;
 }
 function escapeHtml(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 async function refresh(){if(refreshing)return;refreshing=true;try{await loadOperationalData();message('Your Doctor workspace is up to date.',true)}catch(e){message('Workspace opened, but data refresh failed: '+e.message)}finally{refreshing=false}}
@@ -88,7 +88,7 @@ document.addEventListener('submit',async event=>{
  const form=event.target;
  if(form.id==='providerApplyForm'){
   event.preventDefault();const button=form.querySelector('[type=submit]');button.disabled=true;
-  try{const result=await request('/api/v1/account/applications',{method:'POST',body:JSON.stringify(Object.fromEntries(new FormData(form)))});message('Application submitted. Reference: '+result.reference+'. Your Doctor account will be available after Admin review and activation.',true);form.hidden=true;await signOut();}
+  try{const result=await request('/api/v1/account/applications',{method:'POST',body:JSON.stringify(Object.fromEntries(new FormData(form)))});message('Application submitted successfully. Reference: '+result.reference+'. Your account remains signed in so you can return to this workspace and check the review status. Public Doctor features stay locked until Admin approval and activation.',true);form.hidden=true;await refresh();}
   catch(e){const status=$('#providerApplyMessage');if(status)status.textContent=e.message}
   finally{button.disabled=false}
  }
