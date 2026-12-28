@@ -32,7 +32,7 @@ test("Diagnostic Centre filters validate PIN, apply, clear and keep search indep
   assert.match(app, /!\/\^\[0-9\]\{6\}\$\//);
   assert.match(app, /labFilterClear.*addEventListener\('click'/);
   assert.match(app, /\$\('#labFilterPincode'\)\.value='';\$\('#labFilterLocality'\)\.value=''/);
-  assert.match(app, /const q=\$\('#labSearch'\)\.value\.trim\(\),filters=activeLabDirectoryFilters\(\)/);
+  assert.match(app, /q=\$\('#labSearch'\)\.value\.trim\(\),filters=activeLabDirectoryFilters\(\)/);
 });
 
 test("Diagnostic Centre cards collect branch PIN and locality and filter styling is responsive", () => {
