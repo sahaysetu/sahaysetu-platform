@@ -76,7 +76,7 @@ async function loadDoctorSpecialties(){
  try{
   const d=await api('/api/v1/doctor-specialties');doctorSpecialties=d.items||[];
   const rail=$('#doctorSpecialtyRail');
-  if(rail)rail.innerHTML='<button type="button" class="doctor-specialty-chip is-active" data-specialty-id=""><span class="doctor-specialty-icon" aria-hidden="true">✚</span><span>All doctors</span></button>'+doctorSpecialties.map(x=>'<button type="button" class="doctor-specialty-chip" data-specialty-id="'+esc(x.id)+'"><span class="doctor-specialty-icon" aria-hidden="true">'+doctorSpecialtyIcon(x.name)+'</span><span>'+esc(x.name)+'</span></button>').join('');
+  if(rail){const count=$('#doctorSpecialtyCount');if(count)count.textContent=doctorSpecialties.length+' specialties';rail.innerHTML='<button type="button" class="doctor-specialty-chip is-active" data-specialty-id=""><span class="doctor-specialty-icon" aria-hidden="true">'+doctorSpecialtyIcon("General Physician")+'</span><span>All doctors</span></button>'+doctorSpecialties.map(x=>'<button type="button" class="doctor-specialty-chip" data-specialty-id="'+esc(x.id)+'"><span class="doctor-specialty-icon" aria-hidden="true">'+doctorSpecialtyIcon(x.name)+'</span><span>'+esc(x.name)+'</span></button>').join('')};
   const select=$('#doctorRegistrationSpecialty');
   if(select)select.innerHTML='<option value="">Choose a specialty</option>'+doctorSpecialties.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join('');
   await loadDoctors();
