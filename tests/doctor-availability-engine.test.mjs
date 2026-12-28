@@ -65,5 +65,5 @@ test("an existing appointment blocks an overlapping extra-session start even whe
     exceptions: [{ provider_id: "doctor-1", clinic_id: "clinic-1", exception_date: base.date, exception_type: "extra_session", start_time: "11:00", end_time: "12:00" }],
     bookings: [{ provider_id: "doctor-1", clinic_id: "clinic-1", preferred_date: base.date, preferred_time: "10:45", status: "confirmed", care_type: "in_person" }],
   });
-  assert.deepEqual(slots, ["09:00", "09:30", "10:00", "10:30", "11:30"]);
+  assert.deepEqual(slots, ["09:00", "09:30", "10:00", "11:30"]);
 });
