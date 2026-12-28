@@ -784,7 +784,9 @@ test("provider verification documents are Super Admin-only for both listing and 
 });
 
 test("Staff Admin diagnostic catalogue UI is read-only for Super Admin-only mutations", () => {
-  assert.match(adminUi, /role==='super_admin'\?'<section class="data-panel"><h2>Add Diagnostic Centre profile/);
+  assert.match(adminUi, /role==='super_admin'\?'<section class="data-panel"><h2>Create Doctor account/);
+  assert.match(adminUi, /id="newDoctorForm"/);
+  assert.match(adminUi, /Add Diagnostic Centre profile · Save as draft/);
   assert.match(adminUi, /Creating diagnostic test offers is restricted to Super Admin/);
   assert.match(adminUi, /Creating diagnostic packages is restricted to Super Admin/);
   assert.match(adminUi, /x=>role!=='super_admin'\?'<span class="muted">Read-only<\/span>'/);
