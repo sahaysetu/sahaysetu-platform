@@ -384,7 +384,6 @@ $('#sectionContent').addEventListener('submit',async e=>{
 });
 
 
-let adminAvailabilityScriptPromise=null;
 $('#sectionContent').addEventListener('change',async e=>{
  const select=e.target.closest('#adminAvailabilityDoctor');if(!select)return;
  const providerId=select.value,panel=$('#doctorAvailabilityPanel');if(!providerId){panel.innerHTML='<p class="muted">Choose a Doctor to open their availability workspace.</p>';return;}
@@ -410,10 +409,7 @@ $('#sectionContent').addEventListener('change',async e=>{
   }
  };
  try{
-  if(!adminAvailabilityScriptPromise){
-   adminAvailabilityScriptPromise=new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='/doctor-clinic-workspace.js?v=shared-admin-availability-20261228-1';s.onload=resolve;s.onerror=()=>reject(Error('Shared Doctor availability engine could not be loaded.'));document.head.append(s);});
-  }
-  await adminAvailabilityScriptPromise;
+  if(typeof window.loadDoctorClinicWorkspace!=='function')throw Error('Shared Doctor availability engine is unavailable. Reload the Admin page and try again.');
   if(select.value!==providerId)return;
   await window.loadDoctorClinicWorkspace();
  }catch(error){panel.innerHTML='<p class="error">'+esc(error.message)+'</p>';}
