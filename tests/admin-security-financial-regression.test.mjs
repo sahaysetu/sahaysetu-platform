@@ -1138,3 +1138,28 @@ test("unverified provider sign-ins cannot claim legacy laboratory profiles by em
   assert.match(review, /UPDATE providers SET user_id=\?,phone=COALESCE/);
   assert.match(review, /verification_status='pending',is_active=0/);
 });
+
+
+test("in-person booking INSERT atomically rechecks clinic closures to prevent booking/closure races", () => {
+  const start = worker.indexOf('const statements=[env.DB.prepare("INSERT INTO service_requests');
+  const end = worker.indexOf('if(care!=="diagnostic")statements.push', start);
+  const bookingInsert = worker.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(bookingInsert, /care<>'in_person' OR NOT EXISTS\(SELECT 1 FROM clinic_closures cc/);
+  assert.match(bookingInsert, /cc\.clinic_id=\? AND cc\.closure_date=\?/);
+  assert.match(bookingInsert, /cc\.start_time IS NULL OR cc\.end_time IS NULL/);
+  assert.match(bookingInsert, /provider_availability a[\s\S]*?a\.slot_minutes/);
+  assert.match(bookingInsert, /doctor_schedule_exceptions e[\s\S]*?e\.exception_type='extra_session'/);
+  assert.match(bookingInsert, /time\(\?, '\+' \|\| COALESCE\(/);
+  assert.match(bookingInsert, /\.bind\([\s\S]*?care,clinicId,date,time,time,providerId,clinicId,date,time,time,providerId,clinicId,date,time,time\)/);
+});
+
+test("in-person booking preflight and final insert both validate clinic-specific availability", () => {
+  const start = worker.indexOf('if(p==="/api/v1/requests"&&m==="POST"){');
+  const end = worker.indexOf('if(p==="/api/v1/admin/clinic-sessions"', start);
+  const booking = worker.slice(start, end);
+  assert.match(booking, /calculateClinicOpdSlots\([\s\S]*?closures:\(closures\.results\|\|\[\]\)/);
+  assert.match(booking, /care<>'in_person' OR NOT EXISTS\(SELECT 1 FROM clinic_closures cc/);
+  assert.match(booking, /if\(care==="video"\)[\s\S]*?provider_availability/);
+  assert.doesNotMatch(booking.slice(booking.indexOf('}else if(care==="video"){'), booking.indexOf('}let appointmentFeePaise')), /clinic_closures/);
+});
