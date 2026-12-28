@@ -1940,3 +1940,15 @@ body.patient-account-active{overflow:hidden}
  #care .doctor-card-qualification,#care .doctor-card-location{font-size:11px!important}
 }
 @media(prefers-reduced-motion:reduce){#care .doctor-specialty-chip,#care .doctor-carousel-card{transition:none!important;transform:none!important}}
+
+
+/* Specialty artwork refinement: larger, duotone anatomical medallions */
+#care .doctor-specialty-icon{flex-basis:58px!important;width:58px!important;height:58px!important;padding:3px!important;border:1px solid #d5eae4!important;border-radius:17px!important;background:linear-gradient(145deg,#f7fffc,#e4f3ee)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 3px 9px rgba(20,91,84,.07)!important}
+#care .doctor-specialty-icon svg{display:block!important;width:48px!important;height:48px!important;max-width:none!important;flex:none!important}
+#care .doctor-specialty-chip{min-height:86px!important;gap:13px!important}
+#care .doctor-specialty-chip>span:last-child{font-size:13px!important;letter-spacing:-.01em!important}
+@media(max-width:680px){
+ #care .doctor-specialty-icon{flex-basis:50px!important;width:50px!important;height:50px!important;border-radius:15px!important}
+ #care .doctor-specialty-icon svg{width:42px!important;height:42px!important}
+ #care .doctor-specialty-chip{min-height:72px!important;gap:9px!important}
+}
