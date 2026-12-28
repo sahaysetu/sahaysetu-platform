@@ -28,14 +28,11 @@ async function loadOperationalData(){
  window.sahaysetuDoctorData={provider,requests};
  const approved=!!(provider&&provider.verification_status==='verified'&&Number(provider.is_active)===1);
  const status=$('#providerStatus');
- const profile=$('#doctorProviderApplication');
- if(profile){if(status&&!profile.contains(status))profile.append(status);const applicationForm=$('#providerApplyForm');if(applicationForm&&!profile.contains(applicationForm))profile.append(applicationForm);}
  if(status)status.innerHTML=provider
-  ?'<p><b>'+escapeHtml(provider.name||'Doctor profile')+'</b> · '+escapeHtml(provider.locality||'')+'</p><p>Verification: <b>'+escapeHtml(provider.verification_status||'pending')+'</b> · '+(approved?'Public listing active':'Not publicly listed')+'</p>'
+  ?'<p><b>'+escapeHtml(provider.name||'Doctor profile')+'</b> · '+escapeHtml(provider.locality||'')+'</p><p>Verification: <b>'+escapeHtml(provider.verification_status||'pending')+'</b> · '+(approved?'Public listing active':'Awaiting Admin verification and publication')+'</p>'
   :application
-   ?'<p>Application <b>'+escapeHtml(application.reference||'')+'</b> is <b>'+escapeHtml(application.status||'pending')+'</b>. Public listing remains unavailable until Admin approval and activation.</p>'
-   :'<p class="notice">Your Doctor account is active. Complete the professional application below for Admin review.</p>';
- const form=$('#providerApplyForm');if(form){form.hidden=!!provider||!!application;form.querySelectorAll('[name=specialty],[name=qualification],[name=registration],[name=experienceYears]').forEach(x=>x.required=true);}
+   ?'<p>Legacy application <b>'+escapeHtml(application.reference||'')+'</b> is <b>'+escapeHtml(application.status||'pending')+'</b>. Please contact SAHAYSETU Admin for account/profile updates.</p>'
+   :'<p class="notice">Your Doctor account is active, but its professional profile is not linked yet. Please contact SAHAYSETU Admin.</p>';
  const ops=$('#doctorOperations');if(ops)ops.hidden=!approved;
  $('#doctorRequestMetric').textContent=String(requests.length);
  $('#doctorConfirmedMetric').textContent=String(requests.filter(x=>x.status==='confirmed').length);
@@ -52,7 +49,7 @@ async function loadOperationalData(){
  }
  const list=$('#providerRequests');if(list)list.textContent=requests.length?requests.length+' assigned appointment/service requests.':'No assigned requests yet.';
  const statusLine=$('#doctorWorkspaceRefreshStatus');if(statusLine)statusLine.textContent='Updated just now · operational data refreshed';
- if(!approved&&form)form.hidden=!!provider||!!application;
+
 }
 function escapeHtml(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 async function refresh(){if(refreshing)return;refreshing=true;try{await loadOperationalData();message('Your Doctor workspace is up to date.',true)}catch(e){message('Workspace opened, but data refresh failed: '+e.message)}finally{refreshing=false}}
@@ -90,12 +87,6 @@ async function boot(){
 }
 document.addEventListener('submit',async event=>{
  const form=event.target;
- if(form.id==='providerApplyForm'){
-  event.preventDefault();const button=form.querySelector('[type=submit]');button.disabled=true;
-  try{const result=await request('/api/v1/account/applications',{method:'POST',body:JSON.stringify(Object.fromEntries(new FormData(form)))});message('Application submitted successfully. Reference: '+result.reference+'. Your account remains signed in so you can return to this workspace and check the review status. Public Doctor features stay locked until Admin approval and activation.',true);form.hidden=true;await refresh();}
-  catch(e){const status=$('#providerApplyMessage');if(status)status.textContent=e.message}
-  finally{button.disabled=false}
- }
  const encounter=form.closest('[data-encounter-ref]');if(encounter){event.preventDefault();const button=form.querySelector('[type=submit]');button.disabled=true;try{const payload=Object.fromEntries(new FormData(form));payload.reference=form.dataset.encounterRef;await request('/api/v1/account/provider/encounter',{method:'POST',body:JSON.stringify(payload)});form.querySelector('.form-message').textContent='Clinical note saved.'}catch(e){form.querySelector('.form-message').textContent=e.message}finally{button.disabled=false}}
 });
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});
