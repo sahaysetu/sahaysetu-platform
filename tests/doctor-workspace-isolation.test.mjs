@@ -73,3 +73,13 @@ test('Doctor API reports response content type and a bounded preview for non-JSO
   assert.match(api, /slice\(0,180\)/);
   assert.doesNotMatch(api, /response\.json\(\)/);
 });
+
+
+test('Doctor dashboard no longer offers self-service provider applications', async () => {
+  const html = await read('../public/doctor-dashboard.html');
+  const bootstrap = await read('../public/doctor-dashboard-bootstrap.js');
+  assert.doesNotMatch(html, /providerApplyForm|Submit provider application|Complete your professional application/);
+  assert.doesNotMatch(bootstrap, /providerApplyForm|\/api\/v1\/account\/applications/);
+  assert.match(html, /Your professional details and account are managed by SAHAYSETU Admin/);
+  assert.match(bootstrap, /Awaiting Admin verification and publication/);
+});
