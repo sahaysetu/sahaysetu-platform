@@ -84,7 +84,7 @@ test("partial clinic closure removes only overlapping slots and leaves non-overl
     ...base,
     closures: [{ clinic_id: "clinic-1", closure_date: base.date, start_time: "10:00", end_time: "10:30" }],
   });
-  assert.deepEqual(slots, ["09:00", "09:30"]);
+  assert.deepEqual(slots, ["09:00", "09:30", "10:30"]);
 });
 
 test("a closure for another clinic does not suppress this clinic's Doctor slots", () => {
