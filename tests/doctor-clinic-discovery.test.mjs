@@ -73,21 +73,27 @@ test("Clinic discovery filters are optional and date filtering checks actual boo
 });
 
 
-test("Shared optional locality, PIN and date filters sit beside direct Doctor search and apply to Doctor results", () => {
+test("Doctor and Clinic panels each have independent horizontal optional filters beside their search bars", () => {
   const direct = html.slice(html.indexOf('class="doctor-direct-panel"'), html.indexOf('class="doctor-clinic-discovery-panel"'));
-  assert.ok(direct.indexOf('id="doctorSearch"') < direct.indexOf('id="doctorClinicFilterToggle"'));
+  const clinic = html.slice(html.indexOf('class="doctor-clinic-discovery-panel"'));
+  assert.ok(direct.indexOf('id="doctorSearch"') < direct.indexOf('id="doctorSearchFilterToggle"'));
+  assert.ok(clinic.indexOf('id="doctorClinicSearch"') < clinic.indexOf('id="doctorClinicFilterToggle"'));
   assert.match(direct, /doctor-search-filter-row/);
-  assert.match(direct, /id="doctorClinicLocalityFilter"/);
-  assert.match(direct, /id="doctorClinicPinFilter"/);
-  assert.match(direct, /id="doctorClinicDateFilter"/);
-  assert.match(app, /params\.set\('locality',filters\.locality\)/);
-  assert.match(app, /params\.set\('pincode',filters\.pincode\)/);
-  assert.match(app, /\/api\/v1\/doctors\/availability\?/);
-  assert.match(worker, /lower\(COALESCE\(fc\.locality,''\)\)/);
-  assert.match(worker, /fc\.pincode LIKE \?/);
+  assert.match(clinic, /doctor-clinic-search-filter-row/);
+  for (const id of ["doctorSearchLocalityFilter","doctorSearchPinFilter","doctorSearchDateFilter","doctorSearchApplyFilters","doctorSearchClearFilters"]) assert.match(direct,new RegExp('id="' + id + '"'));
+  for (const id of ["doctorClinicLocalityFilter","doctorClinicPinFilter","doctorClinicDateFilter","doctorClinicApplyFilters","doctorClinicClearFilters"]) assert.match(clinic,new RegExp('id="' + id + '"'));
+  assert.match(app, /function doctorFilterValues\(\)/);
+  assert.match(app, /function clinicFilterValues\(\)/);
+  assert.match(app, /const filters=doctorFilterValues\(\)/);
+  assert.match(app, /const filters=clinicFilterValues\(\)/);
+  assert.match(app, /doctorSearchApplyFilters/);
+  assert.match(app, /doctorClinicApplyFilters/);
+  assert.match(app, /doctorSearchClearFilters/);
+  assert.match(app, /doctorClinicClearFilters/);
   assert.match(css, /doctor-search-filter-row/);
+  assert.match(css, /doctor-clinic-search-filter-row/);
 });
-
+ 
 test("Worker-served homepage JavaScript bundle matches the source app.js", () => {
   assert.ok(assets.includes('export const APP_JS = ' + JSON.stringify(app)));
 });
