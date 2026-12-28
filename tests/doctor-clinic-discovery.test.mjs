@@ -1,0 +1,65 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const worker = readFileSync(new URL("../src/worker.js", import.meta.url), "utf8");
+const app = readFileSync(new URL("../public/app.js", import.meta.url), "utf8");
+const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
+const css = readFileSync(new URL("../public/styles.css", import.meta.url), "utf8");
+const assets = readFileSync(new URL("../src/client-assets.js", import.meta.url), "utf8");
+
+test("Homepage keeps specialty browsing above the two parallel Doctor discovery panels", () => {
+  const specialty = html.indexOf('id="doctorSpecialtyRail"');
+  const columns = html.indexOf('class="doctor-discovery-columns"');
+  const direct = html.indexOf('id="doctorDirectTitle"');
+  const clinic = html.indexOf('id="doctorClinicTitle"');
+  assert.ok(specialty >= 0 && columns > specialty && direct > columns && clinic > direct);
+  assert.match(html, /id="doctorSearch"/);
+  assert.match(html, /id="doctorList"/);
+  assert.match(html, /id="doctorClinicSearch"/);
+  assert.match(html, /id="doctorClinicDirectory"/);
+});
+
+test("public clinic directory only includes active verified clinics and active verified Doctor affiliations", () => {
+  const start = worker.indexOf('if(p==="/api/v1/doctor-clinic-directory"&&m==="GET"){');
+  const end = worker.indexOf('if(p==="/api/v1/doctor-specialties"&&m==="GET"){', start);
+  assert.ok(start >= 0 && end > start);
+  const route = worker.slice(start, end);
+  assert.match(route, /c\.is_active=1 AND c\.is_verified=1/);
+  assert.match(route, /pc\.is_active=1/);
+  assert.match(route, /p\.provider_type='doctor'/);
+  assert.match(route, /p\.verification_status='verified' AND p\.is_active=1/);
+  assert.match(route, /effective_from/);
+  assert.match(route, /effective_to/);
+  assert.match(route, /clinic_pincode/);
+});
+
+test("clinic discovery renders clinic metadata, per-clinic search and compact doctor cards", () => {
+  assert.match(app, /\/api\/v1\/doctor-clinic-directory/);
+  assert.match(app, /Verified Clinic/);
+  assert.match(app, /Available doctors/);
+  assert.match(app, /data-doctor-clinic-search/);
+  assert.match(app, /data-clinic-doctor-profile/);
+  assert.match(app, /doctor\.qualification/);
+  assert.match(app, /doctor\.specialty/);
+});
+
+test("compact clinic doctor selection opens a full profile and preselects that clinic for booking", () => {
+  assert.match(app, /function openClinicDoctorProfile\(/);
+  assert.match(app, /doctor-profile-expanded/);
+  assert.match(app, /openDoctorBooking\(doctor,clinic\.id\)/);
+  assert.match(app, /function openDoctorBooking\(index,selectedClinicId=''/);
+  assert.match(app, /clinic\.value=selectedClinicId/);
+});
+
+test("Doctor discovery keeps direct specialty and doctor search while adding clinic search responsively", () => {
+  assert.match(app, /selectedDoctorSpecialty/);
+  assert.match(app, /params\.set\('specialtyId',selectedDoctorSpecialty\)/);
+  assert.match(app, /loadClinicDirectory\(\)/);
+  assert.match(css, /\.doctor-discovery-columns\{display:grid;grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\)/);
+  assert.match(css, /@media\(max-width:900px\)\{#care \.doctor-discovery-columns\{grid-template-columns:1fr\}/);
+});
+
+test("Worker-served homepage JavaScript bundle matches the source app.js", () => {
+  assert.ok(assets.includes('export const APP_JS = ' + JSON.stringify(app)));
+});
