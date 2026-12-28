@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
 const app = readFileSync(new URL("../public/app.js", import.meta.url), "utf8");
 const adminUi = readFileSync(new URL("../public/admin-centre.js", import.meta.url), "utf8");
+const adminHtml = readFileSync(new URL("../public/admin-centre.html", import.meta.url), "utf8");
 const worker = readFileSync(new URL("../src/worker.js", import.meta.url), "utf8");
 
 function route(startMarker, endMarker) {
@@ -31,7 +32,7 @@ test("Admin Doctor availability opens the same shared Doctor availability engine
   assert.match(adminUi, /id="adminAvailabilityDoctor"/);
   assert.match(adminUi, /window\.DoctorAvailabilityAdminContext/);
   assert.match(adminUi, /window\.loadDoctorClinicWorkspace\(\)/);
-  assert.match(adminUi, /doctor-clinic-workspace\.js/);
+  assert.match(adminHtml, /doctor-clinic-workspace\.js/);
   assert.match(adminUi, /\/api\/v1\/admin\/availability\/bulk/);
   assert.match(adminUi, /\/api\/v1\/admin\/doctor-availability\/config/);
   assert.match(worker, /if\(p==="\/api\/v1\/admin\/doctor-availability\/config"&&m==="GET"\)/);
