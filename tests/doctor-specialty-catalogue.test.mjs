@@ -92,7 +92,7 @@ test("patient and Doctor registration interfaces use catalogue dropdowns and spe
 
 test("doctor specialty chips render recognizable SVG medical icons and future specialties get a safe fallback", () => {
   const start = app.indexOf("function doctorSpecialtyIcon(name){");
-  const end = app.indexOf("\\nasync function loadDoctorSpecialties()", start);
+  const end = app.indexOf("\nasync function loadDoctorSpecialties()", start);
   assert.ok(start >= 0 && end > start, "specialty icon resolver must exist");
   const resolver = app.slice(start, end);
   assert.match(resolver, /<svg viewBox="0 0 24 24"/);
