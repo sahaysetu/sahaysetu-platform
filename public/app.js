@@ -44,11 +44,41 @@ function renderCards(target,items,type){
  node.innerHTML=items.map((x,i)=>renderDoctorCard(x,i)).join('');
 }
 let doctorSpecialties=[],selectedDoctorSpecialty='';
+function doctorSpecialtyIcon(name){
+ const n=String(name||'').toLowerCase();
+ const rules=[
+  [/cardio|heart|vascular|ctvs|cardiothoracic/,'🫀'],
+  [/neuro|brain|neurosurg/,'🧠'],
+  [/paedi|pediatr|child|neonat/,'👶'],
+  [/obstet|gyn|women|reproduct|maternal/,'🤰'],
+  [/ortho|bone|joint|spine|musculoskeletal/,'🦴'],
+  [/ophthalm|eye|retina/,'👁️'],
+  [/dermat|skin/,'🧴'],
+  [/ent|otorhino|ear|nose|throat/,'👂'],
+  [/dental|dentist|oral|maxill/,'🦷'],
+  [/urolog|kidney|renal/,'🫘'],
+  [/gastro|digest|hepat|liver/,'🫃'],
+  [/pulmon|respirat|chest|lung/,'🫁'],
+  [/endocrin|diabet|thyroid/,'🧬'],
+  [/rheumat|arthritis/,'🦴'],
+  [/psychiatr|psycholog|mental/,'🧠'],
+  [/oncolog|cancer/,'🎗️'],
+  [/surger|surgical/,'⚕️'],
+  [/physician|internal medicine|general medicine|general practice/,'🩺'],
+  [/anaesthe|anesthe/,'💉'],
+  [/patholog|laboratory|microbiolog/,'🔬'],
+  [/radiolog|imaging/,'🩻'],
+  [/emergency|critical care|intensive care/,'🚑'],
+  [/family medicine|community medicine|public health/,'🏥']
+ ];
+ const match=rules.find(([pattern])=>pattern.test(n));
+ return match?match[1]:'⚕️';
+}
 async function loadDoctorSpecialties(){
  try{
   const d=await api('/api/v1/doctor-specialties');doctorSpecialties=d.items||[];
   const rail=$('#doctorSpecialtyRail');
-  if(rail)rail.innerHTML='<button type="button" class="doctor-specialty-chip is-active" data-specialty-id="">All doctors</button>'+doctorSpecialties.map(x=>'<button type="button" class="doctor-specialty-chip" data-specialty-id="'+esc(x.id)+'">'+esc(x.name)+'</button>').join('');
+  if(rail)rail.innerHTML='<button type="button" class="doctor-specialty-chip is-active" data-specialty-id=""><span class="doctor-specialty-icon" aria-hidden="true">✚</span><span>All doctors</span></button>'+doctorSpecialties.map(x=>'<button type="button" class="doctor-specialty-chip" data-specialty-id="'+esc(x.id)+'"><span class="doctor-specialty-icon" aria-hidden="true">'+doctorSpecialtyIcon(x.name)+'</span><span>'+esc(x.name)+'</span></button>').join('');
   const select=$('#doctorRegistrationSpecialty');
   if(select)select.innerHTML='<option value="">Choose a specialty</option>'+doctorSpecialties.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join('');
   await loadDoctors();
