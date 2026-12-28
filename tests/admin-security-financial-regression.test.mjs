@@ -1158,7 +1158,7 @@ test("in-person booking preflight and final insert both validate clinic-specific
   const start = worker.indexOf('if(p==="/api/v1/requests"&&m==="POST"){');
   const end = worker.indexOf('if(p==="/api/v1/admin/clinic-sessions"', start);
   const booking = worker.slice(start, end);
-  assert.match(booking, /calculateClinicOpdSlots\([\s\S]*?closures:\(closures\.results\|\|\[\]\)/);
+  assert.match(booking, /calculateClinicOpdSlots\([\s\S]*?closures:closures\.results\|\|\[\]/);
   assert.match(booking, /\?<>'in_person' OR NOT EXISTS\(SELECT 1 FROM clinic_closures cc/);
   assert.match(booking, /if\(care==="video"\)[\s\S]*?provider_availability/);
 });
