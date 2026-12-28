@@ -89,3 +89,20 @@ test("patient and Doctor registration interfaces use catalogue dropdowns and spe
   assert.ok(app.includes("params.set('specialtyId',selectedDoctorSpecialty)"));
   assert.ok(admin.includes('name="specialtyId" id="adminDoctorSpecialty"'));
 });
+
+test("doctor specialty chips render recognizable SVG medical icons and future specialties get a safe fallback", () => {
+  const start = app.indexOf("function doctorSpecialtyIcon(name){");
+  const end = app.indexOf("\\nasync function loadDoctorSpecialties()", start);
+  assert.ok(start >= 0 && end > start, "specialty icon resolver must exist");
+  const resolver = app.slice(start, end);
+  assert.match(resolver, /<svg viewBox="0 0 24 24"/);
+  assert.match(resolver, /stroke="currentColor"/);
+  for (const keyword of [
+    "cardio", "neuro", "paedi", "obstet", "ortho",
+    "ophthalm", "dermat", "dental", "urolog", "gastro",
+    "pulmon", "endocrin", "rheumat", "patholog", "radiolog"
+  ]) assert.ok(resolver.includes(keyword), "missing medical icon mapping for " + keyword);
+  assert.match(resolver, /const drawing=match\?match\[1\]:/);
+  assert.doesNotMatch(resolver, /[🫀🧠👶🤰🦴👁️🧴👂🦷🫘🫃🫁🧬🎗️🩺🔬🩻🚑]/u);
+  assert.match(app, /doctorSpecialtyIcon\(x\.name\)/);
+});
