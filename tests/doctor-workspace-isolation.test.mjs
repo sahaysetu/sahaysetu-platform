@@ -1,0 +1,41 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const read = path => readFile(new URL(path, import.meta.url), 'utf8');
+
+test('Doctor-only workspace modules are isolated from the patient homepage', async () => {
+  const html = await read('../public/index.html');
+  for (const asset of [
+    '/doctor-dashboard-bootstrap.js',
+    '/doctor-workspace.js',
+    '/doctor-clinic-workspace.js',
+    '/telemedicine.js'
+  ]) {
+    assert.doesNotMatch(html, new RegExp('<script[^>]+src=["\\']' + asset.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&')));
+  }
+  assert.match(html, /<script[^>]+src=["']\/app\.js/);
+});
+
+test('the canonical Doctor dashboard loads its feature modules before its bootstrap', async () => {
+  const html = await read('../public/doctor-dashboard.html');
+  const assets = [
+    '/doctor-clinic-workspace.js',
+    '/doctor-workspace.js',
+    '/telemedicine.js',
+    '/doctor-dashboard-bootstrap.js'
+  ];
+  const positions = assets.map(asset => html.indexOf(asset));
+  assert.ok(positions.every(position => position >= 0), 'all Doctor modules must be loaded by the dedicated dashboard');
+  assert.deepEqual(positions, [...positions].sort((a, b) => a - b), 'feature modules must load before the bootstrap');
+  for (const asset of assets) {
+    assert.equal(html.split(asset).length - 1, 1, asset + ' should be included exactly once');
+  }
+});
+
+test('Doctor sign-in still routes to the canonical dashboard and the Worker serves it explicitly', async () => {
+  const app = await read('../public/app.js');
+  const worker = await read('../src/worker.js');
+  assert.match(app, /identity\?\.role\s*===\s*['"]doctor['"][\s\S]{0,120}location\.replace\(['"]\/doctor-dashboard\.html['"]\)/);
+  assert.match(worker, /p===["']\/doctor-dashboard(?:\.html)?["']/);
+});
