@@ -56,7 +56,7 @@ export function calculateClinicOpdSlots({
 
   // Extra-session windows use the doctor's configured slot length/capacity and remain
   // bounded by clinic closures and doctor exceptions; the doctor-clinic schedule is the source of truth.
-  const slotTemplates = doctorSchedules.filter(s => Number.isInteger(Number(s.slot_minutes)) && Number(s.slot_minutes) >= 5 && Number(s.slot_minutes) <= 180);
+  const slotTemplates = doctorSchedules.length ? doctorSchedules.filter(s => Number.isInteger(Number(s.slot_minutes)) && Number(s.slot_minutes) >= 5 && Number(s.slot_minutes) <= 180) : [{ slot_minutes: 20, slot_capacity: 1 }];
   for (const extra of dayExceptions.filter(x => x.exception_type === "extra_session" && x.start_time && x.end_time)) {
     for (const template of slotTemplates) for (const clinicSession of clinicSessions) {
       const start = Math.max(minutes(extra.start_time), minutes(clinicSession.start_time));
