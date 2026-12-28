@@ -253,8 +253,8 @@ function renderFeaturedTestOffers(offers){
 }
 function groupDiagnosticCentres(services){
  const groups=new Map();
- for(const service of services){const id=String(service.provider_id||'');if(!id)continue;if(!groups.has(id))groups.set(id,{id,name:service.diagnostic_centre_name||diagnosticCentreName(service)||'Diagnostic Centre',locality:service.locality||'',services:[]});groups.get(id).services.push(service)}
- return [...groups.values()].sort((a,b)=>a.name.localeCompare(b.name));
+ for(const service of services){const id=String(service.provider_id||'');if(!id)continue;if(!groups.has(id))groups.set(id,{id,name:service.diagnostic_centre_name||diagnosticCentreName(service)||'Diagnostic Centre',locality:service.locality||service.branch_locality||'',localities:new Set(),pincodes:new Set(),services:[]});const group=groups.get(id);const locality=String(service.branch_locality||service.locality||'').trim();const pincode=String(service.branch_pincode||'').trim();if(locality)group.localities.add(locality.toLocaleLowerCase());if(pincode)group.pincodes.add(pincode);group.services.push(service)}
+ return [...groups.values()].map(group=>({...group,localities:[...group.localities],pincodes:[...group.pincodes]})).sort((a,b)=>a.name.localeCompare(b.name));
 }
 function renderCompactDiagnosticServiceCard(x){
  const name=x.service_name||x.name||'Diagnostic service';
@@ -277,11 +277,14 @@ async function loadFeaturedDiagnostics(){
   return featuredDiagnosticsCache;
  }catch(error){if(!$('#testSearch').value.trim())$('#featuredTestOffers').textContent='Diagnostic Centre services could not be loaded: '+error.message;return {labs:[],offers:[]}}
 }
+function activeLabDirectoryFilters(){return {pincode:($('#labFilterPincode')?.value||'').trim(),locality:($('#labFilterLocality')?.value||'').trim().toLocaleLowerCase()}}
+function filterDiagnosticCentres(groups,filters){return groups.filter(group=>{const pinMatch=!filters.pincode||group.pincodes.some(pin=>pin.startsWith(filters.pincode));const localityMatch=!filters.locality||group.localities.some(locality=>locality.includes(filters.locality))||String(group.locality||'').toLocaleLowerCase().includes(filters.locality);return pinMatch&&localityMatch})}
 async function loadLabs(){
- const host=$('#labList'),featuredHost=$('#featuredLabCards'),moreHost=$('#moreLabCards'),moreButton=$('#labsViewMore'),q=$('#labSearch').value.trim();
+ const host=$('#labList'),featuredHost=$('#featuredLabCards'),moreHost=$('#moreLabCards'),moreButton=$('#labsViewMore'),q=$('#labSearch').value.trim(),filters=activeLabDirectoryFilters();
  try{
-  const featured=await loadFeaturedDiagnostics(),response=q?await api('/api/v1/diagnostic-services/search?q='+encodeURIComponent(q)):null,groups=groupDiagnosticCentres(q?(response.items||[]):featured.offers||[]);
-  if(q){renderDiagnosticCentreCards('#featuredLabCards',groups);moreHost.innerHTML='';moreHost.hidden=true;moreButton.hidden=true;$('#find-labs h3').textContent='Diagnostic Centre search results ('+groups.length+')';if(!groups.length)featuredHost.innerHTML='<p class="muted">No published Diagnostic Centre services match “'+esc(q)+'”. Try another service or centre name.</p>';return;}
+  const featured=await loadFeaturedDiagnostics(),response=q?await api('/api/v1/diagnostic-services/search?q='+encodeURIComponent(q)):null;let groups=groupDiagnosticCentres(q?(response.items||[]):featured.offers||[]);groups=filterDiagnosticCentres(groups,filters);
+  const filtered=!!(filters.pincode||filters.locality);
+  if(q||filtered){renderDiagnosticCentreCards('#featuredLabCards',groups);moreHost.innerHTML='';moreHost.hidden=true;moreButton.hidden=true;$('#find-labs h3').textContent=q?'Diagnostic Centre search results ('+groups.length+')':'Filtered Diagnostic Centres ('+groups.length+')';if(!groups.length)featuredHost.innerHTML='<p class="muted">No verified Diagnostic Centres match the selected search and filters. Try changing or clearing your filters.</p>';return;}
   $('#find-labs h3').textContent='Featured Diagnostic Centres';
   renderDiagnosticCentreCards('#featuredLabCards',groups.slice(0,2));
   if(groups.length>2){renderDiagnosticCentreCards('#moreLabCards',groups.slice(2));moreButton.hidden=false;moreButton.textContent=labsExpanded?'Show fewer Diagnostic Centres':'View more Diagnostic Centres ('+(groups.length-2)+')';moreHost.hidden=!labsExpanded}else{moreHost.innerHTML='';moreButton.hidden=true;moreHost.hidden=true}
@@ -304,6 +307,10 @@ document.addEventListener('input',e=>{
 $('#labsViewMore').addEventListener('click',()=>{labsExpanded=!labsExpanded;$('#moreLabCards').hidden=!labsExpanded;const count=$('#moreLabCards').querySelectorAll('.provider-card').length;$('#labsViewMore').textContent=labsExpanded?'Show fewer Diagnostic Centres':'View more Diagnostic Centres ('+count+')'});
 $('#doctorSearchBtn').onclick=loadDoctors;$('#labSearchBtn').onclick=()=>{labsExpanded=false;loadLabs()};$('#doctorSearch').addEventListener('keydown',e=>{if(e.key==='Enter')loadDoctors()});$('#labSearch').addEventListener('keydown',e=>{if(e.key==='Enter'){labsExpanded=false;loadLabs()}});
 $('#labSearch').addEventListener('input',e=>{if(!e.target.value.trim()){labsExpanded=false;loadLabs()}});
+$('#labFilterToggle').addEventListener('click',()=>{const panel=$('#labFilterPanel'),opening=panel.hidden;panel.hidden=!opening;$('#labFilterToggle').setAttribute('aria-expanded',String(opening));if(opening)$('#labFilterPincode').focus()});
+$('#labFilterPincode').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\\D/g,'').slice(0,6);$('#labFilterMessage').textContent=''});
+$('#labFilterApply').addEventListener('click',()=>{const pin=$('#labFilterPincode').value.trim();if(pin&&!/^[0-9]{6}$/.test(pin)){msg($('#labFilterMessage'),'Enter a valid 6-digit PIN code or leave it blank.');$('#labFilterPincode').focus();return;}labsExpanded=false;loadLabs()});
+$('#labFilterClear').addEventListener('click',()=>{$('#labFilterPincode').value='';$('#labFilterLocality').value='';$('#labFilterMessage').textContent='';labsExpanded=false;loadLabs()});
 function restoreFeaturedTestView(){
  testSearchResultsActive=false;
  $('#compare-tests h3').textContent='Featured test offers';
