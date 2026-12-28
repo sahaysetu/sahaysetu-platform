@@ -86,6 +86,22 @@ const userFrom=async req=>{const token=(req.headers.get("Authorization")||"").re
 const adminActor=async req=>{if(await verify(req,env))return {id:"super-admin",role:"super_admin"};const token=(req.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");if(!token)return null;const hash=await sha256(token);const row=await env.DB.prepare("SELECT a.id,a.email,a.display_name,a.role FROM staff_sessions s JOIN staff_accounts a ON a.id=s.staff_id WHERE s.token_hash=? AND julianday(s.expires_at)>julianday('now') AND a.is_active=1").bind(hash).first();return row||null};
 const requireAdmin=async(superOnly=false)=>{const a=await adminActor(req);if(!a)return json({ok:false,message:"Admin sign-in required."},401);if(!["super_admin","staff_admin"].includes(a.role))return json({ok:false,message:"Admin staff permission required."},403);if(superOnly&&a.role!=="super_admin")return json({ok:false,message:"Super Admin permission required."},403);return a};
 const requireUser=async(roles=null)=>{const user=await userFrom(req);if(!user)return json({ok:false,message:"Please sign in to continue."},401);if(roles&&!roles.includes(user.role))return json({ok:false,message:"Your account does not have permission for this action."},403);return user};
+// Canonical Doctor availability bootstrap endpoint. Keep this before legacy/static fallbacks.
+if(p==="/api/v1/account/provider/config"&&m==="GET"){
+ const user=await userFrom(req);
+ if(!user)return json({ok:false,message:"Doctor sign-in required."},401);
+ if(user.role!=="doctor")return json({ok:false,message:"Doctor accounts only."},403);
+ const doctor=await env.DB.prepare("SELECT id FROM providers WHERE user_id=? AND provider_type='doctor' AND verification_status='verified' AND is_active=1").bind(user.id).first();
+ if(!doctor)return json({ok:false,message:"Verified active doctor profile required."},409);
+ const [clinics,fee,items,revisions]=await Promise.all([
+  env.DB.prepare("SELECT pc.clinic_id,c.name clinic_name,c.locality,pc.consultation_fee,pc.followup_fee,pc.effective_from,pc.effective_to FROM provider_clinics pc JOIN clinics c ON c.id=pc.clinic_id WHERE pc.provider_id=? AND pc.is_active=1 AND c.is_active=1 ORDER BY c.name").bind(doctor.id).all(),
+  env.DB.prepare("SELECT consultation_fee_paise,effective_from,effective_to,followup_fee_paise FROM provider_telemedicine_fees WHERE provider_id=?").bind(doctor.id).first(),
+  env.DB.prepare("SELECT a.id,a.provider_id,a.clinic_id,COALESCE(a.clinic_id,'') clinic_scope,a.weekday,substr(a.start_time,1,5) start_time,substr(a.end_time,1,5) end_time,a.slot_minutes,a.slot_capacity,a.is_active,c.name clinic_name FROM provider_availability a LEFT JOIN clinics c ON c.id=a.clinic_id WHERE a.provider_id=? AND a.is_active=1 ORDER BY a.weekday,a.start_time").bind(doctor.id).all(),
+  env.DB.prepare("SELECT clinic_scope,version FROM provider_availability_revisions WHERE provider_id=?").bind(doctor.id).all()
+ ]);
+ const revisionMap=Object.fromEntries((revisions.results||[]).map(x=>[x.clinic_scope,Number(x.version)]));
+ return json({clinics:clinics.results||[],telemedicineFee:fee?.consultation_fee_paise==null?null:fee.consultation_fee_paise/100,followupFee:fee?.followup_fee_paise==null?null:fee.followup_fee_paise/100,effectiveFrom:fee?.effective_from||null,effectiveTo:fee?.effective_to||null,items:items.results||[],revisions:revisionMap});
+}
 // Retire direct configuration and single-session Admin writes: they bypass the shared availability revision token.
 if(p==="/api/v1/account/provider/config"&&m==="POST")return json({ok:false,code:"AVAILABILITY_V2_REQUIRED",message:"Direct fee updates are retired. Publish fees together with the shared weekly availability using the versioned Doctor availability endpoint."},410);
 if(p==="/api/v1/admin/availability"&&m==="POST")return json({ok:false,code:"AVAILABILITY_V2_REQUIRED",message:"Single-session Admin availability writes are retired. Reload the doctor and clinic schedule, then publish changes through the versioned bulk availability endpoint."},410);
@@ -1783,7 +1799,7 @@ if(p==="/api/v1/admin/privacy-requests/review"&&m==="POST"){
 }
 if(p==="/api/v1/admin/telemedicine/session"&&m==="POST"){const actor=await requireAdmin();if(actor instanceof Response)return actor;return json({ok:false,message:"Meeting links are retired. SAHAYSETU telemedicine uses WhatsApp video calls."},410)}
 }
-if(env.ASSETS){const asset=await env.ASSETS.fetch(req);const headers=new Headers(asset.headers);headers.set("X-Content-Type-Options","nosniff");headers.set("Referrer-Policy","strict-origin-when-cross-origin");headers.set("Permissions-Policy","camera=(), microphone=(), geolocation=()");headers.set("Content-Security-Policy","default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");return new Response(asset.body,{status:asset.status,statusText:asset.statusText,headers})}return json({ok:false,message:"Endpoint not found."},404)}
+if(p.startsWith("/api/"))return json({ok:false,message:"API endpoint not found."},404);if(env.ASSETS){const asset=await env.ASSETS.fetch(req);const headers=new Headers(asset.headers);headers.set("X-Content-Type-Options","nosniff");headers.set("Referrer-Policy","strict-origin-when-cross-origin");headers.set("Permissions-Policy","camera=(), microphone=(), geolocation=()");headers.set("Content-Security-Policy","default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");return new Response(asset.body,{status:asset.status,statusText:asset.statusText,headers})}return json({ok:false,message:"Endpoint not found."},404)}
 export default {async fetch(req,env){
  const requestId=req.headers.get("X-Request-ID")||crypto.randomUUID();
  const headers=new Headers(req.headers);headers.set("X-Request-ID",requestId);
