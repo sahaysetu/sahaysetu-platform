@@ -67,3 +67,42 @@ test("an existing appointment blocks an overlapping extra-session start even whe
   });
   assert.deepEqual(slots, ["09:00", "09:30", "10:00", "11:30"]);
 });
+
+
+test("clinic closure suppresses every affiliated Doctor's OPD slots at that clinic", () => {
+  const closure = [{ clinic_id: "clinic-1", closure_date: base.date, start_time: null, end_time: null }];
+  const secondDoctor = { ...base.doctor, id: "doctor-2" };
+  const secondDoctorSchedules = base.schedules.map(x => ({ ...x, provider_id: "doctor-2" }));
+  for (const [doctor, schedules] of [[base.doctor, base.schedules], [secondDoctor, secondDoctorSchedules]]) {
+    assert.deepEqual(calculateClinicOpdSlots({ ...base, doctor, schedules, closures: closure }), []);
+  }
+});
+
+test("partial clinic closure removes only overlapping slots and leaves non-overlapping slots", () => {
+  const slots = calculateClinicOpdSlots({
+    ...base,
+    closures: [{ clinic_id: "clinic-1", closure_date: base.date, start_time: "10:00", end_time: "10:30" }],
+  });
+  assert.deepEqual(slots, ["09:00", "09:30"]);
+});
+
+test("a closure for another clinic does not suppress this clinic's Doctor slots", () => {
+  const slots = calculateClinicOpdSlots({
+    ...base,
+    closures: [{ clinic_id: "clinic-2", closure_date: base.date, start_time: null, end_time: null }],
+  });
+  assert.deepEqual(slots, ["09:00", "09:30", "10:00", "10:30"]);
+});
+
+test("clinic closure handling is scoped to OPD calculation and telemedicine uses its independent availability path", () => {
+  const worker = readFileSync(new URL("../src/worker.js", import.meta.url), "utf8");
+  const availabilityStart = worker.indexOf('if(p==="/api/v1/doctors/availability"&&m==="GET"){');
+  const availabilityEnd = worker.indexOf('if(p==="/api/v1/account/provider/telemedicine-link"', availabilityStart);
+  const route = worker.slice(availabilityStart, availabilityEnd);
+  const videoStart = route.indexOf('if(mode==="video"){');
+  const clinicStart = route.indexOf('const weekday=new Date(date+"T12:00:00Z").getUTCDay();', videoStart);
+  const videoRoute = route.slice(videoStart, clinicStart);
+  assert.ok(videoStart >= 0 && clinicStart > videoStart);
+  assert.doesNotMatch(videoRoute, /clinic_closures|calculateClinicOpdSlots/);
+  assert.match(route.slice(clinicStart), /clinic_closures/);
+});
