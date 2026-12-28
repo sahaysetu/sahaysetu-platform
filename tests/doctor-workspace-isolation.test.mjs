@@ -91,3 +91,11 @@ test('Doctor availability editor fills the workspace width responsively', async 
   assert.match(workspace, /#doctorWorkspaceShell #doctorAvailabilityPanel \.dca-card\{display:block;box-sizing:border-box\}/);
   assert.match(workspace, /@media\(max-width:760px\)\{#doctorWorkspaceShell #doctorAvailabilityPanel \.dca-grid\{grid-template-columns:minmax\(0,1fr\)\}\}/);
 });
+
+
+test('Doctor availability outer panel stretches across landscape workspace', async () => {
+  const workspace = await read('../public/doctor-workspace.js');
+  assert.match(workspace, /#doctorWorkspaceShell #dwWorkspaceContent>\.dw-panel\[data-dw-section="availability"\][^}]*width:100%!important/);
+  assert.match(workspace, /grid-column:1\/ -1!important|grid-column:1\/-1!important/);
+  assert.match(workspace, /flex:1 1 100%!important/);
+});
