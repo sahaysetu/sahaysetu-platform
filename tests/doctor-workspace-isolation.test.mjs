@@ -83,3 +83,11 @@ test('Doctor dashboard no longer offers self-service provider applications', asy
   assert.match(html, /Your professional details and account are managed by SAHAYSETU Admin/);
   assert.match(bootstrap, /Awaiting Admin verification and publication/);
 });
+
+
+test('Doctor availability editor fills the workspace width responsively', async () => {
+  const workspace = await read('../public/doctor-workspace.js');
+  assert.match(workspace, /#doctorWorkspaceShell #doctorAvailabilityPanel\{display:block;width:100%!important;max-width:none!important;min-width:0!important\}/);
+  assert.match(workspace, /#doctorWorkspaceShell #doctorAvailabilityPanel \.dca-card\{display:block;box-sizing:border-box\}/);
+  assert.match(workspace, /@media\(max-width:760px\)\{#doctorWorkspaceShell #doctorAvailabilityPanel \.dca-grid\{grid-template-columns:minmax\(0,1fr\)\}\}/);
+});
