@@ -120,7 +120,7 @@ if(p==="/api/v1/provider/register"&&m==="POST"){
  const salt=enc(randomBytes(16)),hash=await passwordHash(password,salt),id="US-"+crypto.randomUUID();
  const token=tokenNew(),expires=new Date(Date.now()+7*86400000).toISOString();
  const statements=[env.DB.prepare("INSERT INTO users(id,email,password_hash,password_salt,role,display_name,phone) VALUES(?,?,?,?,?,?,?)").bind(id,email,hash,salt,role,name,phone||null)];
- if(role==="doctor")statements.push(env.DB.prepare("undefined").bind(ref(),"doctor",name,phone,email,locality||null,specialty,qualification,registration||null,experience,specialInterest||null,id,specialtyId));
+ if(role==="doctor")statements.push(env.DB.prepare("INSERT INTO provider_applications(reference,provider_type,name,phone,email,locality,specialty,qualification,registration,experience_years,description,status,user_id,specialty_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,'pending',?,?)").bind(ref(),"doctor",name,phone,email,locality||null,specialty,qualification,registration||null,experience,specialInterest||null,id,specialtyId));
  statements.push(env.DB.prepare("INSERT INTO auth_sessions(id,user_id,token_hash,expires_at) VALUES(?,?,?,?)").bind("SE-"+crypto.randomUUID(),id,await sha256(token),expires),env.DB.prepare("INSERT INTO audit_logs(actor,action,entity_ref,details) VALUES(?,?,?,?)").bind(id,"provider_account_registered",id,"Doctor/laboratory account registered; verification application required"));
  try{await env.DB.batch(statements)}catch(e){if(String(e).includes("UNIQUE constraint failed"))return json({ok:false,message:"An account with this email already exists. Please sign in."},409);throw e}
  return json({ok:true,token,expiresAt:expires,user:{id,email,role,name,phone:phone||null,emailVerified:false}},201)
