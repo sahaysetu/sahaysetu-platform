@@ -216,4 +216,5 @@
   const target=map[name]||'overview';
   document.querySelector('#doctorWorkspaceShell [data-dw-tab="'+target+'"]')?.click();
  };
+ install();
 })();
