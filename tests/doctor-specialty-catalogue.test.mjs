@@ -96,8 +96,8 @@ test("doctor specialty chips render recognizable SVG medical icons and future sp
   const end = app.indexOf("\nasync function loadDoctorSpecialties()", start);
   assert.ok(start >= 0 && end > start, "specialty icon resolver must exist");
   const resolver = app.slice(start, end);
-  assert.match(resolver, /<svg viewBox="0 0 24 24"/);
-  assert.match(resolver, /stroke="currentColor"/);
+  assert.match(resolver, /<svg viewBox="0 0 64 64"/);
+  assert.match(resolver, /linearGradient id="medIconInk"/);
   for (const keyword of [
     "cardio", "neuro", "paedi", "obstet", "ortho",
     "ophthalm", "dermat", "dental", "urolog", "gastro",
@@ -134,7 +134,7 @@ test("the eleven published doctor specialties have distinct anatomy-specific ico
   ]) assert.ok(resolver.includes(label), "missing dedicated clinical icon for " + label);
   assert.match(resolver, /catalogue\.find/);
   assert.match(resolver, /stroke-width="1\.55"/);
-  assert.match(resolver, /<svg viewBox="0 0 24 24"/);
+  assert.match(resolver, /<svg viewBox="0 0 64 64"/);
   assert.match(resolver, /aria-hidden="true" focusable="false"/);
   assert.match(resolver, /const selected=catalogue\.find/);
 });
