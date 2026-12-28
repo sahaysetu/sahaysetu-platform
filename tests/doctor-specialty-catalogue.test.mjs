@@ -11,7 +11,8 @@ const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf
 const css = readFileSync(new URL("../public/styles.css", import.meta.url), "utf8");
 
 test("Doctor specialty migration is additive, seeds the approved catalogue and preserves legacy text", () => {
-  assert.match(migration, /CREATE TABLE IF NOT EXISTS doctor_specialties/);\n  assert.match(iconMigration, /ALTER TABLE doctor_specialties ADD COLUMN icon_data_url TEXT/);
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS doctor_specialties/);
+  assert.match(iconMigration, /ALTER TABLE doctor_specialties ADD COLUMN icon_data_url TEXT/);
   assert.match(migration, /ALTER TABLE providers ADD COLUMN specialty_id/);
   assert.match(migration, /ALTER TABLE provider_applications ADD COLUMN specialty_id/);
   for (const name of [
