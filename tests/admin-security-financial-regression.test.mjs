@@ -544,8 +544,10 @@ test("Doctor exception update and removal are Admin-gated and protect existing a
   assert.match(remove, /exception_type<>'extra_session'/);
   assert.match(remove, /doctor_opd_exception_removed/);
   assert.match(remove, /WHERE changes\(\)=1/);
-  assert.match(adminUi, /data-exception-edit=/);
-  assert.match(adminUi, /data-exception-remove=/);
+  assert.doesNotMatch(adminUi, /data-exception-edit=/);
+  assert.doesNotMatch(adminUi, /data-exception-remove=/);
+  assert.doesNotMatch(adminUi, /id="doctorExceptionForm"/);
+  assert.doesNotMatch(adminUi, /Doctor schedule exceptions · Leave, blocked time or extra session/);
 });
 
 
