@@ -107,7 +107,7 @@ test("doctor specialty chips render recognizable SVG medical icons and future sp
   ]) assert.ok(resolver.includes(keyword), "missing medical icon mapping for " + keyword);
   assert.match(resolver, /const drawing=match\?match\[1\]:/);
   assert.doesNotMatch(resolver, /[🫀🧠👶🤰🦴👁️🧴👂🦷🫘🫃🫁🧬🎗️🩺🔬🩻🚑]/u);
-  assert.match(app, /doctorSpecialtyIcon\(x\.name\)/);
+  assert.match(app, /doctorSpecialtyVisual\(x\)/);
 });
 test("Doctor discovery uses responsive app-ready hero, specialty grid and doctor profile grid", () => {
   assert.match(html, /doctor-discovery-hero/);
@@ -121,7 +121,7 @@ test("Doctor discovery uses responsive app-ready hero, specialty grid and doctor
   assert.match(css, /@media\(max-width:390px\)/);
   assert.match(css, /prefers-reduced-motion:reduce/);
   assert.match(css, /touch-action:manipulation/);
-  assert.match(app, /doctorSpecialtyIcon\(x\.name\)/);
+  assert.match(app, /doctorSpecialtyVisual\(x\)/);
   assert.match(app, /data-doctor-book-index/);
 });
 test("the eleven published doctor specialties have distinct anatomy-specific icon artwork", () => {
