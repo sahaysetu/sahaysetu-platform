@@ -26,6 +26,9 @@ function setIdentity(user){
 async function loadOperationalData(){
  const d=await request('/api/v1/account/provider');
  const provider=d.provider||null,application=d.application||null,requests=Array.isArray(d.requests)?d.requests:[];
+ const noteHost=$('#doctorEncounterForms');
+ const noteDrafts=new Map();
+ noteHost?.querySelectorAll('[data-encounter-ref]').forEach(form=>{const values={};[...form.elements].forEach(el=>{if(el.name)values[el.name]=el.value;});noteDrafts.set(form.dataset.encounterRef,values);});
  window.sahaysetuDoctorData={provider,requests};
  const approved=!!(provider&&provider.verification_status==='verified'&&Number(provider.is_active)===1);
  const status=$('#providerStatus');
@@ -40,14 +43,28 @@ async function loadOperationalData(){
  const ops=$('#doctorOperations');if(ops)ops.hidden=!approved;
  $('#doctorRequestMetric').textContent=String(requests.length);
  $('#doctorConfirmedMetric').textContent=String(requests.filter(x=>x.status==='confirmed').length);
- $('#doctorScheduleMetric').textContent='—';
+ $('#doctorScheduleMetric').textContent='…';
+ try{
+  const schedule=await request('/api/v1/account/provider/config');
+  const published=Array.isArray(schedule.items)?schedule.items:[];
+  $('#doctorScheduleMetric').textContent=String(published.length);
+  const scheduleHint=$('#doctorScheduleMetric')?.closest('.doctor-kpi')?.querySelector('small');
+  if(scheduleHint)scheduleHint.textContent='Published weekly sessions';
+ }catch(error){
+  $('#doctorScheduleMetric').textContent='—';
+  const scheduleHint=$('#doctorScheduleMetric')?.closest('.doctor-kpi')?.querySelector('small');
+  if(scheduleHint)scheduleHint.textContent='Schedule unavailable · retry';
+ }
  window.renderDoctorRequests?.(requests);
  window.renderDoctorTelemedicine?.(requests,provider);
  const consults=requests.filter(x=>['in_person','video'].includes(x.care_type)&&x.status==='confirmed');
  const notes=$('#doctorEncounterForms');
- if(notes)notes.innerHTML=consults.length?consults.map(x=>'<form class="encounter-form account-list-item" data-encounter-ref="'+escapeHtml(x.reference)+'"><b>Clinical note · '+escapeHtml(x.reference)+'</b><label>Consultation summary<textarea name="summary" required maxlength="3000"></textarea></label><label>Advice<textarea name="advice" maxlength="2000"></textarea></label><label>Follow-up<input name="followUp" maxlength="500"></label><button class="btn primary small">Save clinical note</button><p class="form-message" aria-live="polite"></p></form>').join(''):'<p class="muted">Confirmed consultations will appear here for clinical documentation.</p>';
+ if(notes){
+  notes.innerHTML=consults.length?consults.map(x=>'<form class="encounter-form account-list-item" data-encounter-ref="'+escapeHtml(x.reference)+'"><b>Clinical note · '+escapeHtml(x.reference)+'</b><label>Consultation summary<textarea name="summary" required maxlength="3000"></textarea></label><label>Advice<textarea name="advice" maxlength="2000"></textarea></label><label>Follow-up<input name="followUp" maxlength="500"></label><button type="submit" class="btn primary small">Save clinical note</button><p class="form-message" aria-live="polite"></p></form>').join(''):'<p class="muted">No confirmed consultations need documentation yet.</p>';
+  noteHost.querySelectorAll('[data-encounter-ref]').forEach(form=>{const values=noteDrafts.get(form.dataset.encounterRef);if(!values)return;Object.entries(values).forEach(([name,value])=>{const field=form.elements.namedItem(name);if(field)field.value=value;});});
+ }
  const list=$('#providerRequests');if(list)list.textContent=requests.length?requests.length+' assigned appointment/service requests.':'No assigned requests yet.';
- const statusLine=$('#doctorWorkspaceRefreshStatus');if(statusLine)statusLine.textContent='Workspace ready · operational data refreshed';
+ const statusLine=$('#doctorWorkspaceRefreshStatus');if(statusLine)statusLine.textContent='Updated just now · operational data refreshed';
  if(!approved&&form)form.hidden=!!provider||!!application;
 }
 function escapeHtml(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
