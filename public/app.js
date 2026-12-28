@@ -46,33 +46,31 @@ function renderCards(target,items,type){
 let doctorSpecialties=[],selectedDoctorSpecialty='';
 function doctorSpecialtyIcon(name){
  const n=String(name||'').toLowerCase();
- const rules=[
-  [/cardio|heart|vascular|ctvs|cardiothoracic/,'🫀'],
-  [/neuro|brain|neurosurg/,'🧠'],
-  [/paedi|pediatr|child|neonat/,'👶'],
-  [/obstet|gyn|women|reproduct|maternal/,'🤰'],
-  [/ortho|bone|joint|spine|musculoskeletal/,'🦴'],
-  [/ophthalm|eye|retina/,'👁️'],
-  [/dermat|skin/,'🧴'],
-  [/ent|otorhino|ear|nose|throat/,'👂'],
-  [/dental|dentist|oral|maxill/,'🦷'],
-  [/urolog|kidney|renal/,'🫘'],
-  [/gastro|digest|hepat|liver/,'🫃'],
-  [/pulmon|respirat|chest|lung/,'🫁'],
-  [/endocrin|diabet|thyroid/,'🧬'],
-  [/rheumat|arthritis/,'🦴'],
-  [/psychiatr|psycholog|mental/,'🧠'],
-  [/oncolog|cancer/,'🎗️'],
-  [/surger|surgical/,'⚕️'],
-  [/physician|internal medicine|general medicine|general practice/,'🩺'],
-  [/anaesthe|anesthe/,'💉'],
-  [/patholog|laboratory|microbiolog/,'🔬'],
-  [/radiolog|imaging/,'🩻'],
-  [/emergency|critical care|intensive care/,'🚑'],
-  [/family medicine|community medicine|public health/,'🏥']
+ const icons=[
+  [/cardio|heart|vascular|ctvs|cardiothoracic/,'<path d="M20.8 8.7c0 5.2-8.8 11-8.8 11s-8.8-5.8-8.8-11A4.7 4.7 0 0 1 12 6.2a4.7 4.7 0 0 1 8.8 2.5Z"/><path d="M3.5 12h4l2-3 3.1 6 2.1-3h5.8"/>'],
+  [/neuro|brain|neurosurg/,'<path d="M12 4.2a3.2 3.2 0 0 0-5.9 1.7 3.5 3.5 0 0 0-2 5.8 3.5 3.5 0 0 0 2.2 5.7A3.2 3.2 0 0 0 12 19"/><path d="M12 4.2a3.2 3.2 0 0 1 5.9 1.7 3.5 3.5 0 0 1 2 5.8 3.5 3.5 0 0 1-2.2 5.7A3.2 3.2 0 0 1 12 19M12 4v16M7.2 9.2c1.8 0 2.8 1.1 2.8 2.8M16.8 9.2c-1.8 0-2.8 1.1-2.8 2.8M7.4 15.3c1.4-.1 2.2.6 2.6 1.7M16.6 15.3c-1.4-.1-2.2.6-2.6 1.7"/>'],
+  [/paedi|pediatr|child|neonat/,'<circle cx="12" cy="8" r="4"/><path d="M4.5 20c.6-4 3.1-6 7.5-6s6.9 2 7.5 6M9.5 8h.01M14.5 8h.01M10 10.5c1.2.9 2.8.9 4 0"/>'],
+  [/obstet|gyn|women|reproduct|maternal/,'<circle cx="12" cy="5" r="2.5"/><path d="M8 21c.2-4.4 1.1-7.3 4-8.2 2.9.9 3.8 3.8 4 8.2M12 12.8c-3.1-2.1-6.1.1-5.2 3.1.6 1.9 3.4 2.5 5.2 1.1 1.8 1.4 4.6.8 5.2-1.1.9-3-2.1-5.2-5.2-3.1Z"/>'],
+  [/ortho|bone|joint|spine|musculoskeletal|rheumat|arthritis/,'<path d="M7 4.5a2.5 2.5 0 1 0-3.5 3.5l10 10a2.5 2.5 0 1 0 3.5-3.5l-10-10Z"/><path d="M5.5 9.5 9 6M15 18.5l3.5-3.5"/>'],
+  [/ophthalm|eye|retina/,'<path d="M2.5 12s3.3-6 9.5-6 9.5 6 9.5 6-3.3 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.8"/>'],
+  [/dermat|skin/,'<path d="M12 3.5c-3.8 4.7-6.2 7.5-6.2 10.5a6.2 6.2 0 0 0 12.4 0c0-3-2.4-5.8-6.2-10.5Z"/><path d="M9 15.5c.7 1.1 1.7 1.6 3 1.6"/>'],
+  [/(^|\b)(ent|otorhino)|ear|nose|throat/,'<path d="M15.5 18.5c-.8 1.5-2 2.2-3.5 2.2-2.4 0-3.5-1.8-3.5-4.2v-2.1c0-1.5-.8-2.3-1.7-3.2A5.7 5.7 0 1 1 17 7.5c0 2.6-1.5 3.8-2.4 5.1-.6.8-.6 1.7-.6 2.8"/><path d="M14 16h-2"/>'],
+  [/dental|dentist|oral|maxill/,'<path d="M7 4.5c2.1 0 3.1 1 5 1s2.9-1 5-1c2.4 0 3.5 2 3.1 4.5-.5 3.2-2.2 10.5-4.4 10.5-1.8 0-1.2-6-3.7-6s-1.9 6-3.7 6C6.1 19.5 4.4 12.2 3.9 9 3.5 6.5 4.6 4.5 7 4.5Z"/>'],
+  [/urolog|kidney|renal/,'<path d="M9.2 5.2c-3.5-2-6.2 1.1-6.2 5.1 0 4.1 2.4 6.6 5.1 5.6 2.3-.8 2.9-3.5 2.9-6.1 0-2-.5-3.7-1.8-4.6ZM14.8 5.2c3.5-2 6.2 1.1 6.2 5.1 0 4.1-2.4 6.6-5.1 5.6-2.3-.8-2.9-3.5-2.9-6.1 0-2 .5-3.7 1.8-4.6ZM12 11v8"/>'],
+  [/gastro|digest|hepat|liver/,'<path d="M3.5 11c2.3-4.1 6.1-6.2 10.3-5.8 2.4.2 4.2 1.2 6.7 1.1-.4 5.8-3.4 9.6-8.8 10.5-3.7.6-6.3-.8-8.2-2.7V11Z"/><path d="M12 7.5c-.3 3.1-1.6 5.7-4.2 7.7"/>'],
+  [/pulmon|respirat|chest|lung/,'<path d="M11.5 4v7.2c-1.8-2.4-3.1-4-4.5-3.8-1.8.2-3.7 4.4-4 8.4-.2 2.4 1.1 3.8 3.4 3.8 3.1 0 5.1-2.4 5.1-6.1M12.5 4v7.2c1.8-2.4 3.1-4 4.5-3.8 1.8.2 3.7 4.4 4 8.4.2 2.4-1.1 3.8-3.4 3.8-3.1 0-5.1-2.4-5.1-6.1M12 3v2"/>'],
+  [/endocrin|diabet|thyroid/,'<path d="M12 3.5c-1.4 2.7-5.8 5.2-5.8 9.1a5.8 5.8 0 1 0 11.6 0c0-3.9-4.4-6.4-5.8-9.1Z"/><path d="M9 13.2c1.8-1.2 4.2-1.2 6 0"/>'],
+  [/psychiatr|psycholog|mental/,'<path d="M12 20s-7.5-4.2-7.5-10.1A4.1 4.1 0 0 1 12 7.2a4.1 4.1 0 0 1 7.5 2.7C19.5 15.8 12 20 12 20Z"/><path d="M8 12h2l1.2-2.2 1.8 4.4 1.1-2.2H16"/>'],
+  [/oncolog|cancer/,'<circle cx="12" cy="12" r="8.5"/><path d="M12 6v12M6 12h12M8 8l8 8M16 8l-8 8"/>'],
+  [/surger|surgical|anaesthe|anesthe/,'<path d="m5 19 10.8-10.8a2.1 2.1 0 0 0-3-3L2 16.9V20h3Z"/><path d="m13 8 3 3M16.5 4.5l3 3"/>'],
+  [/physician|internal medicine|general medicine|general practice|family medicine|community medicine|public health/,'<path d="M8 3.5v5a4 4 0 0 0 8 0v-5M6 3.5h4M14 3.5h4M12 12.5v2.2a4.3 4.3 0 1 0 4.3 4.3"/><circle cx="16.3" cy="19" r="1.1"/>'],
+  [/patholog|laboratory|microbiolog/,'<path d="m9 3.5 6 0M11 3.5v6.2l-5.2 8.1a2 2 0 0 0 1.7 3.1h9a2 2 0 0 0 1.7-3.1L13 9.7V3.5"/><path d="M8.2 15h7.6"/>'],
+  [/radiolog|imaging|nuclear medicine/,'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.1"/><path d="M12 3.5v3M4.6 7.7l2.6 1.5M4.6 16.3l2.6-1.5M19.4 7.7l-2.6 1.5M19.4 16.3l-2.6-1.5"/>'],
+  [/emergency|critical care|intensive care/,'<path d="M12 21s-7.5-4.2-7.5-10.1A4.1 4.1 0 0 1 12 7.2a4.1 4.1 0 0 1 7.5 2.7C19.5 16.8 12 21 12 21Z"/><path d="M12 9v6M9 12h6"/>']
  ];
- const match=rules.find(([pattern])=>pattern.test(n));
- return match?match[1]:'⚕️';
+ const match=icons.find(([pattern])=>pattern.test(n));
+ const drawing=match?match[1]:'<path d="M12 3.5v17M3.5 12h17"/><circle cx="12" cy="12" r="9"/>';
+ return '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'+drawing+'</svg>';
 }
 async function loadDoctorSpecialties(){
  try{
