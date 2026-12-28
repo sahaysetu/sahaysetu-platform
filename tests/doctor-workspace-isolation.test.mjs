@@ -99,3 +99,17 @@ test('Doctor availability outer panel stretches across landscape workspace', asy
   assert.match(workspace, /grid-column:1\/ -1!important|grid-column:1\/-1!important/);
   assert.match(workspace, /flex:1 1 100%!important/);
 });
+
+
+test('Doctor availability keeps weekly defaults and adds multi-date calendar overrides', async () => {
+  const clinic = await read('../public/doctor-clinic-workspace.js');
+  assert.match(clinic, /Weekly availability/);
+  assert.match(clinic, /Calendar · date-specific availability/);
+  assert.match(clinic, /data-calendar-date/);
+  assert.match(clinic, /dcaAddRange/);
+  assert.match(clinic, /selectedDates\.size/);
+  assert.match(clinic, /Applying availability to '\+dates\.length/);
+  assert.match(clinic, /exceptionDate:date/);
+  assert.match(clinic, /weekly default slot duration and capacity/);
+  assert.match(clinic, /90 days or fewer/);
+});
