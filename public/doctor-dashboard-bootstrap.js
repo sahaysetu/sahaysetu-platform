@@ -19,6 +19,7 @@ function showBoot(title,detail,showLink=true){
  const link=panel.querySelector('a');if(link)link.hidden=!showLink;
 }
 function message(text,ok=false){const el=$('#doctorAccountStatus');if(el){el.textContent=text;el.style.color=ok?'#08765d':'#a32929';}}
+window.addEventListener('doctor-availability-loaded',event=>{const metric=$('#doctorScheduleMetric');if(metric)metric.textContent=String(event.detail?.publishedSessions??0);const hint=metric?.closest('.doctor-kpi')?.querySelector('small');if(hint)hint.textContent='Published weekly sessions';});
 function setIdentity(user){
  window.sahaysetuAccountUser={...user,display_name:user.display_name||user.name||''};
  window.accountUser=window.sahaysetuAccountUser;
@@ -43,18 +44,9 @@ async function loadOperationalData(){
  const ops=$('#doctorOperations');if(ops)ops.hidden=!approved;
  $('#doctorRequestMetric').textContent=String(requests.length);
  $('#doctorConfirmedMetric').textContent=String(requests.filter(x=>x.status==='confirmed').length);
- $('#doctorScheduleMetric').textContent='…';
- try{
-  const schedule=await request('/api/v1/account/provider/config');
-  const published=Array.isArray(schedule.items)?schedule.items:[];
-  $('#doctorScheduleMetric').textContent=String(published.length);
-  const scheduleHint=$('#doctorScheduleMetric')?.closest('.doctor-kpi')?.querySelector('small');
-  if(scheduleHint)scheduleHint.textContent='Published weekly sessions';
- }catch(error){
-  $('#doctorScheduleMetric').textContent='—';
-  const scheduleHint=$('#doctorScheduleMetric')?.closest('.doctor-kpi')?.querySelector('small');
-  if(scheduleHint)scheduleHint.textContent='Schedule unavailable · retry';
- }
+ $('#doctorScheduleMetric').textContent='—';
+ const scheduleHint=$('#doctorScheduleMetric')?.closest('.doctor-kpi')?.querySelector('small');
+ if(scheduleHint)scheduleHint.textContent='Open availability to load sessions';
  window.renderDoctorRequests?.(requests);
  window.renderDoctorTelemedicine?.(requests,provider);
  const consults=requests.filter(x=>['in_person','video'].includes(x.care_type)&&x.status==='confirmed');
