@@ -110,3 +110,18 @@ test("Both discovery panels keep independent Filters buttons beside their search
   assert.match(css, /doctor-discovery-tools \.doctor-search-filter-row[\s\S]*?grid-template-columns:minmax\(0,1fr\) max-content!important/);
   assert.match(css, /doctor-clinic-discovery-panel \.doctor-clinic-search-filter-row/);
 });
+
+
+test("Doctor cards include each affiliated clinic and its map link inside the profile card", () => {
+  const start = app.indexOf("function renderDoctorCard(");
+  const end = app.indexOf("function openDoctorBooking(", start);
+  const renderer = app.slice(start, end);
+  assert.match(renderer, /doctor-card-clinics/);
+  assert.match(renderer, /doctor-card-clinic-details/);
+  assert.match(renderer, /c\.locality/);
+  assert.match(renderer, /c\.pincode/);
+  assert.match(renderer, /c\.maps_url/);
+  assert.match(renderer, /Open in map/);
+  assert.ok(renderer.indexOf("doctor-card-clinics") < renderer.indexOf("doctor-card-cta"));
+  assert.match(css, /doctor-card-clinics/);
+});
