@@ -2359,3 +2359,15 @@ body.patient-account-active{overflow:hidden}
   #care .doctor-clinic-discovery-panel .doctor-clinic-search-filter-row>.doctor-clinic-filter-toggle{min-width:76px!important;padding-inline:9px!important}
 }
 
+
+/* Optional filters for test-specific Available Centres results. */
+.department-results-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.department-offer-filters{margin-top:12px;padding:14px;border:1px solid #dce8e6;border-radius:13px;background:#f8fbfa}
+.department-filter-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
+.department-filter-grid label{display:grid;gap:5px;color:var(--navy);font-size:12px;font-weight:750}
+.department-filter-grid input,.department-filter-grid select{width:100%;min-width:0;min-height:42px;padding:9px 10px;border:1px solid #d4e0df;border-radius:9px;background:#fff;color:var(--ink);font:inherit;font-size:13px}
+.department-filter-note{margin:10px 0 0;color:var(--muted);font-size:11px;line-height:1.45}
+.department-filter-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+.department-filter-result-count{margin:7px 0 0;color:var(--muted);font-size:12px}
+@media(max-width:680px){.department-results-heading{align-items:flex-start}.department-results-actions{justify-content:flex-end}.department-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:390px){.department-filter-grid{grid-template-columns:1fr}.department-results-actions .btn{padding:8px 9px;font-size:11px}}
