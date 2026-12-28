@@ -108,8 +108,8 @@ async function loadClinicDirectory(){
 document.addEventListener('click',e=>{
  const toggle=e.target.closest('[data-clinic-toggle]');if(toggle){const card=toggle.closest('.doctor-clinic-card'),panel=card?.querySelector('.doctor-clinic-panel'),expanded=toggle.getAttribute('aria-expanded')==='true';toggle.setAttribute('aria-expanded',String(!expanded));if(panel)panel.hidden=expanded;card?.classList.toggle('is-expanded',!expanded);return;}
  const filterToggle=e.target.closest('#doctorClinicFilterToggle');if(filterToggle){const panel=$('#doctorClinicFilters'),expanded=filterToggle.getAttribute('aria-expanded')==='true';filterToggle.setAttribute('aria-expanded',String(!expanded));if(panel)panel.hidden=expanded;return;}
- if(e.target.closest('#doctorClinicApplyFilters')){applyClinicDirectoryFilters();return;}
- if(e.target.closest('#doctorClinicClearFilters')){['doctorClinicLocalityFilter','doctorClinicPinFilter','doctorClinicDateFilter','doctorClinicSearch'].forEach(id=>{const field=$('#'+id);if(field)field.value=''});clinicDirectoryDateResults={};const note=$('#doctorClinicFilterStatus');if(note)note.hidden=true;applyClinicDirectoryFilters();return;}
+ if(e.target.closest('#doctorClinicApplyFilters')){applyClinicDirectoryFilters();loadDoctors();return;}
+ if(e.target.closest('#doctorClinicClearFilters')){['doctorClinicLocalityFilter','doctorClinicPinFilter','doctorClinicDateFilter'].forEach(id=>{const field=$('#'+id);if(field)field.value=''});clinicDirectoryDateResults={};const note=$('#doctorClinicFilterStatus');if(note)note.hidden=true;const doctorNote=$('#doctorSearchFilterStatus');if(doctorNote)doctorNote.hidden=true;applyClinicDirectoryFilters();loadDoctors();return;}
  const compact=e.target.closest('[data-clinic-doctor-profile]');if(compact){e.preventDefault();openClinicDoctorProfile(compact.dataset.clinicId,compact.dataset.doctorId);return;}
  const profile=e.target.closest('[data-doctor-book-index]');if(profile){e.preventDefault();openDoctorBooking(Number(profile.dataset.doctorBookIndex));return;}
 });
@@ -185,7 +185,32 @@ async function loadDoctorSpecialties(){
   await loadDoctors();
  }catch(e){const rail=$('#doctorSpecialtyRail');if(rail)rail.insertAdjacentHTML('beforeend','<span class="muted">Specialties could not load.</span>');}
 }
-async function loadDoctors(){try{const params=new URLSearchParams({q:$('#doctorSearch').value});if(selectedDoctorSpecialty)params.set('specialtyId',selectedDoctorSpecialty);const d=await api('/api/v1/doctors?'+params.toString());renderCards('#doctorList',d.items,'doctor')}catch(e){$('#doctorList').textContent=e.message}}
+let doctorSearchFilterRun=0;
+async function loadDoctors(){
+ const run=++doctorSearchFilterRun;
+ try{
+  const filters=clinicFilterValues(),params=new URLSearchParams({q:$('#doctorSearch').value});
+  if(selectedDoctorSpecialty)params.set('specialtyId',selectedDoctorSpecialty);
+  if(filters.locality)params.set('locality',filters.locality);
+  if(filters.pincode)params.set('pincode',filters.pincode);
+  const d=await api('/api/v1/doctors?'+params.toString());
+  let items=d.items||[];
+  if(filters.date){
+   const note=$('#doctorSearchFilterStatus');if(note){note.hidden=false;note.textContent='Checking doctor availability on '+filters.date+'…';}
+   items=await Promise.all(items.map(async doctor=>{
+    const clinics=doctor.clinics||[];
+    if(!clinics.length){try{const r=await api('/api/v1/doctors/availability?'+new URLSearchParams({providerId:doctor.id,date:filters.date}));return {...doctor,_dateAvailable:(r.slots||[]).length>0};}catch(_){return {...doctor,_dateAvailable:false};}}
+    const checks=await Promise.all(clinics.map(async clinic=>{try{const r=await api('/api/v1/doctors/availability?'+new URLSearchParams({providerId:doctor.id,clinicId:clinic.id,date:filters.date}));return (r.slots||[]).length>0;}catch(_){return false;}}));
+    return {...doctor,clinics:clinics.filter((_,i)=>checks[i]),_dateAvailable:checks.some(Boolean)};
+   }));
+   if(run!==doctorSearchFilterRun)return;
+   items=items.filter(x=>x._dateAvailable);
+   const note2=$('#doctorSearchFilterStatus');if(note2)note2.textContent=items.length?'Showing doctors with bookable availability on '+filters.date+'.':'No doctors have bookable slots on '+filters.date+'.';
+  }else{const note=$('#doctorSearchFilterStatus');if(note)note.hidden=true;}
+  if(run!==doctorSearchFilterRun)return;
+  renderCards('#doctorList',items,'doctor');
+ }catch(e){if(run===doctorSearchFilterRun)$('#doctorList').textContent=e.message;}
+}
 loadClinicDirectory();
 $('#doctorSpecialtyRail')?.addEventListener('click',e=>{const button=e.target.closest('[data-specialty-id]');if(!button)return;selectedDoctorSpecialty=button.dataset.specialtyId||'';$('#doctorSpecialtyRail').querySelectorAll('[data-specialty-id]').forEach(x=>x.classList.toggle('is-active',x===button));loadDoctors()});
 function moveDoctorCarousel(direction){
