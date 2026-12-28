@@ -634,7 +634,15 @@ if(p==="/api/v1/requests"&&m==="POST"){let legacyRequestBody;try{legacyRequestBo
   const matching=(schedules.results||[]).filter(x=>Number.isInteger(Number(x.slot_minutes))&&Number(x.slot_minutes)>=5&&Number(x.slot_minutes)<=180&&chosen>=minutes(x.start_time)&&chosen+Number(x.slot_minutes)<=minutes(x.end_time)&&(chosen-minutes(x.start_time))%Number(x.slot_minutes)===0);
   const extraTemplates=(schedules.results||[]).length?(schedules.results||[]):[{slot_minutes:20,slot_capacity:1}];
   for(const extra of (exceptions.results||[]).filter(e=>e.exception_type==="extra_session"&&e.start_time&&e.end_time))for(const template of extraTemplates){const length=Number(template.slot_minutes||20),startAt=minutes(extra.start_time),endAt=minutes(extra.end_time);if(length>=5&&length<=180&&chosen>=startAt&&chosen+length<=endAt&&(chosen-startAt)%length===0)matching.push({...template,slot_minutes:length});}
-  const available=matching.some(x=>occupied.filter(b=>b.preferred_time===time).length<Math.max(1,Number(x.slot_capacity||1))&&!(exceptions.results||[]).some(e=>["leave","blocked"].includes(e.exception_type)&&(!e.start_time||!e.end_time||chosen<minutes(e.end_time)&&chosen+Number(x.slot_minutes)>minutes(e.start_time))));
+  const available=matching.some(x=>{
+   const slotEnd=chosen+Number(x.slot_minutes);
+   const overlappingBookings=occupied.filter(b=>{
+    if(typeof b.preferred_time!=="string"||!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(b.preferred_time))return false;
+    const bookedStart=minutes(b.preferred_time);
+    return bookedStart<slotEnd&&bookedStart+Number(x.slot_minutes)>chosen;
+   }).length;
+   return overlappingBookings<Math.max(1,Number(x.slot_capacity||1))&&!(exceptions.results||[]).some(e=>["leave","blocked"].includes(e.exception_type)&&(!e.start_time||!e.end_time||chosen<minutes(e.end_time)&&slotEnd>minutes(e.start_time)));
+  });
   if(!available)return json({ok:false,message:"That video slot is no longer available. Choose another published slot."},409);
  }else{
   const weekday=new Date(date+"T12:00:00Z").getUTCDay();
