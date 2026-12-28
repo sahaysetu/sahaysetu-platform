@@ -56,3 +56,11 @@ test('Doctor modules use one shared authenticated API client', async () => {
   assert.doesNotMatch(clinic, /fetch\(path/);
   assert.doesNotMatch(telemedicine, /fetch\(path/);
 });
+
+
+test('Doctor workspace controller installs its shell and navigation before login activation', async () => {
+  const workspace = await read('../public/doctor-workspace.js');
+  assert.match(workspace, /window\.activateDoctorPortal\s*=\s*function/);
+  assert.match(workspace, /window\.doctorWorkspaceSelectTab\s*=\s*selectTab/);
+  assert.match(workspace, /\n\s*install\(\);\s*\n\}\)\(\);\s*$/);
+});
