@@ -112,16 +112,17 @@ test("Both discovery panels keep independent Filters buttons beside their search
 });
 
 
-test("Doctor cards include each affiliated clinic and its map link inside the profile card", () => {
+test("Doctor profile cards keep clinic/map details in the separate clinic directory", () => {
   const start = app.indexOf("function renderDoctorCard(");
   const end = app.indexOf("function openDoctorBooking(", start);
   const renderer = app.slice(start, end);
-  assert.match(renderer, /doctor-card-clinics/);
-  assert.match(renderer, /doctor-card-clinic-details/);
-  assert.match(renderer, /c\.locality/);
-  assert.match(renderer, /c\.pincode/);
-  assert.match(renderer, /c\.maps_url/);
-  assert.match(renderer, /Open in map/);
-  assert.ok(renderer.indexOf("doctor-card-clinics") < renderer.indexOf("doctor-card-cta"));
-  assert.match(css, /doctor-card-clinics/);
+  assert.doesNotMatch(renderer, /doctor-card-clinics|doctor-card-map-link|Open in map/);
+  const clinicStart = app.indexOf("function renderClinicDirectory");
+  const clinicEnd = app.indexOf("function ", clinicStart + 10);
+  const clinicRenderer = app.slice(clinicStart, clinicEnd);
+  assert.match(clinicRenderer, /doctor-clinic-map/);
+  assert.match(clinicRenderer, /Open in map/);
+  const profileStart = app.indexOf("function openClinicDoctorProfile(");
+  const profileEnd = app.indexOf("let clinicDirectoryItems", profileStart);
+  assert.doesNotMatch(app.slice(profileStart, profileEnd), /doctor-profile-clinic|Open clinic in map/);
 });
