@@ -81,7 +81,8 @@ test("Doctor consultation callers and laboratory diagnostic transitions match ro
     "/api/v1/account/provider/consultation?reference=",
     "/api/v1/account/provider/consultation/complete",
   ]) assert.ok(telemedicine.includes(path), path);
-  assert.match(telemedicine, /Authorization:'Bearer '/);
+  assert.match(telemedicine, /window\.DoctorAPI\.post/);
+  assert.match(telemedicine, /window\.DoctorAPI\.get/);
   assert.match(worker, /if\(user\.role!=="doctor"\)return json\(\{ok:false,message:"Doctor accounts only\."/);
   assert.match(laboratoryApp, /data-diagnostic-status=/);
   const start = worker.indexOf('if(p==="/api/v1/account/provider/diagnostic-status"&&m==="POST")');
