@@ -2281,3 +2281,20 @@ body.patient-account-active{overflow:hidden}
 @media(max-width:700px){#care .doctor-direct-panel,#care .doctor-clinic-discovery-panel{padding:15px;border-radius:16px}#care .doctor-direct-panel #doctorList.doctor-carousel{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}#care .doctor-clinic-card{padding:12px}#care .doctor-clinic-card-top{display:grid}#care .doctor-clinic-map{white-space:normal}#care .doctor-clinic-toggle>span:first-child{flex-wrap:wrap;gap:5px 9px}}
 @media(max-width:390px){#care .doctor-direct-panel #doctorList.doctor-carousel{grid-template-columns:1fr!important}.doctor-profile-identity{align-items:flex-start}.doctor-profile-identity .doctor-card-photo{flex-basis:68px;width:68px;height:68px}.doctor-profile-identity h2{font-size:20px}}
 
+\n/* Optional filters in clinic discovery: locality, PIN and actual date availability. */\n
+#care .doctor-clinic-search-row{display:flex;align-items:stretch;gap:9px}
+#care .doctor-clinic-search-row .doctor-clinic-search{flex:1;min-width:0}
+#care .doctor-clinic-filter-toggle{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 15px;border:1px solid #d9e6e3;border-radius:12px;background:#f7fbfa;color:#16776f;font-size:13px;font-weight:800;white-space:nowrap;cursor:pointer}
+#care .doctor-clinic-filter-toggle[aria-expanded=true]{border-color:#82bdb3;background:#eaf6f3}
+#care .doctor-clinic-filters{margin-top:11px;padding:13px;border:1px solid #dce9e6;border-radius:13px;background:#fbfefd}
+#care .doctor-clinic-filters[hidden]{display:none!important}
+#care .doctor-clinic-filter-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+#care .doctor-clinic-filter-fields label{display:grid;gap:6px;min-width:0;color:#45646a;font-size:11px;font-weight:800}
+#care .doctor-clinic-filter-fields input{width:100%;min-width:0;min-height:42px;padding:8px 10px;border:1px solid #d8e5e2;border-radius:9px;background:#fff;color:#173d50;font:inherit;font-size:13px}
+#care .doctor-clinic-filter-actions{display:flex;align-items:center;justify-content:flex-end;gap:9px;margin-top:11px}
+#care .doctor-clinic-filter-actions button{min-height:39px;padding:8px 13px;border-radius:9px;font-size:12px;font-weight:800;cursor:pointer}
+#care .doctor-clinic-clear-filters{border:1px solid #dce8e5;background:#fff;color:#597276}
+#care .doctor-clinic-filter-note,#care .doctor-clinic-filter-status{margin:9px 0 0;color:#72868a;font-size:11px;line-height:1.5}
+#care .doctor-clinic-filter-status:not([hidden]){padding:9px 11px;border-radius:9px;background:#f1f8f6;color:#276e67}
+@media(max-width:560px){#care .doctor-clinic-filter-fields{grid-template-columns:1fr}#care .doctor-clinic-filter-toggle{padding:0 11px;font-size:12px}#care .doctor-clinic-filter-actions{justify-content:stretch}#care .doctor-clinic-filter-actions button{flex:1}}
+\n
