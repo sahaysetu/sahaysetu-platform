@@ -433,7 +433,7 @@ if(/^\/api\/v1\/doctors\/[^/]+\/clinics$/.test(p)&&m==="GET"){
  return json({clinics:rows.results||[]});
 }
 if(p==="/api/v1/doctor-specialties"&&m==="GET"){
- const r=await env.DB.prepare("SELECT id,name,slug,display_order FROM doctor_specialties WHERE is_published=1 ORDER BY display_order,name").all();
+ const r=await env.DB.prepare("SELECT id,name,slug,display_order,icon_data_url FROM doctor_specialties WHERE is_published=1 ORDER BY display_order,name").all();
  return json({items:r.results||[]});
 }
 if(p==="/api/v1/doctors"&&m==="GET"){
@@ -1533,16 +1533,17 @@ if(p==="/api/v1/admin/overview"&&m==="GET"){const [a,b,c,d,e]=await Promise.all(
 if(p==="/api/v1/admin/doctor-specialties"&&m==="GET"){
  const actor=await requireAdmin(true);if(actor instanceof Response)return actor;
  if(actor.role!=="super_admin")return json({ok:false,message:"Super Admin permission required."},403);
- const r=await env.DB.prepare("SELECT id,name,slug,display_order,is_published,created_at,updated_at FROM doctor_specialties ORDER BY display_order,name").all();
+ const r=await env.DB.prepare("SELECT id,name,slug,display_order,is_published,icon_data_url,created_at,updated_at FROM doctor_specialties ORDER BY display_order,name").all();
  return json({items:r.results||[]});
 }
 if(p==="/api/v1/admin/doctor-specialties"&&m==="POST"){
  const actor=await requireAdmin(true);if(actor instanceof Response)return actor;
  if(actor.role!=="super_admin")return json({ok:false,message:"Super Admin permission required."},403);
  let b;try{b=await req.json()}catch{return json({ok:false,message:"Invalid specialty details."},400)}
- const name=clean(b.name,120),id=clean(b.id,100).toLowerCase().replace(/[^a-z0-9-]/g,"-").replace(/-+/g,"-").replace(/^-|-$/g,""),order=Number(b.displayOrder??100);
+ const name=clean(b.name,120),id=clean(b.id,100).toLowerCase().replace(/[^a-z0-9-]/g,"-").replace(/-+/g,"-").replace(/^-|-$/g,""),order=Number(b.displayOrder??100),icon=typeof b.iconDataUrl==="string"&&b.iconDataUrl.length<=40000&&/^data:image\/(?:webp|jpeg|png);base64,[A-Za-z0-9+/]+=*$/.test(b.iconDataUrl)?b.iconDataUrl:null;
+ if(b.iconDataUrl&&!icon)return json({ok:false,message:"Icon must be a compressed WebP, JPEG or PNG image under 30 KB."},400);
  if(name.length<2||!id||!Number.isInteger(order)||order<0||order>999)return json({ok:false,message:"Enter a valid specialty name and display order."},400);
- try{await env.DB.prepare("INSERT INTO doctor_specialties(id,name,slug,display_order,is_published) VALUES(?,?,?,?,?)").bind(id,name,id,order,b.isPublished===false?0:1).run();}
+ try{await env.DB.prepare("INSERT INTO doctor_specialties(id,name,slug,display_order,is_published,icon_data_url) VALUES(?,?,?,?,?,?)").bind(id,name,id,order,b.isPublished===false?0:1,icon).run();}
  catch{return json({ok:false,message:"A specialty with this name or ID already exists."},409)}
  await env.DB.prepare("INSERT INTO audit_logs(actor,action,entity_ref,details) VALUES(?,?,?,?)").bind(actor.id,"doctor_specialty_created",id,JSON.stringify({name,displayOrder:order})).run();
  return json({ok:true,id});
@@ -1553,9 +1554,10 @@ if(p==="/api/v1/admin/doctor-specialties"&&m==="PATCH"){
  let b;try{b=await req.json()}catch{return json({ok:false,message:"Invalid specialty details."},400)}
  const id=clean(b.id,100),current=await env.DB.prepare("SELECT * FROM doctor_specialties WHERE id=?").bind(id).first();
  if(!current)return json({ok:false,message:"Specialty not found."},404);
- const name=b.name===undefined?current.name:clean(b.name,120),order=b.displayOrder===undefined?current.display_order:Number(b.displayOrder),published=b.isPublished===undefined?current.is_published:(b.isPublished?1:0);
+ const name=b.name===undefined?current.name:clean(b.name,120),order=b.displayOrder===undefined?current.display_order:Number(b.displayOrder),published=b.isPublished===undefined?current.is_published:(b.isPublished?1:0),icon=b.iconDataUrl===undefined?current.icon_data_url:(b.iconDataUrl===""?null:(typeof b.iconDataUrl==="string"&&b.iconDataUrl.length<=40000&&/^data:image\/(?:webp|jpeg|png);base64,[A-Za-z0-9+/]+=*$/.test(b.iconDataUrl)?b.iconDataUrl:null));
+ if(b.iconDataUrl!==undefined&&b.iconDataUrl!==""&&!icon)return json({ok:false,message:"Icon must be a compressed WebP, JPEG or PNG image under 30 KB."},400);
  if(name.length<2||!Number.isInteger(order)||order<0||order>999)return json({ok:false,message:"Enter a valid specialty name and display order."},400);
- try{await env.DB.prepare("UPDATE doctor_specialties SET name=?,display_order=?,is_published=?,updated_at=datetime('now') WHERE id=?").bind(name,order,published,id).run();}
+ try{await env.DB.prepare("UPDATE doctor_specialties SET name=?,display_order=?,is_published=?,icon_data_url=?,updated_at=datetime('now') WHERE id=?").bind(name,order,published,icon,id).run();}
  catch{return json({ok:false,message:"Another specialty already uses this name."},409)}
  await env.DB.prepare("INSERT INTO audit_logs(actor,action,entity_ref,details) VALUES(?,?,?,?)").bind(actor.id,"doctor_specialty_updated",id,JSON.stringify({name,displayOrder:order,isPublished:!!published})).run();
  return json({ok:true});
