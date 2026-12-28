@@ -63,7 +63,7 @@ function doctorSpecialtyIcon(name){
   [/^cardiothoracic and vascular surgery \(ctvs\)$/,'<path d="M12 20.5S4 15.4 4 9.7a4.4 4.4 0 0 1 8-2.5 4.4 4.4 0 0 1 8 2.5c0 5.7-8 10.8-8 10.8Z"/><path d="M12 7.2V3.5m0 0-2 2m2-2 2 2M12 11v3.5l-2 2m2-2 2 2"/><path d="M4 12h3l1.5-2.2 2 4 1.8-2.8H20"/>']
  ];
  const selected=catalogue.find(([pattern])=>pattern.test(n));
- if(selected)return '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'+selected[1]+'</svg>';
+ if(selected)return '<svg viewBox="0 0 64 64" width="44" height="44" role="img" aria-hidden="true" focusable="false"><defs><linearGradient id="medIconBg" x1="8" y1="5" x2="56" y2="60" gradientUnits="userSpaceOnUse"><stop stop-color="#F8FFFD"/><stop offset="1" stop-color="#D9F0EA"/></linearGradient><linearGradient id="medIconInk" x1="14" y1="10" x2="51" y2="54" gradientUnits="userSpaceOnUse"><stop stop-color="#249B8E"/><stop offset="1" stop-color="#125D65"/></linearGradient></defs><rect x="2" y="2" width="60" height="60" rx="19" fill="url(#medIconBg)"/><circle cx="32" cy="32" r="25" fill="#fff" fill-opacity=".48"/><g transform="translate(8 8) scale(2)" fill="none" stroke="url(#medIconInk)" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">'+selected[1]+'</g></svg>';
  const icons=[
   [/cardio|heart|vascular|ctvs|cardiothoracic/,'<path d="M20.8 8.7c0 5.2-8.8 11-8.8 11s-8.8-5.8-8.8-11A4.7 4.7 0 0 1 12 6.2a4.7 4.7 0 0 1 8.8 2.5Z"/><path d="M3.5 12h4l2-3 3.1 6 2.1-3h5.8"/>'],
   [/neuro|brain|neurosurg/,'<path d="M12 4.2a3.2 3.2 0 0 0-5.9 1.7 3.5 3.5 0 0 0-2 5.8 3.5 3.5 0 0 0 2.2 5.7A3.2 3.2 0 0 0 12 19"/><path d="M12 4.2a3.2 3.2 0 0 1 5.9 1.7 3.5 3.5 0 0 1 2 5.8 3.5 3.5 0 0 1-2.2 5.7A3.2 3.2 0 0 1 12 19M12 4v16M7.2 9.2c1.8 0 2.8 1.1 2.8 2.8M16.8 9.2c-1.8 0-2.8 1.1-2.8 2.8M7.4 15.3c1.4-.1 2.2.6 2.6 1.7M16.6 15.3c-1.4-.1-2.2.6-2.6 1.7"/>'],
@@ -89,7 +89,7 @@ function doctorSpecialtyIcon(name){
  ];
  const match=icons.find(([pattern])=>pattern.test(n));
  const drawing=match?match[1]:'<path d="M12 3.5v17M3.5 12h17"/><circle cx="12" cy="12" r="9"/>';
- return '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'+drawing+'</svg>';
+ return '<svg viewBox="0 0 64 64" width="44" height="44" role="img" aria-hidden="true" focusable="false"><defs><linearGradient id="medFallbackBg" x1="8" y1="5" x2="56" y2="60"><stop stop-color="#F8FFFD"/><stop offset="1" stop-color="#D9F0EA"/></linearGradient></defs><rect x="2" y="2" width="60" height="60" rx="19" fill="url(#medFallbackBg)"/><g transform="translate(8 8) scale(2)" fill="none" stroke="#167E78" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">'+drawing+'</g></svg>';
 }
 async function loadDoctorSpecialties(){
  try{
