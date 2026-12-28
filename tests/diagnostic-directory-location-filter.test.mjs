@@ -1,0 +1,44 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
+const app = readFileSync(new URL("../public/app.js", import.meta.url), "utf8");
+const css = readFileSync(new URL("../public/styles.css", import.meta.url), "utf8");
+
+test("Diagnostic Centre directory keeps PIN and locality filters behind the Filter button", () => {
+  const search = html.slice(html.indexOf('class="search lab-directory-search"'), html.indexOf('id="featuredLabCards"'));
+  assert.ok(search.indexOf('id="labSearch"') < search.indexOf('id="labSearchBtn"'));
+  assert.ok(search.indexOf('id="labSearchBtn"') < search.indexOf('id="labFilterToggle"'));
+  assert.match(search, /id="labFilterPanel" hidden/);
+  assert.match(search, /id="labFilterPincode"[^>]*maxlength="6"/);
+  assert.match(search, /id="labFilterLocality"/);
+  assert.match(search, /id="labFilterClear"/);
+  assert.match(search, /id="labFilterApply"/);
+});
+
+test("Diagnostic Centre location filters are optional and combine PIN and locality", () => {
+  assert.match(app, /function activeLabDirectoryFilters\(\)/);
+  assert.match(app, /function filterDiagnosticCentres\(groups,filters\)/);
+  assert.match(app, /return pinMatch&&localityMatch/);
+  assert.match(app, /group\.pincodes\.some\(pin=>pin\.startsWith\(filters\.pincode\)\)/);
+  assert.match(app, /group\.localities\.some\(locality=>locality\.includes\(filters\.locality\)\)/);
+  assert.match(app, /groups=filterDiagnosticCentres\(groups,filters\)/);
+});
+
+test("Diagnostic Centre filters validate PIN, apply, clear and keep search independent", () => {
+  assert.match(app, /labFilterToggle.*addEventListener\('click'/);
+  assert.match(app, /labFilterApply.*addEventListener\('click'/);
+  assert.match(app, /!\/\^\[0-9\]\{6\}\$\//);
+  assert.match(app, /labFilterClear.*addEventListener\('click'/);
+  assert.match(app, /\$\('#labFilterPincode'\)\.value='';\$\('#labFilterLocality'\)\.value=''/);
+  assert.match(app, /const q=\$\('#labSearch'\)\.value\.trim\(\),filters=activeLabDirectoryFilters\(\)/);
+});
+
+test("Diagnostic Centre cards collect branch PIN and locality and filter styling is responsive", () => {
+  assert.match(app, /service\.branch_locality\|\|service\.locality/);
+  assert.match(app, /service\.branch_pincode/);
+  assert.match(css, /\.lab-filter-fields\{display:grid;grid-template-columns:1fr 1fr/);
+  assert.match(css, /@media\(max-width:560px\)\{\.lab-directory-search/);
+  assert.match(css, /\.lab-filter-fields\{grid-template-columns:1fr\}/);
+});
