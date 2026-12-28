@@ -1782,3 +1782,53 @@ body.patient-account-active{overflow:hidden}
 }
 
 .ssj-fulfilment{font-size:10px;font-weight:650;color:#71838a;white-space:nowrap}
+
+
+/* SAHAYSETU Doctor Discovery — polished specialty rail and responsive doctor cards */
+#care .doctor-discovery-head{align-items:end;gap:24px;margin-bottom:22px}
+#care .doctor-discovery-head h2{letter-spacing:-.035em}
+#care .doctor-specialty-rail{display:flex!important;flex-wrap:nowrap!important;align-items:stretch!important;gap:12px!important;width:100%!important;max-width:100%!important;margin:0 0 22px!important;padding:5px 2px 14px!important;overflow-x:auto!important;overflow-y:hidden!important;scroll-snap-type:x mandatory!important;overscroll-behavior-x:contain!important;-webkit-overflow-scrolling:touch!important;scrollbar-width:thin!important;scrollbar-color:#9cc7c1 #edf4f3!important}
+#care .doctor-specialty-chip{appearance:none!important;display:flex!important;flex:0 0 auto!important;align-items:center!important;justify-content:center!important;min-height:54px!important;max-width:260px!important;padding:12px 18px!important;border:1px solid #d9e7e5!important;border-radius:15px!important;background:linear-gradient(180deg,#fff,#f8fbfa)!important;color:#284c56!important;font:700 13px/1.25 inherit!important;white-space:nowrap!important;cursor:pointer!important;scroll-snap-align:start!important;box-shadow:0 3px 12px #173d5008!important;transition:transform .18s ease,border-color .18s ease,background .18s ease,box-shadow .18s ease!important}
+#care .doctor-specialty-chip:hover{transform:translateY(-2px)!important;border-color:#86bdb5!important;box-shadow:0 8px 20px #173d5014!important}
+#care .doctor-specialty-chip.is-active{border-color:#147f78!important;background:linear-gradient(135deg,#126f70,#168f83)!important;color:#fff!important;box-shadow:0 7px 18px #147f7830!important}
+#care .doctor-specialty-chip:focus-visible{outline:3px solid #16877f55!important;outline-offset:3px!important}
+#care .doctor-discovery-tools{display:flex!important;align-items:center!important;gap:18px!important;margin:0 0 24px!important}
+#care .doctor-search-field{display:flex!important;align-items:center!important;gap:12px!important;flex:1 1 680px!important;max-width:780px!important;min-width:0!important;min-height:64px!important;padding:8px 9px 8px 18px!important;border:1px solid #d4e4e1!important;border-radius:17px!important;background:#fff!important;box-shadow:0 5px 20px #173d500a!important}
+#care .doctor-search-field:focus-within{border-color:#72b8ae!important;box-shadow:0 0 0 4px #16877f12,0 8px 24px #173d500d!important}
+#care .doctor-search-field input{min-height:44px!important;font-size:15px!important}
+#care .doctor-search-field .btn{flex:0 0 auto!important;min-height:48px!important;padding:0 22px!important;border-radius:12px!important}
+#care .doctor-scroll-hint{margin-left:auto!important;color:#6c8286!important;font-size:12px!important}
+#care .doctor-carousel-shell{width:100%!important;min-width:0!important}
+#care #doctorList.doctor-carousel{display:flex!important;flex-wrap:nowrap!important;align-items:stretch!important;gap:18px!important;width:100%!important;min-width:0!important;max-width:100%!important;padding:5px 4px 22px!important;overflow-x:auto!important;overflow-y:hidden!important;scroll-snap-type:x mandatory!important;scroll-padding:4px!important}
+#care .doctor-carousel-card{flex:0 0 clamp(270px,calc((100% - 36px)/3),370px)!important;width:clamp(270px,calc((100% - 36px)/3),370px)!important;min-width:0!important;border:1px solid #dce8e6!important;border-radius:20px!important;background:linear-gradient(180deg,#fff 0%,#fbfdfc 100%)!important;box-shadow:0 7px 24px #173d500c!important}
+#care .doctor-carousel-card:hover{border-color:#9bcac4!important;box-shadow:0 13px 32px #173d5018!important}
+#care .doctor-card-profile{gap:10px!important;padding:22px 22px 18px!important}
+#care .doctor-card-photo{width:88px!important;height:88px!important;border:3px solid #e4f1ee!important;box-shadow:0 3px 12px #173d5010!important}
+#care .doctor-card-name{font-size:18px!important;letter-spacing:-.02em!important}
+#care .doctor-card-specialty{font-size:14px!important}
+#care .doctor-card-qualification{font-size:12px!important;line-height:1.55!important}
+#care .doctor-card-location{font-size:12px!important}
+#care .doctor-card-cta{min-height:54px!important;padding:0 22px!important;border-top:1px solid #e4eeec!important;background:#f5faf8!important;color:#13796f!important;font-weight:800!important}
+#care .doctor-card-cta:hover{background:#eaf6f2!important}
+#care .doctor-carousel-arrow{width:42px!important;height:42px!important;border:1px solid #d7e6e3!important;border-radius:50%!important;background:#fff!important;color:#176f6a!important;box-shadow:0 5px 18px #173d5018!important}
+#care .doctor-carousel-arrow:disabled{opacity:.35!important}
+@media(min-width:1100px){#care .doctor-carousel-card{flex-basis:calc((100% - 36px)/3)!important;width:calc((100% - 36px)/3)!important}}
+@media(max-width:760px){
+ #care .doctor-discovery-head{align-items:flex-start!important;flex-direction:column!important;gap:10px!important}
+ #care .doctor-specialty-rail{gap:9px!important;margin-bottom:16px!important;padding-bottom:12px!important}
+ #care .doctor-specialty-chip{min-height:48px!important;padding:11px 15px!important;font-size:12px!important;border-radius:13px!important}
+ #care .doctor-discovery-tools{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:8px!important;margin-bottom:18px!important}
+ #care .doctor-search-field{width:100%!important;max-width:none!important;min-height:58px!important;padding-left:13px!important}
+ #care .doctor-search-field input{font-size:14px!important}
+ #care .doctor-search-field .btn{min-height:44px!important;padding:0 15px!important}
+ #care .doctor-scroll-hint{margin:0!important;text-align:right!important;font-size:11px!important}
+ #care .doctor-carousel-card{flex-basis:min(82vw,340px)!important;width:min(82vw,340px)!important}
+ #care .doctor-card-profile{padding:18px!important}
+}
+@media(max-width:420px){
+ #care .doctor-carousel-card{flex-basis:86vw!important;width:86vw!important}
+ #care .doctor-specialty-chip{max-width:230px!important}
+ #care .doctor-search-field{gap:7px!important;padding:7px 7px 7px 11px!important}
+ #care .doctor-search-field .btn{padding:0 11px!important;font-size:12px!important}
+}
+@media(prefers-reduced-motion:reduce){#care .doctor-specialty-chip,#care .doctor-carousel-card{transition:none!important}}
