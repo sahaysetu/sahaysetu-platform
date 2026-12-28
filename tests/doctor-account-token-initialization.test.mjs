@@ -58,17 +58,18 @@ test("Doctor page contains no second authentication submit flow", () => {
 });
 
 
-test("Pending Doctor applicants retain sign-in access without receiving operational provider access", () => {
+test("Admin-created pending Doctors retain sign-in access without operational provider access", () => {
   assert.match(worker, /Provider accounts may sign in before approval so they can track onboarding/);
-  assert.doesNotMatch(worker, /Your provider application is awaiting Super Admin approval and activation/);
   assert.match(worker, /verification_status='verified' AND is_active=1/);
-  assert.match(controller, /Public Doctor features stay locked until Admin approval and activation/);
-  assert.match(controller, /const ops=\$\(\x27#doctorOperations\x27\);if\(ops\)ops\.hidden=!approved/);
+  assert.match(controller, /Awaiting Admin verification and publication/);
+  assert.match(controller, /const ops=\$\('#doctorOperations'\);if\(ops\)ops\.hidden=!approved/);
   assert.match(workspace, /#doctorOperations\[hidden\]\{display:none!important/);
 });
 
-test("Submitting a Doctor application preserves the session and shows the application status", () => {
-  assert.match(controller, /Application submitted successfully[\s\S]{0,300}await refresh\(\)/);
-  assert.doesNotMatch(controller, /Application submitted successfully[\s\S]{0,300}await signOut\(\)/);
-  assert.match(controller, /form\.hidden=!!provider\|\|!!application/);
+test("Doctor professional onboarding is Admin-managed, not a self-service application", () => {
+  assert.doesNotMatch(controller, /\/api\/v1\/account\/applications/);
+  assert.doesNotMatch(controller, /providerApplyForm|Submit provider application/);
+  assert.doesNotMatch(page, /providerApplyForm|Submit provider application/);
+  assert.match(page, /Your professional details and account are managed by SAHAYSETU Admin/);
+  assert.match(controller, /Please contact SAHAYSETU Admin/);
 });
