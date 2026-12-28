@@ -2147,3 +2147,72 @@ body.patient-account-active{overflow:hidden}
   #care .doctor-card-qualification{overflow-wrap:anywhere!important}
   #care .doctor-card-cta{padding:0 18px!important}
 }
+
+
+/* Doctor directory v2: compact horizontal profile cards across touch, desktop and embedded browsers. */
+#care .doctor-carousel-shell{position:relative!important;width:100%!important;min-width:0!important;max-width:100%!important;overflow:visible!important}
+#care #doctorList.doctor-carousel{
+  display:flex!important;flex-flow:row nowrap!important;align-items:stretch!important;justify-content:flex-start!important;
+  gap:16px!important;width:100%!important;max-width:100%!important;min-width:0!important;
+  padding:4px 2px 16px!important;margin:0!important;
+  overflow-x:auto!important;overflow-y:hidden!important;
+  scroll-snap-type:x mandatory!important;scroll-padding-inline:2px!important;
+  scroll-behavior:smooth!important;overscroll-behavior-x:contain!important;
+  -webkit-overflow-scrolling:touch!important;touch-action:pan-x pan-y!important;
+  scrollbar-width:thin!important;scrollbar-color:#a9c9c2 #edf4f2!important;
+}
+#care #doctorList.doctor-carousel::-webkit-scrollbar{height:7px!important}
+#care #doctorList.doctor-carousel::-webkit-scrollbar-track{background:#edf4f2!important;border-radius:10px!important}
+#care #doctorList.doctor-carousel::-webkit-scrollbar-thumb{background:#a9c9c2!important;border-radius:10px!important}
+#care .doctor-carousel-card{
+  display:flex!important;flex:0 0 clamp(300px,34vw,370px)!important;
+  width:clamp(300px,34vw,370px)!important;min-width:0!important;max-width:370px!important;
+  min-height:0!important;height:auto!important;align-self:stretch!important;justify-self:auto!important;
+  scroll-snap-align:start!important;scroll-snap-stop:normal!important;
+  flex-direction:column!important;gap:0!important;overflow:hidden!important;
+  border:1px solid #d9e7e3!important;border-radius:16px!important;
+  background:#fff!important;box-shadow:0 4px 16px rgba(24,61,73,.065)!important;
+  transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease!important;
+}
+#care .doctor-carousel-card:hover{transform:translateY(-2px)!important;border-color:#a8cec5!important;box-shadow:0 9px 22px rgba(24,61,73,.10)!important}
+#care .doctor-card-profile{
+  display:grid!important;grid-template-columns:76px minmax(0,1fr)!important;
+  grid-template-rows:repeat(6,auto)!important;
+  grid-template-areas:"photo trust" "photo name" "photo specialty" "photo qualification" "photo location" "photo clinics"!important;
+  align-content:center!important;align-items:center!important;justify-items:start!important;
+  column-gap:14px!important;row-gap:5px!important;
+  flex:1 1 auto!important;min-width:0!important;width:100%!important;
+  padding:16px 17px 14px!important;margin:0!important;
+  text-align:left!important;cursor:pointer!important;
+}
+#care .doctor-card-photo{grid-area:photo!important;width:76px!important;height:76px!important;flex:0 0 76px!important;align-self:center!important;margin:0!important;border:3px solid #e8f3f0!important;box-shadow:0 3px 10px rgba(24,61,73,.07)!important}
+#care .doctor-card-trust{grid-area:trust!important;min-width:0!important;gap:5px!important}
+#care .doctor-card-verified,#care .doctor-card-video{font-size:10px!important;padding:4px 8px!important}
+#care .doctor-card-name{grid-area:name!important;min-width:0!important;font-size:17px!important;line-height:1.22!important;letter-spacing:-.02em!important;overflow-wrap:anywhere!important}
+#care .doctor-card-specialty{grid-area:specialty!important;font-size:13px!important;line-height:1.3!important}
+#care .doctor-card-qualification{grid-area:qualification!important;min-height:0!important;font-size:11px!important;line-height:1.4!important;overflow-wrap:anywhere!important}
+#care .doctor-card-location{grid-area:location!important;font-size:11px!important;line-height:1.35!important;overflow-wrap:anywhere!important}
+#care .doctor-card-clinic-count{grid-area:clinics!important;font-size:10px!important;line-height:1.3!important}
+#care .doctor-card-cta{
+  display:flex!important;flex:0 0 auto!important;justify-content:space-between!important;align-items:center!important;
+  width:100%!important;min-height:44px!important;height:auto!important;padding:0 17px!important;margin:0!important;
+  border:0!important;border-top:1px solid #e4eeeb!important;border-radius:0!important;
+  background:#f4faf8!important;color:#14766d!important;font-size:12px!important;font-weight:850!important;
+}
+#care .doctor-card-cta:hover{background:#eaf5f2!important}
+#care .doctor-carousel-arrow{display:none!important}
+@media(max-width:760px){
+  #care #doctorList.doctor-carousel{gap:12px!important;padding-bottom:13px!important}
+  #care .doctor-carousel-card{flex-basis:min(82vw,350px)!important;width:min(82vw,350px)!important;max-width:350px!important}
+}
+@media(max-width:420px){
+  #care .doctor-carousel-card{flex-basis:calc(100vw - 56px)!important;width:calc(100vw - 56px)!important;max-width:340px!important}
+  #care .doctor-card-profile{grid-template-columns:66px minmax(0,1fr)!important;column-gap:11px!important;padding:14px!important}
+  #care .doctor-card-photo{width:66px!important;height:66px!important;flex-basis:66px!important}
+  #care .doctor-card-name{font-size:16px!important}
+  #care .doctor-card-cta{min-height:42px!important;padding:0 14px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  #care #doctorList.doctor-carousel{scroll-behavior:auto!important}
+  #care .doctor-carousel-card{transition:none!important}
+}
