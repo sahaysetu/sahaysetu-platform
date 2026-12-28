@@ -387,20 +387,62 @@ $('#sectionContent').addEventListener('submit',async e=>{
 });
 
 
-// Searchable Doctor picker for the shared availability workspace.
-const doctorPicker=$('#adminDoctorPicker');
-if(doctorPicker){
- const search=$('#adminDoctorSearch'),options=$('#adminDoctorOptions'),select=$('#adminAvailabilityDoctor');
- const doctorChoices=[...select.options].filter(o=>o.value).map(o=>({id:o.value,label:o.textContent,search:o.textContent.toLocaleLowerCase()}));
- const closeDoctorOptions=()=>{options.hidden=true;search.setAttribute('aria-expanded','false');};
- const renderDoctorOptions=()=>{const q=search.value.trim().toLocaleLowerCase(),matches=doctorChoices.filter(x=>!q||x.search.includes(q));options.innerHTML=matches.length?matches.map(x=>'<button type="button" role="option" class="admin-doctor-picker-option" data-doctor-option="'+esc(x.id)+'" aria-selected="'+(select.value===x.id)+'">'+esc(x.label)+'</button>').join(''):'<p class="admin-doctor-picker-empty">No verified active Doctor matches “'+esc(search.value.trim())+'”.</p>';options.hidden=false;search.setAttribute('aria-expanded','true');};
- search.addEventListener('focus',renderDoctorOptions);
- search.addEventListener('click',()=>{if(options.hidden)renderDoctorOptions();});
- search.addEventListener('input',renderDoctorOptions);
- options.addEventListener('click',e=>{const option=e.target.closest('[data-doctor-option]');if(!option)return;select.value=option.dataset.doctorOption;search.value=select.options[select.selectedIndex]?.textContent||'';closeDoctorOptions();select.dispatchEvent(new Event('change',{bubbles:true}));});
- search.addEventListener('keydown',e=>{if(e.key==='Escape'){closeDoctorOptions();search.blur();return;}if(e.key==='Enter'){const first=options.querySelector('[data-doctor-option]');if(first){e.preventDefault();first.click();}}});
- document.addEventListener('click',e=>{if(!doctorPicker.contains(e.target))closeDoctorOptions();});
-}
+// Searchable Doctor picker. Delegate events because Admin sections are rendered dynamically.
+const sectionContent=$('#sectionContent');
+const doctorChoices=()=>{
+ const select=$('#adminAvailabilityDoctor');
+ return select?[...select.options].filter(o=>o.value).map(o=>({id:o.value,label:o.textContent,search:o.textContent.toLocaleLowerCase()})):[];
+};
+const closeDoctorOptions=picker=>{
+ const options=picker?.querySelector('#adminDoctorOptions'),search=picker?.querySelector('#adminDoctorSearch');
+ if(options)options.hidden=true;
+ if(search)search.setAttribute('aria-expanded','false');
+};
+const renderDoctorOptions=picker=>{
+ const search=picker?.querySelector('#adminDoctorSearch'),options=picker?.querySelector('#adminDoctorOptions'),select=picker?.querySelector('#adminAvailabilityDoctor');
+ if(!search||!options||!select)return;
+ const query=search.value.trim().toLocaleLowerCase();
+ const matches=doctorChoices().filter(x=>!query||x.search.includes(query));
+ options.innerHTML=matches.length?matches.map(x=>'<button type="button" role="option" class="admin-doctor-picker-option" data-doctor-option="'+esc(x.id)+'" aria-selected="'+(select.value===x.id)+'">'+esc(x.label)+'</button>').join(''):'<p class="admin-doctor-picker-empty">No verified active Doctor matches “'+esc(search.value.trim())+'”.</p>';
+ options.hidden=false;
+ search.setAttribute('aria-expanded','true');
+};
+sectionContent.addEventListener('focusin',e=>{
+ const search=e.target.closest('#adminDoctorSearch');
+ if(search)renderDoctorOptions(search.closest('#adminDoctorPicker'));
+});
+sectionContent.addEventListener('input',e=>{
+ const search=e.target.closest('#adminDoctorSearch');
+ if(search)renderDoctorOptions(search.closest('#adminDoctorPicker'));
+});
+sectionContent.addEventListener('click',e=>{
+ const option=e.target.closest('[data-doctor-option]');
+ if(option){
+  const picker=option.closest('#adminDoctorPicker'),select=picker?.querySelector('#adminAvailabilityDoctor'),search=picker?.querySelector('#adminDoctorSearch');
+  if(!select||!search)return;
+  select.value=option.dataset.doctorOption;
+  search.value=select.options[select.selectedIndex]?.textContent||'';
+  closeDoctorOptions(picker);
+  select.dispatchEvent(new Event('change',{bubbles:true}));
+  return;
+ }
+ const search=e.target.closest('#adminDoctorSearch');
+ if(search&&!search.closest('#adminDoctorOptions').contains(e.target)&&search.closest('#adminDoctorPicker').querySelector('#adminDoctorOptions').hidden)renderDoctorOptions(search.closest('#adminDoctorPicker'));
+});
+sectionContent.addEventListener('keydown',e=>{
+ const search=e.target.closest('#adminDoctorSearch');
+ if(!search)return;
+ const picker=search.closest('#adminDoctorPicker');
+ if(e.key==='Escape'){closeDoctorOptions(picker);search.blur();return;}
+ if(e.key==='Enter'){
+  const first=picker?.querySelector('[data-doctor-option]');
+  if(first){e.preventDefault();first.click();}
+ }
+});
+document.addEventListener('click',e=>{
+ const picker=$('#adminDoctorPicker');
+ if(picker&&!picker.contains(e.target))closeDoctorOptions(picker);
+});
 
 $('#sectionContent').addEventListener('change',async e=>{
  const select=e.target.closest('#adminAvailabilityDoctor');if(!select)return;
