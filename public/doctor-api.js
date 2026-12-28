@@ -7,8 +7,13 @@ async function request(path,options={}){
  const headers={...(options.body!==undefined?{'Content-Type':'application/json'}:{}),...(token?{Authorization:'Bearer '+token}:{}),...(options.headers||{})};
  try{
   const response=await fetch(path,{...options,cache:options.cache||'no-store',signal:options.signal||controller.signal,headers});
+  const raw=await response.text();
   let data;
-  try{data=await response.json()}catch{throw new Error('The server returned an unreadable response ('+response.status+').')}
+  try{data=JSON.parse(raw)}catch{
+   const type=response.headers.get('content-type')||'unknown content type';
+   const preview=raw.replace(/\\s+/g,' ').slice(0,180);
+   throw new Error('Availability server response was not JSON (HTTP '+response.status+', '+type+'). '+(preview||'The response body was empty.'));
+  }
   if(response.status===401||response.status===403){
    if(!unauthorizedNotified){unauthorizedNotified=true;window.dispatchEvent(new CustomEvent('doctor-api-unauthorized',{detail:{status:response.status,message:data?.message||'Your Doctor session needs to be verified again.'}}));}
   }else if(response.ok){unauthorizedNotified=false;}
