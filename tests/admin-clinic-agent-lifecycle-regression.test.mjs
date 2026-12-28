@@ -24,14 +24,14 @@ test("Admin clinic workspace loads and renders sessions, closures and Doctor exc
 
   for (const control of [
     "data-session-edit", "data-session-deactivate",
-    "data-closure-edit", "data-closure-remove",
-    "data-exception-edit", "data-exception-remove"
+    "data-closure-edit", "data-closure-remove"
   ]) assert.ok(adminUi.includes(control), "missing lifecycle control " + control);
 });
 
 test("Staff Admin is not shown Super Admin-only closure and Doctor-exception mutations", () => {
   assert.match(adminUi, /role==='super_admin'\?'<button type="button" data-closure-edit=/);
-  assert.match(adminUi, /role==='super_admin'\?'<button type="button" data-exception-edit=/);
+  assert.doesNotMatch(adminUi, /data-exception-edit=/);
+  assert.doesNotMatch(adminUi, /data-exception-remove=/);
   const closureUpdate = route('if(p==="/api/v1/admin/clinic-closures/update"', 'if(p==="/api/v1/admin/clinic-closures/deactivate"');
   const exceptionUpdate = route('if(p==="/api/v1/admin/doctor-exceptions/update"', 'if(p==="/api/v1/admin/doctor-exceptions/deactivate"');
   assert.match(closureUpdate, /requireAdmin\(true\)/);
