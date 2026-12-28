@@ -347,6 +347,42 @@ $('#sectionContent').addEventListener('submit',async e=>{const form=e.target.clo
 $('#sectionContent').addEventListener('submit',async e=>{const form=e.target.closest('#doctorExceptionForm');if(!form)return;e.preventDefault();const v=Object.fromEntries(new FormData(form)),payload={providerId:v.providerId,clinicId:v.clinicId,exceptionDate:v.exceptionDate,exceptionType:v.exceptionType,startTime:v.startTime,endTime:v.endTime,note:v.note};const button=form.querySelector('button');button.disabled=true;try{const result=await api('/api/v1/admin/doctor-exceptions',{method:'POST',body:JSON.stringify(payload)});form.reset();await load();$('#dashboardStatus').textContent='Doctor exception saved ('+result.id+').'}catch(error){message($('#doctorExceptionMessage'),'Exception not saved: '+error.message)}finally{button.disabled=false}});
 $('#sectionContent').addEventListener('submit',async e=>{const form=e.target.closest('#newStaffForm');if(!form)return;e.preventDefault();if(role!=='super_admin'){message($('#staffMessage'),'Super Admin access required.');return}const payload={...Object.fromEntries(new FormData(form)),role:'staff_admin'};const button=form.querySelector('button');button.disabled=true;try{await api('/api/v1/admin/staff',{method:'POST',body:JSON.stringify(payload)});form.reset();await load();$('#dashboardStatus').textContent='Staff Admin account created.'}catch(error){message($('#staffMessage'),'Staff account was not created: '+error.message)}finally{button.disabled=false}});
 $('#sectionContent').addEventListener('click',async e=>{const button=e.target.closest('#deleteDoctorAvailability');if(!button)return;const form=$('#providerClinicForm');if(!form)return;const providerId=form.elements.providerId.value,isVideo=form.elements.practiceType.value==='telemedicine',clinicId=isVideo?'':form.elements.clinicId.value;if(!providerId||(!isVideo&&!clinicId)){message($('#providerClinicMessage'),'Select a doctor and consultation scope first.');return;}if(!confirm('Delete all published availability for this doctor and selected scope? New slots will stop. Existing appointments and history will remain.'))return;button.disabled=true;try{const result=await api('/api/v1/admin/availability/bulk',{method:'POST',body:JSON.stringify({providerId,clinicId,practiceType:isVideo?'telemedicine':'visiting',weekdays:[0,1,2,3,4,5,6],schedules:[],replaceAll:true,expectedVersion:Number(form._availabilityVersion||0)})});message($('#providerClinicMessage'),result.warning||'Published availability deleted. Existing appointments remain unchanged.',true);await load();}catch(error){message($('#providerClinicMessage'),'Availability was not deleted: '+error.message);}finally{button.disabled=false;}});
+
+const adminDateState={selected:new Set(),month:new Date(new Date().getFullYear(),new Date().getMonth(),1)};
+const adminDateISO=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+function renderAdminDateCalendar(){
+ const host=$('#admCalGrid'),form=$('#providerClinicForm');if(!host||!form)return;
+ const y=adminDateState.month.getFullYear(),m=adminDateState.month.getMonth(),first=new Date(y,m,1),offset=first.getDay(),count=new Date(y,m+1,0).getDate(),today=adminDateISO(new Date());
+ $('#admCalMonth').textContent=adminDateState.month.toLocaleDateString(undefined,{month:'long',year:'numeric'});
+ const heads=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(x=>'<div class="dca-cal-head">'+x+'</div>').join('');let cells='';
+ for(let i=0;i<42;i++){const d=new Date(y,m,1-offset+i),v=adminDateISO(d),selected=adminDateState.selected.has(v);cells+='<button type="button" data-adm-date="'+v+'" class="'+(selected?'is-selected ':'')+(v===today?'is-today':'')+'" '+(v<today?'disabled':'')+' aria-pressed="'+selected+'">'+d.getDate()+'</button>';}
+ host.innerHTML=heads+cells;$('#admCalSelected').textContent=adminDateState.selected.size+' date(s) selected: '+[...adminDateState.selected].sort().join(', ');
+ const provider=form.elements.providerId.value,video=form.elements.practiceType.value==='telemedicine',clinic=video?'':form.elements.clinicId.value;
+ const existing=(data.doctorExceptions?.items||[]).filter(x=>String(x.provider_id||x.providerId)===String(provider)&&String(x.clinic_id||x.clinicId||'')===String(clinic));
+ $('#admCalExisting').innerHTML=existing.length?'<b>Saved date changes for this doctor and scope</b>'+existing.map(x=>'<p>'+esc(x.exception_date)+' · '+esc(x.exception_type)+' · '+esc(x.start_time||'Full day')+(x.end_time?'–'+esc(x.end_time):'')+'</p>').join(''):'No date-specific changes found for this selection.';
+}
+$('#sectionContent').addEventListener('click',e=>{
+ const b=e.target.closest('[data-adm-date]');if(b){const v=b.dataset.admDate;if(adminDateState.selected.has(v))adminDateState.selected.delete(v);else adminDateState.selected.add(v);renderAdminDateCalendar();return;}
+ if(e.target.closest('#admCalPrev')){adminDateState.month=new Date(adminDateState.month.getFullYear(),adminDateState.month.getMonth()-1,1);renderAdminDateCalendar();}
+ if(e.target.closest('#admCalNext')){adminDateState.month=new Date(adminDateState.month.getFullYear(),adminDateState.month.getMonth()+1,1);renderAdminDateCalendar();}
+ if(e.target.closest('#admCalClear')){adminDateState.selected.clear();renderAdminDateCalendar();}
+ if(e.target.closest('#admCalAddRange')){const a=$('#admCalFrom').value,b=$('#admCalTo').value;if(!a||!b||a>b){message($('#admCalMessage'),'Choose a valid date range.');return;}const start=new Date(a+'T12:00:00'),end=new Date(b+'T12:00:00');if((end-start)/86400000>90){message($('#admCalMessage'),'Select 90 days or fewer.');return;}for(let d=new Date(start);d<=end;d.setDate(d.getDate()+1)){const v=adminDateISO(d);if(v>=adminDateISO(new Date()))adminDateState.selected.add(v);}adminDateState.month=new Date(start.getFullYear(),start.getMonth(),1);renderAdminDateCalendar();}
+});
+$('#sectionContent').addEventListener('change',e=>{if(e.target.matches('#providerClinicForm [name="providerId"],#providerClinicForm [name="clinicId"],#providerClinicForm [name="practiceType"]')){adminDateState.selected.clear();renderAdminDateCalendar();}});
+$('#sectionContent').addEventListener('submit',async e=>{
+ const form=e.target.closest('#adminDoctorDateForm');if(!form)return;e.preventDefault();
+ const config=$('#providerClinicForm'),providerId=config?.elements.providerId.value,video=config?.elements.practiceType.value==='telemedicine',clinicId=video?'':config?.elements.clinicId.value,dates=[...adminDateState.selected].sort(),v=Object.fromEntries(new FormData(form));
+ if(!providerId){message($('#admCalMessage'),'Select a verified doctor first.');return;}
+ if(!video&&!clinicId){message($('#admCalMessage'),'Select an affiliated clinic for in-clinic availability first.');return;}
+ if(!dates.length){message($('#admCalMessage'),'Select one or more calendar dates first.');return;}
+ if(v.exceptionType!=='leave'&&(!v.startTime||!v.endTime||v.startTime>=v.endTime)){message($('#admCalMessage'),'Enter a valid start and end time.');return;}
+ const payload={providerId,clinicId:clinicId||null,...v};for(const k of ['slotMinutes','slotCapacity','consultationFee','followupFee'])if(payload[k]==='')delete payload[k];
+ const button=form.querySelector('button[type="submit"]');button.disabled=true;let saved=0,failed=[];
+ try{for(const exceptionDate of dates){try{await api('/api/v1/admin/doctor-exceptions',{method:'POST',body:JSON.stringify({...payload,exceptionDate})});saved++;}catch(err){failed.push(exceptionDate+': '+err.message);}}
+ await load();renderAdminDateCalendar();if(failed.length)message($('#admCalMessage'),saved+' saved; '+failed.join(' | '));else{adminDateState.selected.clear();renderAdminDateCalendar();form.reset();message($('#admCalMessage'),'Saved availability for '+saved+' selected date(s).',true);}
+ }finally{button.disabled=false;}
+});
+
 if(token)load().catch(e=>showLogin(e.message));
 // Do not auto-rebuild the dashboard on a timer: it can replace the active section DOM while users navigate or work in forms. Refresh is explicit via #refreshButton.
 })();
