@@ -2298,3 +2298,12 @@ body.patient-account-active{overflow:hidden}
 #care .doctor-clinic-filter-status:not([hidden]){padding:9px 11px;border-radius:9px;background:#f1f8f6;color:#276e67}
 @media(max-width:560px){#care .doctor-clinic-filter-fields{grid-template-columns:1fr}#care .doctor-clinic-filter-toggle{padding:0 11px;font-size:12px}#care .doctor-clinic-filter-actions{justify-content:stretch}#care .doctor-clinic-filter-actions button{flex:1}}
 \n
+/* Shared optional filters aligned with the direct Doctor search bar. */
+
+#care .doctor-search-filter-row{display:flex;align-items:stretch;gap:8px;width:100%}
+#care .doctor-search-filter-row .doctor-search-field{flex:1 1 auto;min-width:0}
+#care .doctor-search-filter-toggle{flex:0 0 auto;min-width:88px;padding:0 12px}
+#care .doctor-search-filters{margin-top:9px}
+#care .doctor-search-filter-row .doctor-search-field input{min-width:0}
+@media(max-width:560px){#care .doctor-search-filter-row{gap:6px}#care .doctor-search-filter-toggle{min-width:76px;padding:0 8px;font-size:12px}#care .doctor-search-filter-row .doctor-search-field{gap:5px}#care .doctor-search-filter-row .doctor-search-field .btn{padding-inline:9px}}
+
