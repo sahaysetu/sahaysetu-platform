@@ -4,14 +4,8 @@ const TOKEN_KEY='ss_account_token',USER_KEY='ss_account_user';
 let busy=false,refreshing=false;
 const headers=()=>({Authorization:'Bearer '+(sessionStorage.getItem(TOKEN_KEY)||'')});
 async function request(path,options={}){
- const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
- try{
-  const response=await fetch(path,{...options,cache:'no-store',signal:options.signal||controller.signal,headers:{...(options.body?{'Content-Type':'application/json'}:{}),...headers(),...(options.headers||{})}});
-  let data={};try{data=await response.json()}catch{throw new Error('The server returned an unreadable response ('+response.status+').')}
-  if(!response.ok||data?.ok===false)throw new Error(data.message||'Request failed ('+response.status+').');
-  return data;
- }catch(error){if(error.name==='AbortError')throw new Error('The server did not respond in time. Check your connection and retry.');throw error}
- finally{clearTimeout(timer)}
+ if(!window.DoctorAPI)throw new Error('Doctor services could not be initialized. Refresh and try again.');
+ return window.DoctorAPI.request(path,options);
 }
 function showBoot(title,detail,showLink=true){
  const panel=$('#doctorBootStatus');if(!panel)return;
@@ -20,6 +14,7 @@ function showBoot(title,detail,showLink=true){
 }
 function message(text,ok=false){const el=$('#doctorAccountStatus');if(el){el.textContent=text;el.style.color=ok?'#08765d':'#a32929';}}
 window.addEventListener('doctor-availability-loaded',event=>{const metric=$('#doctorScheduleMetric');if(metric)metric.textContent=String(event.detail?.publishedSessions??0);const hint=metric?.closest('.doctor-kpi')?.querySelector('small');if(hint)hint.textContent='Published weekly sessions';});
+window.addEventListener('doctor-api-unauthorized',event=>{message(event.detail?.message||'Your Doctor session needs to be verified again. Please sign in again.');});
 function setIdentity(user){
  window.sahaysetuAccountUser={...user,display_name:user.display_name||user.name||''};
  window.accountUser=window.sahaysetuAccountUser;
