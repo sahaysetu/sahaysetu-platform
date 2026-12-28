@@ -472,6 +472,16 @@ if(/^\/api\/v1\/doctors\/[^/]+\/clinics$/.test(p)&&m==="GET"){
  const rows=await env.DB.prepare("SELECT c.id,c.name,c.address,c.pincode,c.locality,c.maps_url,pc.consultation_fee FROM provider_clinics pc JOIN clinics c ON c.id=pc.clinic_id WHERE pc.provider_id=? AND pc.is_active=1 AND c.is_active=1 AND c.is_verified=1 AND (pc.effective_from IS NULL OR pc.effective_from<=date('now')) AND (pc.effective_to IS NULL OR pc.effective_to>=date('now')) ORDER BY c.name").bind(providerId).all();
  return json({clinics:rows.results||[]});
 }
+if(p==="/api/v1/doctor-clinic-directory"&&m==="GET"){
+ const rows=await env.DB.prepare("SELECT c.id clinic_id,c.name clinic_name,c.locality clinic_locality,c.pincode clinic_pincode,c.address clinic_address,c.maps_url clinic_maps_url,p.id doctor_id,p.name doctor_name,p.qualification doctor_qualification,p.specialty doctor_specialty,p.specialty_id doctor_specialty_id,ds.name doctor_specialty_name,p.experience_years doctor_experience_years,p.description doctor_description,p.profile_photo_data doctor_profile_photo_data,p.profile_photo_url doctor_profile_photo_url FROM clinics c JOIN provider_clinics pc ON pc.clinic_id=c.id AND pc.is_active=1 JOIN providers p ON p.id=pc.provider_id AND p.provider_type='doctor' AND p.verification_status='verified' AND p.is_active=1 LEFT JOIN doctor_specialties ds ON ds.id=p.specialty_id WHERE c.is_active=1 AND c.is_verified=1 AND (pc.effective_from IS NULL OR pc.effective_from<=date('now')) AND (pc.effective_to IS NULL OR pc.effective_to>=date('now')) ORDER BY c.name,p.name LIMIT 1500").all();
+ const clinics=new Map();
+ for(const row of rows.results||[]){
+  let clinic=clinics.get(row.clinic_id);
+  if(!clinic){clinic={id:row.clinic_id,name:row.clinic_name,locality:row.clinic_locality,pincode:row.clinic_pincode,address:row.clinic_address,maps_url:row.clinic_maps_url,doctors:[]};clinics.set(row.clinic_id,clinic);}
+  clinic.doctors.push({id:row.doctor_id,name:row.doctor_name,qualification:row.doctor_qualification,specialty:row.doctor_specialty_name||row.doctor_specialty||"Medical practitioner",specialty_id:row.doctor_specialty_id,experience_years:row.doctor_experience_years,description:row.doctor_description,profile_photo_data:row.doctor_profile_photo_data,profile_photo_url:row.doctor_profile_photo_url});
+ }
+ return json({items:Array.from(clinics.values())});
+}
 if(p==="/api/v1/doctor-specialties"&&m==="GET"){
  const r=await env.DB.prepare("SELECT id,name,slug,display_order,icon_data_url FROM doctor_specialties WHERE is_published=1 ORDER BY display_order,name").all();
  return json({items:r.results||[]});
