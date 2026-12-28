@@ -72,6 +72,22 @@ test("Clinic discovery filters are optional and date filtering checks actual boo
   assert.match(css, /doctor-clinic-filter-fields/);
 });
 
+
+test("Shared optional locality, PIN and date filters sit beside direct Doctor search and apply to Doctor results", () => {
+  const direct = html.slice(html.indexOf('class="doctor-direct-panel"'), html.indexOf('class="doctor-clinic-discovery-panel"'));
+  assert.ok(direct.indexOf('id="doctorSearch"') < direct.indexOf('id="doctorClinicFilterToggle"'));
+  assert.match(direct, /doctor-search-filter-row/);
+  assert.match(direct, /id="doctorClinicLocalityFilter"/);
+  assert.match(direct, /id="doctorClinicPinFilter"/);
+  assert.match(direct, /id="doctorClinicDateFilter"/);
+  assert.match(app, /params\.set\('locality',filters\.locality\)/);
+  assert.match(app, /params\.set\('pincode',filters\.pincode\)/);
+  assert.match(app, /\/api\/v1\/doctors\/availability\?/);
+  assert.match(worker, /lower\(COALESCE\(fc\.locality,''\)\)/);
+  assert.match(worker, /fc\.pincode LIKE \?/);
+  assert.match(css, /doctor-search-filter-row/);
+});
+
 test("Worker-served homepage JavaScript bundle matches the source app.js", () => {
   assert.ok(assets.includes('export const APP_JS = ' + JSON.stringify(app)));
 });
