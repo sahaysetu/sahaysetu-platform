@@ -46,7 +46,7 @@ test("Doctor workspace controller has no legacy shared-loader interception or co
 });
 
 test("Doctor availability uses the authenticated session and its dedicated API", () => {
-  assert.match(clinic, /ss_account_token/);
+  assert.match(clinic, /window\.DoctorAPI\.request/);
   assert.match(clinic, /\/api\/v1\/account\/provider\/config/);
   assert.match(clinic, /\/api\/v1\/account\/provider\/availability/);
 });
