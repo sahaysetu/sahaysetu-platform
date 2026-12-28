@@ -49,3 +49,12 @@ test("extra sessions never exceed clinic operating hours or clinic capacity", ()
   });
   assert.deepEqual(slots, ["09:00", "09:30", "10:00", "10:30"]);
 });
+
+test("extra clinic session can open an otherwise non-working weekday with safe default slots", () => {
+  const slots = calculateClinicOpdSlots({
+    ...base,
+    schedules: [],
+    exceptions: [{ provider_id: "doctor-1", clinic_id: "clinic-1", exception_date: base.date, exception_type: "extra_session", start_time: "11:00", end_time: "12:00" }],
+  });
+  assert.deepEqual(slots, ["11:00", "11:20", "11:40"]);
+});
