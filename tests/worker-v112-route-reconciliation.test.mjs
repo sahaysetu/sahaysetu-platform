@@ -45,6 +45,7 @@ test("candidate-only route conditions are limited to the documented V2 lifecycle
     "GET /api/v1/diagnostic-services/availability",
     "GET /api/v1/diagnostic-services/search",
     "GET /api/v1/doctor-specialties",
+    "GET /api/v1/doctor-clinic-directory",
     "PATCH /api/v1/admin/clinic-sessions",
     "PATCH /api/v1/admin/diagnostic-centre-foundation/service-definitions",
     "PATCH /api/v1/admin/doctor-specialties",
