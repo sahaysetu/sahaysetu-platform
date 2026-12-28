@@ -2307,3 +2307,12 @@ body.patient-account-active{overflow:hidden}
 #care .doctor-search-filter-row .doctor-search-field input{min-width:0}
 @media(max-width:560px){#care .doctor-search-filter-row{gap:6px}#care .doctor-search-filter-toggle{min-width:76px;padding:0 8px;font-size:12px}#care .doctor-search-filter-row .doctor-search-field{gap:5px}#care .doctor-search-filter-row .doctor-search-field .btn{padding-inline:9px}}
 
+
+/* Independent horizontal filter rows for both doctor discovery panels. */
+
+#care .doctor-search-filter-row,#care .doctor-clinic-search-filter-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:stretch;gap:9px;width:100%}
+#care .doctor-search-filter-row .doctor-search-field,#care .doctor-clinic-search-filter-row .doctor-clinic-search{width:100%;min-width:0}
+#care .doctor-search-filter-row .doctor-search-filter-toggle,#care .doctor-clinic-search-filter-row .doctor-clinic-filter-toggle{min-width:92px;white-space:nowrap;align-self:stretch}
+#care .doctor-search-filters,#care .doctor-clinic-filters{margin-top:10px}
+@media(max-width:560px){#care .doctor-search-filter-row,#care .doctor-clinic-search-filter-row{gap:6px}#care .doctor-search-filter-row .doctor-search-filter-toggle,#care .doctor-clinic-search-filter-row .doctor-clinic-filter-toggle{min-width:76px;padding-inline:8px;font-size:12px}}
+
