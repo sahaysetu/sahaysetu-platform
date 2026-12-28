@@ -97,3 +97,16 @@ test("Doctor and Clinic panels each have independent horizontal optional filters
 test("Worker-served homepage JavaScript bundle matches the source app.js", () => {
   assert.ok(assets.includes('export const APP_JS = ' + JSON.stringify(app)));
 });
+
+
+test("Both discovery panels keep independent Filters buttons beside their search fields", () => {
+  const direct = html.slice(html.indexOf('class="doctor-direct-panel"'), html.indexOf('class="doctor-clinic-discovery-panel"'));
+  const clinic = html.slice(html.indexOf('class="doctor-clinic-discovery-panel"'));
+  assert.match(direct, /doctor-search-filter-row[\s\S]*?id="doctorSearch"[\s\S]*?id="doctorSearchFilterToggle"/);
+  assert.match(direct, /id="doctorSearchFilters"/);
+  assert.match(clinic, /doctor-clinic-search-filter-row[\s\S]*?id="doctorClinicSearch"[\s\S]*?id="doctorClinicFilterToggle"/);
+  assert.match(clinic, /id="doctorClinicFilters"/);
+  assert.match(app, /#doctorSearchFilterToggle,#doctorClinicFilterToggle/);
+  assert.match(css, /doctor-discovery-tools \.doctor-search-filter-row[\s\S]*?grid-template-columns:minmax\(0,1fr\) max-content!important/);
+  assert.match(css, /doctor-clinic-discovery-panel \.doctor-clinic-search-filter-row/);
+});
