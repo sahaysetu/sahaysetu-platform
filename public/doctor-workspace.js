@@ -46,13 +46,13 @@
  .dw-panel input:focus,.dw-panel select:focus,.dw-panel textarea:focus{outline:3px solid #0b8b801e;border-color:#0b8b80}
  .dw-panel .wide{grid-column:1/-1}
  .dw-panel .doctor-appointments{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
- .dw-panel .doctor-appointment-card{background:#f8fafc;border:1px solid #e1e9ef;border-radius:12px;padding:16px;overflow-wrap:anywhere}
+ .dw-panel .doctor-empty-state{padding:18px;border:1px dashed #cbd9e2;border-radius:12px;background:#f8fafc}.dw-panel .doctor-empty-state b{color:#23495b}.dw-panel .doctor-appointment-card{background:#f8fafc;border:1px solid #e1e9ef;border-radius:12px;padding:16px;overflow-wrap:anywhere}
  .dw-panel .doctor-appointment-card p{font-size:12px;line-height:1.55;color:#536a79}
  .dw-panel .doctor-appointment-card .status{display:inline-block;padding:4px 9px;border-radius:99px;background:#e8f3f1;color:#087d74;font-size:11px;font-weight:750}
  .dw-toolbar{display:flex;gap:10px;align-items:center;margin:0 0 14px}.dw-toolbar input{max-width:440px!important}
- #doctorProviderApplication{background:#f8fbfc;border:1px solid #e2eaef;border-radius:12px;padding:18px;margin-bottom:15px}
+ #doctorProviderApplication{padding:14px 16px!important;background:#f8fbfc;border:1px solid #e2eaef;border-radius:12px;padding:18px;margin-bottom:15px}
  #doctorProviderApplication .doctor-section-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
- #doctorProviderApplication .doctor-section-badge{padding:6px 10px;border-radius:30px;background:#eef3f6;color:#617785;font-size:10px;font-weight:750;white-space:nowrap}
+ #doctorProviderApplication .muted{margin:8px 0;font-size:12px;line-height:1.5}#doctorProviderApplication .doctor-section-badge{padding:6px 10px;border-radius:30px;background:#eef3f6;color:#617785;font-size:10px;font-weight:750;white-space:nowrap}
  #providerStatus{font-size:13px;line-height:1.6;color:#365365}
  #providerApplyForm{max-width:none!important;margin:12px 0 0!important;padding:18px!important;border:1px solid #e1e9ef!important;border-radius:12px!important;background:#fff!important}
  #providerApplyForm label{display:block!important;margin:0!important;color:#40596a;font-size:12px;font-weight:700}
@@ -127,7 +127,7 @@
  }
  function renderRequests(requests){
   const host=$('#doctorAppointmentsList');if(!host)return;
-  if(!requests.length){host.innerHTML='<p class="muted">No appointments currently assigned to this doctor profile. Pending provider verification or profile linking may limit access.</p>';return}
+  if(!requests.length){host.innerHTML='<div class="doctor-empty-state"><b>No appointments assigned yet</b><p class="muted">New appointment requests will appear here after SAHAYSETU Admin assigns them to your Doctor profile.</p></div>';return}
   host.innerHTML=requests.map(r=>'<article class="doctor-appointment-card"><b>'+esc(r.patient_name||'Patient')+'</b><p><span class="status">'+esc(String(r.status||'pending').replaceAll('_',' '))+'</span> · '+esc(r.reference||'')+'</p><p><b>Appointment:</b> '+esc(r.preferred_date||'Date not set')+' '+esc(r.preferred_time||'')+'</p><p><b>Type:</b> '+esc(String(r.care_type||'').replaceAll('_',' '))+'</p><p><b>Payment:</b> '+(r.receipt_number?'Received':'Awaiting Admin confirmation')+'</p><p><b>Reason:</b> '+esc(r.patient_notes||'Not supplied')+'</p><p><b>Contact:</b> '+(r.status==='confirmed'?'Use the consent and acknowledgement-gated contact controls in the consultation card.':'Hidden until Admin confirms appointment and required acknowledgement is complete.')+'</p>'+(Array.isArray(r.service_journey)&&r.service_journey.length?'<section class="doctor-service-journey"><h4>Appointment Journey</h4><ol class="lab-history">'+r.service_journey.map(e=>'<li><b>'+esc(e.journey_label||e.event_key||'Update')+'</b><small>'+esc(e.created_at||'')+'</small>'+(e.note?'<span>'+esc(e.note)+'</span>':'')+'</li>').join('')+'</ol></section>':'')+'<small>Booking decision is Admin/Staff Admin only. Doctor view is read-only for request status.</small>'+(['accepted','confirmed'].includes(r.status)?'<div class="action-row"><button type="button" class="btn primary small" data-doctor-appointment-done="'+esc(r.reference)+'">Appointment Done</button><button type="button" class="btn light small" data-doctor-reschedule="'+esc(r.reference)+'">Reschedule</button><button type="button" class="btn light small" data-doctor-service-not-completed="'+esc(r.reference)+'">Service Not Completed</button></div>':'')+'</article>').join('');
  }
  function captureDrafts(ops){
