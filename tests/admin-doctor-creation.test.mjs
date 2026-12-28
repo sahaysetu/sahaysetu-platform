@@ -11,7 +11,7 @@ test("Admin Doctor creation is Super Admin-only and creates an unpublished accou
   assert.match(route, /requireAdmin\(true\)/);
   assert.match(route, /INSERT INTO users[\s\S]*?'doctor'/);
   assert.match(route, /INSERT INTO providers[\s\S]*?'doctor'[\s\S]*?'pending',0/);
-  assert.match(route, /initialPassword/);
+  assert.match(route, /validPassword\\(password\\)/);\n  assert.match(route, /passwordHash\\(password,salt\\)/);\n  assert.match(route, /loginId:email/);\n  assert.doesNotMatch(route, /initialPassword/);
   assert.match(route, /doctor_account_created_by_admin/);
   assert.match(route, /DOCTOR_EMAIL_EXISTS/);
 });
@@ -19,11 +19,11 @@ test("Admin Doctor creation is Super Admin-only and creates an unpublished accou
 test("Admin Doctor form captures required professional details and calls the protected endpoint", () => {
   assert.match(adminPage, /src="\/admin-centre\.js/);
   assert.match(admin, /id="newDoctorForm"/);
-  for (const field of ["name", "email", "phone", "locality", "specialty", "qualification", "registration", "experienceYears"]) {
+  for (const field of ["name", "email", "password", "phone", "locality", "specialty", "qualification", "registration", "experienceYears"]) {
     assert.match(admin, new RegExp('name="'+field+'"'));
   }
   assert.match(admin, /\/api\/v1\/admin\/doctors/);
-  assert.match(admin, /Initial sign-in details · shown once/);
+  assert.match(admin, /Login ID \\(email address\\)/);\n  assert.match(admin, /password you entered/);\n  assert.match(admin, /newLabForm/);\n  assert.match(admin, /\\/api\\/v1\\/admin\\/laboratories/);
   assert.match(admin, /verified private channel/);
 });
 
