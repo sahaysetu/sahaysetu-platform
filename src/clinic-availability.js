@@ -64,7 +64,11 @@ export function calculateClinicOpdSlots({
   // bounded by clinic closures and doctor exceptions; the doctor-clinic schedule is the source of truth.
   const slotTemplates = doctorSchedules.length ? doctorSchedules.filter(s => Number.isInteger(Number(s.slot_minutes)) && Number(s.slot_minutes) >= 5 && Number(s.slot_minutes) <= 180) : [{ slot_minutes: 20, slot_capacity: 1 }];
   for (const extra of dayExceptions.filter(x => x.exception_type === "extra_session" && x.start_time && x.end_time)) {
-    for (const template of slotTemplates) for (const clinicSession of clinicSessions) {
+    const template = {
+      slot_minutes: Number(extra.slot_minutes || slotTemplates[0]?.slot_minutes || 20),
+      slot_capacity: Number(extra.slot_capacity || slotTemplates[0]?.slot_capacity || 1),
+    };
+    for (const clinicSession of clinicSessions) {
       const start = Math.max(minutes(extra.start_time), minutes(clinicSession.start_time));
       const end = Math.min(minutes(extra.end_time), minutes(clinicSession.end_time));
       if (start < end) addWindow(start, end, template, clinicSession.slot_capacity);
