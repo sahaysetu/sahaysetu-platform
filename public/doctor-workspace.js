@@ -26,7 +26,7 @@
  #doctorWorkspaceRoot #doctorAccountStatus{grid-column:1/-1;margin:5px 0 0;font-size:12px}
  #doctorWorkspaceRoot #doctorSignOut{grid-column:2;grid-row:2/4;align-self:center;min-height:40px;padding:9px 15px;border:1px solid #dbe5eb;border-radius:9px;background:#fff;color:#34566a;font-weight:700}
  #doctorOperations{display:block!important;visibility:visible!important;background:transparent!important;color:inherit!important;padding:0!important;margin:0!important;border:0!important;border-radius:0!important;width:auto!important;height:auto!important;overflow:visible!important;position:static!important}
- #doctorOperations[hidden]{display:block!important}
+ #doctorOperations[hidden]{display:none!important;visibility:hidden!important}
  #doctorOperations .doctor-workspace-header,#doctorOperations .doctor-workspace-nav{display:none!important}
  #doctorOperations .doctor-workspace-metrics{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:0 0 18px!important}
  #doctorOperations .doctor-kpi{display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-height:132px;padding:19px!important;text-align:left!important;background:#fff!important;border:1px solid #e0e8ee!important;border-radius:14px!important;box-shadow:0 3px 12px #18384b08!important;transition:transform .16s,box-shadow .16s}
