@@ -115,9 +115,12 @@
   if(metrics){const overview=document.createElement('section');overview.className='dw-panel';overview.dataset.dwSection='overview';overview.innerHTML='<h2>Today at a glance</h2><p>Review assigned requests and confirmed consultations. Booking decisions remain with SAHAYSETU Admin/Staff Admin.</p>';overview.append(metrics);content.insertBefore(overview,content.firstChild);}
   const status=ops.querySelector('#doctorWorkspaceRefreshStatus');if(status)status.style.display='block';
   const selectTab=id=>{
-   shell.querySelectorAll('[data-dw-tab]').forEach(button=>{const active=button.dataset.dwTab===id;button.classList.toggle('active',active);button.setAttribute('aria-current',active?'page':'false');});
-   content.querySelectorAll('[data-dw-section]').forEach(panel=>panel.hidden=panel.dataset.dwSection!==id);
-   if(id==='availability')ensureDoctorAvailabilityLoaded();
+   const allowed=['overview','profile','appointments','availability','video','notes','security'];
+   const activeId=allowed.includes(id)?id:'overview';
+   shell.querySelectorAll('[data-dw-tab]').forEach(button=>{const active=button.dataset.dwTab===activeId;button.classList.toggle('active',active);button.setAttribute('aria-current',active?'page':'false');});
+   content.querySelectorAll('[data-dw-section]').forEach(panel=>panel.hidden=panel.dataset.dwSection!==activeId);
+   if(activeId==='availability')ensureDoctorAvailabilityLoaded();
+   const main=shell.querySelector('.dw-main');if(main)main.scrollTop=0;
   };
   function ensureDoctorAvailabilityLoaded(){
    const panel=$('#doctorAvailabilityPanel');
@@ -134,13 +137,22 @@
     panel.innerHTML='<div class="doctor-empty-state"><b>Availability could not be loaded</b><p class="muted">'+esc(error.message||'Please retry.')+'</p><button type="button" class="btn light" data-doctor-retry-availability>Retry availability</button></div>';
    }).finally(()=>{if(panel.querySelector('#dcaForm')){panel.dataset.loading='0';panel.dataset.loadError='0';}});
   }
-  shell.querySelectorAll('[data-dw-tab]').forEach(button=>button.addEventListener('click',()=>selectTab(button.dataset.dwTab)));
-  shell.addEventListener('click',event=>{
-   const retry=event.target.closest('[data-doctor-retry-availability]');
-   if(retry){const panel=$('#doctorAvailabilityPanel');if(panel){panel.dataset.loading='0';panel.dataset.loadError='0';}ensureDoctorAvailabilityLoaded();return;}
-   const metric=event.target.closest('[data-doctor-kpi]');
-   if(metric){const target=metric.dataset.doctorKpi==='availability'?'availability':'appointments';selectTab(target);}
-  });
+  window.doctorWorkspaceSelectTab=selectTab;
+  if(!document.documentElement.dataset.doctorWorkspaceNavigationBound){
+   document.documentElement.dataset.doctorWorkspaceNavigationBound='1';
+   // Capture at document level so navigation still works if other dashboard modules
+   // stop propagation or the workspace shell is reattached during login.
+   document.addEventListener('click',event=>{
+    const target=event.target instanceof Element?event.target:null;
+    if(!target)return;
+    const nav=target.closest('#doctorWorkspaceShell [data-dw-tab]');
+    if(nav){event.preventDefault();window.doctorWorkspaceSelectTab?.(nav.dataset.dwTab);return;}
+    const retry=target.closest('#doctorWorkspaceShell [data-doctor-retry-availability]');
+    if(retry){event.preventDefault();const panel=$('#doctorAvailabilityPanel');if(panel){panel.dataset.loading='0';panel.dataset.loadError='0';}ensureDoctorAvailabilityLoaded();return;}
+    const metric=target.closest('#doctorWorkspaceShell [data-doctor-kpi]');
+    if(metric){event.preventDefault();window.doctorWorkspaceSelectTab?.(metric.dataset.doctorKpi==='availability'?'availability':'appointments');}
+   },true);
+  }
   selectTab('overview');
   const tool=document.createElement('div');tool.className='dw-toolbar';tool.innerHTML='<input type="search" id="dwAppointmentSearch" placeholder="Search patient, booking reference, status…" aria-label="Search appointments">';
   const appointment=content.querySelector('[data-dw-section="appointments"]');
