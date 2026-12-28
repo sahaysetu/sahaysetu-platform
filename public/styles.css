@@ -2316,3 +2316,45 @@ body.patient-account-active{overflow:hidden}
 #care .doctor-search-filters,#care .doctor-clinic-filters{margin-top:10px}
 @media(max-width:560px){#care .doctor-search-filter-row,#care .doctor-clinic-search-filter-row{gap:6px}#care .doctor-search-filter-row .doctor-search-filter-toggle,#care .doctor-clinic-search-filter-row .doctor-clinic-filter-toggle{min-width:76px;padding-inline:8px;font-size:12px}}
 
+
+
+/* Keep each discovery search and its own Filters control on one horizontal row. */
+#care .doctor-discovery-tools .doctor-search-filter-row,
+#care .doctor-clinic-discovery-panel .doctor-clinic-search-filter-row{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) max-content!important;
+  align-items:stretch!important;
+  gap:10px!important;
+  width:100%!important;
+}
+#care .doctor-discovery-tools .doctor-search-filter-row>.doctor-search-field,
+#care .doctor-clinic-discovery-panel .doctor-clinic-search-filter-row>.doctor-clinic-search{
+  display:flex!important;
+  flex:initial!important;
+  width:100%!important;
+  min-width:0!important;
+  margin:0!important;
+}
+#care .doctor-discovery-tools .doctor-search-filter-row>.doctor-search-filter-toggle,
+#care .doctor-clinic-discovery-panel .doctor-clinic-search-filter-row>.doctor-clinic-filter-toggle{
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  width:auto!important;
+  min-width:92px!important;
+  max-width:none!important;
+  margin:0!important;
+  white-space:nowrap!important;
+  align-self:stretch!important;
+}
+#care .doctor-discovery-tools .doctor-search-filter-row>.doctor-search-field input,
+#care .doctor-clinic-discovery-panel .doctor-clinic-search-filter-row>.doctor-clinic-search input{
+  min-width:0!important;
+  width:100%!important;
+}
+@media(max-width:560px){
+  #care .doctor-discovery-tools .doctor-search-filter-row,
+  #care .doctor-clinic-discovery-panel .doctor-clinic-search-filter-row{gap:7px!important}
+  #care .doctor-discovery-tools .doctor-search-filter-row>.doctor-search-filter-toggle,
+  #care .doctor-clinic-discovery-panel .doctor-clinic-search-filter-row>.doctor-clinic-filter-toggle{min-width:76px!important;padding-inline:9px!important}
+}
