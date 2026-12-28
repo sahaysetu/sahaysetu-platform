@@ -113,3 +113,18 @@ test('Doctor availability keeps weekly defaults and adds multi-date calendar ove
   assert.match(clinic, /weekly default slot duration and capacity/);
   assert.match(clinic, /90 days or fewer/);
 });
+
+
+test('Doctor date-specific extra sessions accept independent slot, capacity and fee overrides', async () => {
+  const clinic = await read('../public/doctor-clinic-workspace.js');
+  const worker = await read('../src/worker.js');
+  const engine = await read('../src/clinic-availability.js');
+  assert.match(clinic, /name="slotMinutes"/);
+  assert.match(clinic, /name="slotCapacity"/);
+  assert.match(clinic, /name="consultationFee"/);
+  assert.match(clinic, /name="followupFee"/);
+  assert.match(worker, /slot_minutes,slot_capacity,consultation_fee_paise,followup_fee_paise/);
+  assert.match(worker, /slotMinutes,slotCapacity,consultationFeePaise,followupFeePaise/);
+  assert.match(engine, /extra\.slot_minutes/);
+  assert.match(engine, /extra\.slot_capacity/);
+});
