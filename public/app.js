@@ -43,7 +43,19 @@ function renderCards(target,items,type){
  doctorDirectoryItems=items;
  node.innerHTML=items.map((x,i)=>renderDoctorCard(x,i)).join('');
 }
-async function loadDoctors(){try{const d=await api('/api/v1/doctors?q='+encodeURIComponent($('#doctorSearch').value));renderCards('#doctorList',d.items,'doctor')}catch(e){$('#doctorList').textContent=e.message}}
+let doctorSpecialties=[],selectedDoctorSpecialty='';
+async function loadDoctorSpecialties(){
+ try{
+  const d=await api('/api/v1/doctor-specialties');doctorSpecialties=d.items||[];
+  const rail=$('#doctorSpecialtyRail');
+  if(rail)rail.innerHTML='<button type="button" class="doctor-specialty-chip is-active" data-specialty-id="">All doctors</button>'+doctorSpecialties.map(x=>'<button type="button" class="doctor-specialty-chip" data-specialty-id="'+esc(x.id)+'">'+esc(x.name)+'</button>').join('');
+  const select=$('#doctorRegistrationSpecialty');
+  if(select)select.innerHTML='<option value="">Choose a specialty</option>'+doctorSpecialties.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join('');
+  await loadDoctors();
+ }catch(e){const rail=$('#doctorSpecialtyRail');if(rail)rail.insertAdjacentHTML('beforeend','<span class="muted">Specialties could not load.</span>');}
+}
+async function loadDoctors(){try{const params=new URLSearchParams({q:$('#doctorSearch').value});if(selectedDoctorSpecialty)params.set('specialtyId',selectedDoctorSpecialty);const d=await api('/api/v1/doctors?'+params.toString());renderCards('#doctorList',d.items,'doctor')}catch(e){$('#doctorList').textContent=e.message}}
+$('#doctorSpecialtyRail')?.addEventListener('click',e=>{const button=e.target.closest('[data-specialty-id]');if(!button)return;selectedDoctorSpecialty=button.dataset.specialtyId||'';$('#doctorSpecialtyRail').querySelectorAll('[data-specialty-id]').forEach(x=>x.classList.toggle('is-active',x===button));loadDoctors()});
 function moveDoctorCarousel(direction){
  const rail=$('#doctorList');if(!rail)return;
  const card=rail.querySelector('.doctor-carousel-card');
