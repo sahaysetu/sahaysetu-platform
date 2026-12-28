@@ -1414,7 +1414,7 @@ if(p==="/api/v1/admin/laboratories"&&m==="POST"){
  if(actor.role!=="super_admin")return json({ok:false,message:"Super Admin permission required."},403);
  let b;try{b=await req.json()}catch{return json({ok:false,message:"Invalid laboratory details."},400)}
  const name=clean(b.name,120),locality=clean(b.locality,100),phone=clean(b.phone,10),description=clean(b.description,600),email=clean(b.email,254).toLowerCase(),password=String(b.password||"");
- if(name.length<2||!locality||!email||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(email)||!validPassword(password)||(phone&&!/^[6-9]\\d{9}$/.test(phone)))return json({ok:false,message:"Enter a Diagnostic Centre name, locality, valid Login ID (email), strong initial password and valid contact details."},400);
+ if(name.length<2||!locality||!email||!/^[^\s@]+@[^\s@]+\\.[^\s@]{2,}$/.test(email)||!validPassword(password)||(phone&&!/^[6-9]\d{9}$/.test(phone)))return json({ok:false,message:"Enter a Diagnostic Centre name, locality, valid Login ID (email), strong initial password and valid contact details."},400);
  const duplicate=await env.DB.prepare("SELECT id FROM users WHERE lower(email)=lower(?) LIMIT 1").bind(email).first();
  if(duplicate)return json({ok:false,message:"This Login ID is already assigned to an account. Choose a different email address."},409);
  const duplicateProvider=await env.DB.prepare("SELECT id FROM providers WHERE provider_type='laboratory' AND lower(email)=lower(?) LIMIT 1").bind(email).first();
