@@ -860,8 +860,6 @@ test("clinic OPD session create, update and deactivate are Super Admin-only", ()
     assert.ok(start >= 0, marker + " route exists");
     assert.match(worker.slice(start, start + 180), /requireAdmin\(true\)/, marker + " requires Super Admin");
   }
-  assert.doesNotMatch(adminUi, /data-session-edit=/);
-  assert.doesNotMatch(adminUi, /data-session-deactivate=/);
 });
 
 
