@@ -133,7 +133,7 @@ test("the eleven published doctor specialties have distinct anatomy-specific ico
     "endocrinology", "cardiothoracic and vascular surgery"
   ]) assert.ok(resolver.includes(label), "missing dedicated clinical icon for " + label);
   assert.match(resolver, /catalogue\.find/);
-  assert.match(resolver, /stroke-width="1\.55"/);
+  assert.match(resolver, /stroke-width="1\.65"/);
   assert.match(resolver, /<svg viewBox="0 0 64 64"/);
   assert.match(resolver, /aria-hidden="true" focusable="false"/);
   assert.match(resolver, /const selected=catalogue\.find/);
