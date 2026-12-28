@@ -129,17 +129,30 @@ $('#sectionContent').addEventListener('submit',async e=>{const form=e.target.clo
 $('#sectionContent').addEventListener('submit',async e=>{const form=e.target.closest('[data-test]');if(!form)return;e.preventDefault();const values=Object.fromEntries(new FormData(form));const b={id:form.dataset.test,priceRupees:Number(values.priceRupees),discountPercent:Number(values.discountPercent),isActive:e.submitter?.value==='1',homeCollection:values.homeCollection==='1'};const button=e.submitter||form.querySelector('button');button.disabled=true;try{await api('/api/v1/admin/lab-tests/update',{method:'POST',body:JSON.stringify(b)});await load();$('#dashboardStatus').textContent=b.isActive?'Diagnostic offer saved and published.':'Diagnostic offer saved as draft.'}catch(error){alert('Offer was not saved: '+error.message);button.disabled=false}});
 
 const specialtyIconImages=new WeakMap();
+async function decodeSpecialtyIconImage(file){
+ if(typeof createImageBitmap==='function'){
+  try{return await createImageBitmap(file,{imageOrientation:'from-image'})}catch(_){}
+ }
+ const dataUrl=await new Promise((resolve,reject)=>{
+  const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error('The selected image could not be read from this device.'));reader.readAsDataURL(file);
+ });
+ const image=new Image();
+ await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(new Error('Your browser cannot decode this image. Please choose a standard JPEG, PNG or WebP image.'));image.src=dataUrl;});
+ return image;
+}
 async function renderSpecialtyIconCrop(editor){
  const image=specialtyIconImages.get(editor);if(!image)return;
+ const iw=image.naturalWidth||image.width,ih=image.naturalHeight||image.height;
+ if(!iw||!ih)throw Error('The selected image has no readable dimensions.');
  const canvas=document.createElement('canvas');canvas.width=128;canvas.height=128;
- const ctx=canvas.getContext('2d');if(!ctx)return;
+ const ctx=canvas.getContext('2d');if(!ctx)throw Error('Image preview is unavailable in this browser.');
  const zoom=Number(editor.querySelector('[data-specialty-icon-zoom]').value||1),px=Number(editor.querySelector('[data-specialty-icon-x]').value||0)/100,py=Number(editor.querySelector('[data-specialty-icon-y]').value||0)/100;
- const scale=Math.max(128/image.naturalWidth,128/image.naturalHeight)*zoom,dw=image.naturalWidth*scale,dh=image.naturalHeight*scale;
+ const scale=Math.max(128/iw,128/ih)*zoom,dw=iw*scale,dh=ih*scale;
  const ox=(128-dw)*(0.5+px*0.5),oy=(128-dh)*(0.5+py*0.5);
  ctx.fillStyle='#ffffff';ctx.fillRect(0,0,128,128);ctx.drawImage(image,ox,oy,dw,dh);
  let data=canvas.toDataURL('image/webp',.68);
  if(!data.startsWith('data:image/webp'))data=canvas.toDataURL('image/jpeg',.68);
- if(data.length>40000){canvas.width=96;canvas.height=96;const c=canvas.getContext('2d'),sc=Math.max(96/image.naturalWidth,96/image.naturalHeight)*zoom,w=image.naturalWidth*sc,h=image.naturalHeight*sc;c.fillStyle='#fff';c.fillRect(0,0,96,96);c.drawImage(image,(96-w)*(0.5+px*.5),(96-h)*(0.5+py*.5),w,h);data=c.toDataURL('image/jpeg',.48);}
+ if(data.length>40000){canvas.width=96;canvas.height=96;const c=canvas.getContext('2d'),sc=Math.max(96/iw,96/ih)*zoom,w=iw*sc,h=ih*sc;c.fillStyle='#fff';c.fillRect(0,0,96,96);c.drawImage(image,(96-w)*(0.5+px*.5),(96-h)*(0.5+py*.5),w,h);data=canvas.toDataURL('image/jpeg',.48);}
  if(data.length>40000)throw Error('Image is still too large. Choose a simpler image.');
  editor.querySelector('[name="iconDataUrl"]').value=data;
  const stage=editor.querySelector('.specialty-icon-crop-window');stage.innerHTML='<img data-specialty-icon-preview src="'+data+'" alt="Cropped specialty icon preview">';
@@ -148,10 +161,13 @@ async function renderSpecialtyIconCrop(editor){
 $('#sectionContent').addEventListener('change',async e=>{
  const file=e.target.closest('[data-specialty-icon-file]');if(!file)return;
  const editor=file.closest('[data-specialty-icon-editor]'),picked=file.files?.[0];if(!picked)return;
- if(!/^image\/(png|jpeg|webp)$/.test(picked.type)||picked.size>5*1024*1024){alert('Choose a PNG, JPEG or WebP image smaller than 5 MB.');file.value='';return;}
- const url=URL.createObjectURL(picked),img=new Image();
- img.onload=async()=>{URL.revokeObjectURL(url);specialtyIconImages.set(editor,img);editor.querySelector('[data-specialty-icon-zoom]').value='1';editor.querySelector('[data-specialty-icon-x]').value='0';editor.querySelector('[data-specialty-icon-y]').value='0';try{await renderSpecialtyIconCrop(editor)}catch(err){alert(err.message)}};
- img.onerror=()=>{URL.revokeObjectURL(url);alert('This image could not be opened.');};img.src=url;
+ if((picked.type&&!/^image\/(png|jpeg|webp)$/.test(picked.type))||picked.size>5*1024*1024){alert('Choose a PNG, JPEG or WebP image smaller than 5 MB.');file.value='';return;}
+ try{
+  const previous=specialtyIconImages.get(editor);if(previous&&typeof previous.close==='function')previous.close();
+  const image=await decodeSpecialtyIconImage(picked);specialtyIconImages.set(editor,image);
+  editor.querySelector('[data-specialty-icon-zoom]').value='1';editor.querySelector('[data-specialty-icon-x]').value='0';editor.querySelector('[data-specialty-icon-y]').value='0';
+  await renderSpecialtyIconCrop(editor);
+ }catch(error){alert(error.message||'The selected image could not be opened.');file.value='';}
 });
 $('#sectionContent').addEventListener('input',e=>{
  const editor=e.target.closest('[data-specialty-icon-editor]');if(!editor||!e.target.matches('[data-specialty-icon-zoom],[data-specialty-icon-x],[data-specialty-icon-y]'))return;
@@ -159,7 +175,7 @@ $('#sectionContent').addEventListener('input',e=>{
 });
 $('#sectionContent').addEventListener('click',e=>{
  const clear=e.target.closest('[data-specialty-icon-clear]');if(!clear)return;
- const editor=clear.closest('[data-specialty-icon-editor]');specialtyIconImages.delete(editor);
+ const editor=clear.closest('[data-specialty-icon-editor]'),previous=specialtyIconImages.get(editor);if(previous&&typeof previous.close==='function')previous.close();specialtyIconImages.delete(editor);
  editor.querySelector('[name="iconDataUrl"]').value='';editor.querySelector('[data-specialty-icon-file]').value='';
  editor.querySelector('.specialty-icon-crop-window').innerHTML='<span data-specialty-icon-placeholder>Default clinical illustration</span>';
  editor.querySelector('[data-specialty-icon-status]').textContent='Default illustration will be used';
