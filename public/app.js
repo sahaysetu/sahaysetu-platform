@@ -91,11 +91,14 @@ function doctorSpecialtyIcon(name){
  const drawing=match?match[1]:'<path d="M12 3.5v17M3.5 12h17"/><circle cx="12" cy="12" r="9"/>';
  return '<svg viewBox="0 0 64 64" width="44" height="44" role="img" aria-hidden="true" focusable="false"><defs><linearGradient id="medFallbackBg" x1="8" y1="5" x2="56" y2="60"><stop stop-color="#F8FFFD"/><stop offset="1" stop-color="#D9F0EA"/></linearGradient></defs><rect x="2" y="2" width="60" height="60" rx="19" fill="url(#medFallbackBg)"/><g transform="translate(8 8) scale(2)" fill="none" stroke="#167E78" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">'+drawing+'</g></svg>';
 }
+function doctorSpecialtyVisual(item){
+ return item&&item.icon_data_url?'<img class="doctor-specialty-custom-icon" src="'+esc(item.icon_data_url)+'" alt="" loading="lazy" decoding="async">':doctorSpecialtyIcon(item?.name||'');
+}
 async function loadDoctorSpecialties(){
  try{
   const d=await api('/api/v1/doctor-specialties');doctorSpecialties=d.items||[];
   const rail=$('#doctorSpecialtyRail');
-  if(rail){const count=$('#doctorSpecialtyCount');if(count)count.textContent=doctorSpecialties.length+' specialties';rail.innerHTML='<button type="button" class="doctor-specialty-chip is-active" data-specialty-id=""><span class="doctor-specialty-icon" aria-hidden="true">'+doctorSpecialtyIcon("General Physician")+'</span><span>All doctors</span></button>'+doctorSpecialties.map(x=>'<button type="button" class="doctor-specialty-chip" data-specialty-id="'+esc(x.id)+'"><span class="doctor-specialty-icon" aria-hidden="true">'+doctorSpecialtyIcon(x.name)+'</span><span>'+esc(x.name)+'</span></button>').join('')};
+  if(rail){const count=$('#doctorSpecialtyCount');if(count)count.textContent=doctorSpecialties.length+' specialties';rail.innerHTML='<button type="button" class="doctor-specialty-chip is-active" data-specialty-id=""><span class="doctor-specialty-icon" aria-hidden="true">'+doctorSpecialtyIcon("General Physician")+'</span><span>All doctors</span></button>'+doctorSpecialties.map(x=>'<button type="button" class="doctor-specialty-chip" data-specialty-id="'+esc(x.id)+'"><span class="doctor-specialty-icon" aria-hidden="true">'+doctorSpecialtyVisual(x)+'</span><span>'+esc(x.name)+'</span></button>').join('')};
   const select=$('#doctorRegistrationSpecialty');
   if(select)select.innerHTML='<option value="">Choose a specialty</option>'+doctorSpecialties.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join('');
   await loadDoctors();
