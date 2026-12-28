@@ -60,6 +60,18 @@ test("Doctor discovery keeps direct specialty and doctor search while adding cli
   assert.match(css, /@media\(max-width:900px\)\{#care \.doctor-discovery-columns\{grid-template-columns:1fr\}/);
 });
 
+test("Clinic discovery filters are optional and date filtering checks actual bookable slots", () => {
+  for (const id of ["doctorClinicLocalityFilter", "doctorClinicPinFilter", "doctorClinicDateFilter", "doctorClinicApplyFilters", "doctorClinicClearFilters"]) assert.match(html, new RegExp('id="' + id + '"'));
+  assert.match(html, /Every filter is optional/);
+  assert.match(app, /clinicFilterValues\(\)/);
+  assert.match(app, /clinic\.locality/);
+  assert.match(app, /clinic\.pincode/);
+  assert.match(app, /\/api\/v1\/doctors\/availability\?/);
+  assert.match(app, /clinicDirectoryDateResults/);
+  assert.match(app, /No affiliated doctors have bookable slots/);
+  assert.match(css, /doctor-clinic-filter-fields/);
+});
+
 test("Worker-served homepage JavaScript bundle matches the source app.js", () => {
   assert.ok(assets.includes('export const APP_JS = ' + JSON.stringify(app)));
 });
