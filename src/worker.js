@@ -1393,13 +1393,13 @@ if(p==="/api/v1/admin/diagnostic-centre-foundation/review"&&m==="POST"){
 if(p==="/api/v1/admin/doctors"&&m==="POST"){
  const actor=await requireAdmin(true);if(actor instanceof Response)return actor;
  let b;try{b=await req.json()}catch{return json({ok:false,message:"Invalid Doctor details."},400)}
- const name=clean(b.name,120),email=clean(b.email,254).toLowerCase(),phone=clean(b.phone,10),locality=clean(b.locality,100),specialty=clean(b.specialty,100),qualification=clean(b.qualification,160),registration=clean(b.registration,100),experienceRaw=b.experienceYears,experience=Number(experienceRaw);
- if(name.length<2||! /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)||!/^([6-9]\d{9})$/.test(phone)||!locality||!specialty||!qualification||!registration||experienceRaw===undefined||experienceRaw===null||String(experienceRaw).trim()===""||!Number.isInteger(experience)||experience<0||experience>60)return json({ok:false,message:"Enter the Doctor's name, valid email and Indian mobile, locality, specialty, qualification, registration number and experience (0–60 years)."},400);
+ const name=clean(b.name,120),email=clean(b.email,254).toLowerCase(),password=String(b.password||""),phone=clean(b.phone,10),locality=clean(b.locality,100),specialty=clean(b.specialty,100),qualification=clean(b.qualification,160),registration=clean(b.registration,100),experienceRaw=b.experienceYears,experience=Number(experienceRaw);
+ if(name.length<2||! /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)||!validPassword(password)||!/^([6-9]\d{9})$/.test(phone)||!locality||!specialty||!qualification||!registration||experienceRaw===undefined||experienceRaw===null||String(experienceRaw).trim()===""||!Number.isInteger(experience)||experience<0||experience>60)return json({ok:false,message:"Enter the Doctor's name, valid Login ID (email), strong initial password, Indian mobile, locality, specialty, qualification, registration number and experience (0–60 years)."},400);
  const existing=await env.DB.prepare("SELECT id,role FROM users WHERE lower(email)=lower(?) LIMIT 1").bind(email).first();
  if(existing)return json({ok:false,code:"DOCTOR_EMAIL_EXISTS",message:"An account with this email already exists. Use the existing Doctor application or account instead of creating a duplicate."},409);
  const existingProvider=await env.DB.prepare("SELECT id FROM providers WHERE provider_type='doctor' AND lower(email)=lower(?) LIMIT 1").bind(email).first();
  if(existingProvider)return json({ok:false,code:"DOCTOR_PROFILE_EXISTS",message:"A Doctor profile with this email already exists."},409);
- const userId="US-"+crypto.randomUUID(),providerId="PR-"+crypto.randomUUID(),salt=enc(randomBytes(16)),initialPassword="Aa9!"+enc(randomBytes(18)),hash=await passwordHash(initialPassword,salt);
+ const userId="US-"+crypto.randomUUID(),providerId="PR-"+crypto.randomUUID(),salt=enc(randomBytes(16)),hash=await passwordHash(password,salt);
  try{
   await env.DB.batch([
    env.DB.prepare("INSERT INTO users(id,email,password_hash,password_salt,role,display_name,phone) VALUES(?,?,?,?,'doctor',?,?)").bind(userId,email,hash,salt,name,phone),
@@ -1407,11 +1407,28 @@ if(p==="/api/v1/admin/doctors"&&m==="POST"){
    env.DB.prepare("INSERT INTO audit_logs(actor,action,entity_ref,details) VALUES(?,?,?,?)").bind(actor.id,"doctor_account_created_by_admin",providerId,JSON.stringify({userId,email,verificationStatus:"pending",isActive:false}))
   ]);
  }catch(error){if(String(error).includes("UNIQUE constraint failed"))return json({ok:false,message:"An account with this email already exists. Refresh the provider directory and check the existing account."},409);throw error}
- return json({ok:true,providerId,userId,email,initialPassword,verificationStatus:"pending",isActive:false,message:"Doctor account created. Share the initial password with the Doctor through a verified private channel. The account can sign in, but public listing and operational access remain locked until verification and activation."},201);
+ return json({ok:true,providerId,userId,email,loginId:email,verificationStatus:"pending",isActive:false,message:"Doctor account created with the Login ID and initial password entered by Admin. The Doctor can sign in; public listing and operational access remain locked until verification and activation."},201);
 }
 if(p==="/api/v1/admin/providers"&&m==="GET"){const actor=await requireAdmin();if(actor instanceof Response)return actor;const r=await env.DB.prepare("SELECT id,provider_type,name,locality,specialty,profile_photo_data,profile_photo_url,verification_status,is_active FROM providers ORDER BY created_at DESC LIMIT 200").all();return json({items:r.results||[]})}
 if(p==="/api/v1/admin/laboratories"&&m==="POST"){
- if(actor.role!=="super_admin")return json({ok:false,message:"Super Admin permission required."},403);let b;try{b=await req.json()}catch{return json({ok:false,message:"Invalid laboratory details."},400)}const name=clean(b.name,120),locality=clean(b.locality,100),phone=clean(b.phone,10),description=clean(b.description,600),email=clean(b.email,120);if(name.length<2||!locality||!email||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||(phone&&!/^[6-9]\d{9}$/.test(phone)))return json({ok:false,message:"Enter a laboratory name, locality, valid email for account linking and valid contact details."},400);const duplicate=await env.DB.prepare("SELECT id FROM providers WHERE provider_type='laboratory' AND lower(email)=lower(?) LIMIT 1").bind(email).first();if(duplicate)return json({ok:false,message:"A laboratory profile with this email already exists. Use its existing laboratory ID instead of creating a duplicate."},409);const linkedUser=await env.DB.prepare("SELECT id FROM users WHERE lower(email)=lower(?) AND role='laboratory' AND is_active=1").bind(email).first();const id="PR-"+crypto.randomUUID();await env.DB.prepare("INSERT INTO providers(id,provider_type,name,description,locality,verification_status,is_active,phone,email,user_id) VALUES(?,'laboratory',?,?,?,'pending',0,?,?,?)").bind(id,name,description,locality,phone||null,email||null,linkedUser?.id||null).run();await env.DB.prepare("INSERT INTO audit_logs(actor,action,entity_ref,details) VALUES(?,?,?,?)").bind(actor.id,"laboratory_created_draft",id,"Super Admin saved an unpublished laboratory draft; manual verification and publication remain pending").run();return json({ok:true,id,message:"Laboratory saved as an unpublished draft. Add its test offers and packages, speak with the laboratory, then use Verify & publish when ready."},201)}
+ if(actor.role!=="super_admin")return json({ok:false,message:"Super Admin permission required."},403);
+ let b;try{b=await req.json()}catch{return json({ok:false,message:"Invalid laboratory details."},400)}
+ const name=clean(b.name,120),locality=clean(b.locality,100),phone=clean(b.phone,10),description=clean(b.description,600),email=clean(b.email,254).toLowerCase(),password=String(b.password||"");
+ if(name.length<2||!locality||!email||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(email)||!validPassword(password)||(phone&&!/^[6-9]\\d{9}$/.test(phone)))return json({ok:false,message:"Enter a Diagnostic Centre name, locality, valid Login ID (email), strong initial password and valid contact details."},400);
+ const duplicate=await env.DB.prepare("SELECT id FROM users WHERE lower(email)=lower(?) LIMIT 1").bind(email).first();
+ if(duplicate)return json({ok:false,message:"This Login ID is already assigned to an account. Choose a different email address."},409);
+ const duplicateProvider=await env.DB.prepare("SELECT id FROM providers WHERE provider_type='laboratory' AND lower(email)=lower(?) LIMIT 1").bind(email).first();
+ if(duplicateProvider)return json({ok:false,message:"A Diagnostic Centre profile with this Login ID already exists."},409);
+ const userId="US-"+crypto.randomUUID(),id="PR-"+crypto.randomUUID(),salt=enc(randomBytes(16)),hash=await passwordHash(password,salt);
+ try{
+  await env.DB.batch([
+   env.DB.prepare("INSERT INTO users(id,email,password_hash,password_salt,role,display_name,phone) VALUES(?,?,?,?,'laboratory',?,?)").bind(userId,email,hash,salt,name,phone||null),
+   env.DB.prepare("INSERT INTO providers(id,provider_type,name,description,locality,verification_status,is_active,phone,email,user_id) VALUES(?,'laboratory',?,?,?,'pending',0,?,?,?)").bind(id,name,description,locality,phone||null,email,userId),
+   env.DB.prepare("INSERT INTO audit_logs(actor,action,entity_ref,details) VALUES(?,?,?,?)").bind(actor.id,"laboratory_account_created_by_admin",id,JSON.stringify({userId,email,verificationStatus:"pending",isActive:false}))
+  ]);
+ }catch(error){if(String(error).includes("UNIQUE constraint failed"))return json({ok:false,message:"This Login ID already exists. Refresh the provider directory and check existing accounts."},409);throw error}
+ return json({ok:true,id,userId,loginId:email,email,verificationStatus:"pending",isActive:false,message:"Diagnostic Centre account created with the Login ID and initial password entered by Admin. The centre can sign in; operational access remains locked until verification and activation."},201)
+}
 if(p==="/api/v1/admin/providers/status"&&m==="POST"){
  const actor=await adminActor(req);if(!actor)return json({ok:false,message:"Admin sign-in required."},401);
  if(actor.role!=="super_admin")return json({ok:false,message:"Super Admin permission required."},403);
