@@ -81,3 +81,23 @@ test('department test picker returns unique active published tests alphabeticall
   assert.match(block, /ORDER BY d\.display_name COLLATE NOCASE,d\.service_code/);
   assert.doesNotMatch(block, /INSERT INTO|UPDATE |DELETE FROM/);
 });
+
+
+test('department Available Centres offers have optional independent locality, PIN, price, discount, mode and operating-date filters', async () => {
+  const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
+  const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../public/styles.css', import.meta.url), 'utf8');
+  assert.match(html, /diagnosticDepartmentFiltersToggle/);
+  assert.match(html, /departmentFilterLocality/);
+  assert.match(html, /departmentFilterPin/);
+  assert.match(html, /departmentFilterMinPrice/);
+  assert.match(html, /departmentFilterMaxPrice/);
+  assert.match(html, /departmentFilterMode/);
+  assert.match(html, /departmentFilterDate/);
+  assert.match(app, /async function applyDepartmentOfferFilters\(/);
+  assert.match(app, /diagnostic-services\/availability\?/);
+  assert.match(app, /branch_pincode/);
+  assert.match(app, /final_price_paise/);
+  assert.match(app, /departmentFilterSort/);
+  assert.match(css, /department-offer-filters/);
+});
