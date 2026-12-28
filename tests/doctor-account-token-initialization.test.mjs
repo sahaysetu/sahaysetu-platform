@@ -7,6 +7,7 @@ const page = readFileSync(new URL("../public/doctor-dashboard.html", import.meta
 const controller = readFileSync(new URL("../public/doctor-dashboard-bootstrap.js", import.meta.url), "utf8");
 const workspace = readFileSync(new URL("../public/doctor-workspace.js", import.meta.url), "utf8");
 const clinic = readFileSync(new URL("../public/doctor-clinic-workspace.js", import.meta.url), "utf8");
+const worker = readFileSync(new URL("../src/worker.js", import.meta.url), "utf8");
 
 test("Doctor dashboard is an isolated page, not a cloned patient/Admin homepage", () => {
   assert.match(page, /id="doctorWorkspaceRoot"/);
@@ -54,4 +55,18 @@ test("Doctor page contains no second authentication submit flow", () => {
   assert.equal((controller.match(/\/api\/v1\/auth\/me/g)||[]).length, 1);
   assert.match(controller, /DOMContentLoaded/);
   assert.match(controller, /if\(document\.readyState==='loading'\)document\.addEventListener\('DOMContentLoaded',boot/);
+});
+
+
+test("Pending Doctor applicants retain sign-in access without receiving operational provider access", () => {
+  assert.match(worker, /Provider accounts may sign in before approval so they can track onboarding/);
+  assert.doesNotMatch(worker, /Your provider application is awaiting Super Admin approval and activation/);
+  assert.match(worker, /verification_status='verified' AND is_active=1/);
+  assert.match(controller, /Public Doctor features stay locked until Admin approval and activation/);
+});
+
+test("Submitting a Doctor application preserves the session and shows the application status", () => {
+  assert.match(controller, /Application submitted successfully[\s\S]{0,300}await refresh\(\)/);
+  assert.doesNotMatch(controller, /Application submitted successfully[\s\S]{0,300}await signOut\(\)/);
+  assert.match(controller, /form\.hidden=!!provider\|\|!!application/);
 });
