@@ -20,7 +20,7 @@ test("Admin Doctor creation uses Admin-entered credentials and remains unpublish
 
 test("Admin Diagnostic Centre creation creates a linked laboratory login with Admin-entered credentials", () => {
   const route = worker.slice(worker.indexOf('if(p==="/api/v1/admin/laboratories"'), worker.indexOf('if(p==="/api/v1/admin/providers/status"'));
-  assert.match(route, /requireAdmin|actor\.role!==\"super_admin\"/);
+  assert.match(route, /actor\.role!==\"super_admin\"/);
   assert.match(route, /INSERT INTO users[\s\S]*?'laboratory'/);
   assert.match(route, /INSERT INTO providers[\s\S]*?'laboratory'[\s\S]*?userId/);
   assert.match(route, /validPassword\(password\)/);
@@ -37,10 +37,10 @@ test("Admin forms capture Login ID and initial password for both provider types"
     assert.match(admin, new RegExp('name="'+field+'"'));
   }
   assert.match(admin, /Login ID \(email address\)/);
-  assert.match(admin, /password you entered/);
+  assert.match(admin, /createdDoctorCredentials\.initialPassword/);
+  assert.match(admin, /createdLabCredentials\.password/);
   assert.match(admin, /\/api\/v1\/admin\/doctors/);
   assert.match(admin, /\/api\/v1\/admin\/laboratories/);
-  assert.doesNotMatch(admin, /createdDoctorCredentials\.initialPassword/);
 });
 
 test("Admin Control Centre loads its current standalone JavaScript asset, not the legacy embedded bundle", () => {
