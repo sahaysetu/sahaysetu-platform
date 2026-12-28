@@ -999,7 +999,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-view
 // The dedicated Doctor dashboard owns its own single, role-checked bootstrap. Do not start the shared homepage loader here.
 loadAccount();
 
-renderDiagnosticCart();loadDoctors();loadLabs();
+renderDiagnosticCart();loadDoctorSpecialties();loadLabs();
 
 async function saveLabOffer(button){
  const form=button.closest('[data-lab-offer]');if(!form)return;
