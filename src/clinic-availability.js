@@ -35,9 +35,15 @@ export function calculateClinicOpdSlots({
       if (!Number.isInteger(capacity) || capacity < 1) continue;
       const slot = time(start);
       if (!validIndiaDateTime(date, slot)) continue;
-      const occupied = bookings.filter(b => b.provider_id === doctor.id && b.clinic_id === clinic.id &&
-        b.preferred_date === date && b.preferred_time === slot && ["pending", "accepted", "confirmed"].includes(b.status) &&
-        b.care_type !== "diagnostic").length;
+      const occupied = bookings.filter(b => {
+        if (b.provider_id !== doctor.id || b.clinic_id !== clinic.id || b.preferred_date !== date ||
+          !["pending", "accepted", "confirmed"].includes(b.status) || b.care_type === "diagnostic" ||
+          typeof b.preferred_time !== "string" || !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(b.preferred_time)) return false;
+        const bookedStart = minutes(b.preferred_time);
+        // Treat an existing appointment as occupying one configured slot interval.
+        // This prevents a differently aligned extra session from offering an overlapping start.
+        return bookedStart < end && bookedStart + slotLength > start;
+      }).length;
       // Public inventory returns only slot status/capacity; never booking or patient identifiers.
       if (includeBooked) inventory.set(slot, {time:slot,status:occupied>=capacity?'booked':'available',capacity,remaining:Math.max(0,capacity-occupied)});
       if (occupied < capacity) result.add(slot);
