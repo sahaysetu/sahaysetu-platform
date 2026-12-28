@@ -1234,17 +1234,63 @@ async function openDiagnosticDepartment(id){
  try{const data=await api('/api/v1/diagnostic-departments/tests?departmentId='+encodeURIComponent(id));diagnosticDepartmentTests=data.tests||[];renderDiagnosticDepartmentTests();$('#diagnosticDepartmentTestSearch').focus({preventScroll:true});}
  catch(error){$('#diagnosticDepartmentTestList').innerHTML='<p class="muted">Tests could not be loaded: '+esc(error.message)+'</p>';}
 }
+let diagnosticDepartmentOfferRows=[];
+const diagnosticDepartmentDateCache=new Map();
+function departmentFilterMarkupToday(){return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata'}).format(new Date())}
+function renderDepartmentOfferRows(rows){const rail=$('#diagnosticDepartmentOfferRail');if(!rail)return;rail.innerHTML=rows.length?rows.map((x,i)=>renderGenericServiceCard(x,i===0)).join(''):'<p class="muted">No centres match these filters. Clear or adjust a filter to see more offers.</p>';const count=$('#departmentFilterResultCount');if(count){count.hidden=false;count.textContent=rows.length+' of '+diagnosticDepartmentOfferRows.length+' centres shown';}}
+async function applyDepartmentOfferFilters(){
+ const locality=$('#departmentFilterLocality')?.value.trim().toLocaleLowerCase()||'',pin=$('#departmentFilterPin')?.value.trim()||'',minRaw=$('#departmentFilterMinPrice')?.value.trim()||'',maxRaw=$('#departmentFilterMaxPrice')?.value.trim()||'',mode=$('#departmentFilterMode')?.value||'',date=$('#departmentFilterDate')?.value||'',sort=$('#departmentFilterSort')?.value||'default';
+ const min=minRaw===''?null:Number(minRaw)*100,max=maxRaw===''?null:Number(maxRaw)*100;
+ if(pin&&!/^\\d{6}$/.test(pin)){showCartToast('Enter a valid 6-digit PIN code.',false);return}
+ if(min!==null&&(!Number.isFinite(min)||min<0)||max!==null&&(!Number.isFinite(max)||max<0)){showCartToast('Enter a valid non-negative price.',false);return}
+ if(min!==null&&max!==null&&min>max){showCartToast('Minimum price cannot exceed maximum price.',false);return}
+ if(date&&date<departmentFilterMarkupToday()){showCartToast('Choose today or a future date.',false);return}
+ let rows=diagnosticDepartmentOfferRows.filter(x=>{
+  const place=String(x.branch_locality||x.locality||'').toLocaleLowerCase(),pincode=String(x.branch_pincode||'');
+  const price=Number(x.final_price_paise??Math.round(Number(x.price_paise||0)*(100-Number(x.discount_percent||0))/100));
+  if(locality&&!place.includes(locality))return false;
+  if(pin&&pincode!==pin)return false;
+  if(min!==null&&price<min)return false;
+  if(max!==null&&price>max)return false;
+  if(mode==='visit'&&!x.centre_visit_available)return false;
+  if(mode==='home'&&!x.home_collection_available)return false;
+  return true;
+ });
+ const rail=$('#diagnosticDepartmentOfferRail');if(rail)rail.innerHTML='<p class="muted">Applying filters…</p>';
+ if(date){
+  rows=await Promise.all(rows.map(async x=>{
+   const methods=mode?[mode]:[...(x.centre_visit_available?['visit']:[]),...(x.home_collection_available?['home']:[])];
+   for(const method of methods){
+    const key=[x.service_id,x.branch_id,date,method].join('|');
+    let available=diagnosticDepartmentDateCache.get(key);
+    if(available===undefined){
+     try{const query=new URLSearchParams({serviceId:x.service_id,branchId:x.branch_id,date,method});const result=await api('/api/v1/diagnostic-services/availability?'+query.toString());available=!!(!result.closed&&result.windows?.some(w=>w.available));}
+     catch{available=false}
+     diagnosticDepartmentDateCache.set(key,available);
+    }
+    if(available)return x;
+   }
+   return null;
+  }));
+  rows=rows.filter(Boolean);
+ }
+ if(sort==='price')rows.sort((a,b)=>Number(a.final_price_paise??a.price_paise)-Number(b.final_price_paise??b.price_paise));
+ if(sort==='discount')rows.sort((a,b)=>Number(b.discount_percent||0)-Number(a.discount_percent||0));
+ renderDepartmentOfferRows(rows);
+}
 async function selectDiagnosticDepartmentTest(testName){
  const department=diagnosticDepartmentActive;if(!department)return;
  const dialog=$('#diagnosticDepartmentDialog');if(dialog.open)dialog.close();
  const results=$('#diagnosticDepartmentResults'),rail=$('#diagnosticDepartmentOfferRail');
  $('#diagnosticDepartmentSelectedTest').textContent=testName;results.hidden=false;rail.innerHTML='<p class="muted">Finding eligible centres…</p>';
+ $('#diagnosticDepartmentFilters').hidden=true;$('#diagnosticDepartmentFiltersToggle').setAttribute('aria-expanded','false');
+ $('#departmentFilterLocality').value='';$('#departmentFilterPin').value='';$('#departmentFilterMinPrice').value='';$('#departmentFilterMaxPrice').value='';$('#departmentFilterMode').value='';$('#departmentFilterDate').value='';$('#departmentFilterDate').min=departmentFilterMarkupToday();$('#departmentFilterSort').value='default';$('#departmentFilterResultCount').hidden=true;
  try{
   const data=await api('/api/v1/diagnostic-services/search?q='+encodeURIComponent(testName)+'&departmentId='+encodeURIComponent(department.id));
-  const matches=(data.items||[]).filter(x=>String(x.service_definition_id||'')===String(diagnosticDepartmentTests.find(t=>t.service_name===testName)?.service_definition_id||''));
-  rail.innerHTML=matches.length?matches.map(x=>renderGenericServiceCard(x)).join(''):'<p class="muted">No currently eligible centre offers were found for this test. Try another test.</p>';
+  diagnosticDepartmentOfferRows=(data.items||[]).filter(x=>String(x.service_definition_id||'')===String(diagnosticDepartmentTests.find(t=>t.service_name===testName)?.service_definition_id||''));
+  renderDepartmentOfferRows(diagnosticDepartmentOfferRows);
   results.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'nearest'});
- }catch(error){rail.innerHTML='<p class="muted">Centre offers could not be loaded: '+esc(error.message)+'</p>';}
+ }catch(error){diagnosticDepartmentOfferRows=[];rail.innerHTML='<p class="muted">Centre offers could not be loaded: '+esc(error.message)+'</p>';}
 }
 function bindDiagnosticDepartmentDiscovery(){
  const rail=$('#diagnosticDepartmentRail'),dialog=$('#diagnosticDepartmentDialog');if(!rail||!dialog||rail.dataset.bound)return;rail.dataset.bound='1';
@@ -1253,7 +1299,10 @@ function bindDiagnosticDepartmentDiscovery(){
  $('#diagnosticDepartmentTestList')?.addEventListener('click',e=>{const button=e.target.closest('[data-definition-id]');if(button)selectDiagnosticDepartmentTest(button.dataset.testName)});
  $('#diagnosticDepartmentDialogClose')?.addEventListener('click',()=>dialog.close());
  dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
- $('#diagnosticDepartmentClear')?.addEventListener('click',()=>{$('#diagnosticDepartmentResults').hidden=true;$('#diagnosticDepartmentOfferRail').innerHTML='';});
+ $('#diagnosticDepartmentFiltersToggle')?.addEventListener('click',()=>{const panel=$('#diagnosticDepartmentFilters'),opening=panel.hidden;panel.hidden=!opening;$('#diagnosticDepartmentFiltersToggle').setAttribute('aria-expanded',String(opening));});
+ $('#departmentFilterApply')?.addEventListener('click',applyDepartmentOfferFilters);
+ $('#departmentFilterClear')?.addEventListener('click',()=>{$('#departmentFilterLocality').value='';$('#departmentFilterPin').value='';$('#departmentFilterMinPrice').value='';$('#departmentFilterMaxPrice').value='';$('#departmentFilterMode').value='';$('#departmentFilterDate').value='';$('#departmentFilterSort').value='default';applyDepartmentOfferFilters()});
+ $('#diagnosticDepartmentClear')?.addEventListener('click',()=>{$('#diagnosticDepartmentResults').hidden=true;$('#diagnosticDepartmentOfferRail').innerHTML='';diagnosticDepartmentOfferRows=[];$('#departmentFilterResultCount').hidden=true;});
  loadDiagnosticDepartments();
 }
 bindDiagnosticDepartmentDiscovery();
