@@ -106,3 +106,18 @@ test("doctor specialty chips render recognizable SVG medical icons and future sp
   assert.doesNotMatch(resolver, /[🫀🧠👶🤰🦴👁️🧴👂🦷🫘🫃🫁🧬🎗️🩺🔬🩻🚑]/u);
   assert.match(app, /doctorSpecialtyIcon\(x\.name\)/);
 });
+test("Doctor discovery uses responsive app-ready hero, specialty grid and doctor profile grid", () => {
+  assert.match(html, /doctor-discovery-hero/);
+  assert.match(html, /doctor-specialty-section-head/);
+  assert.match(html, /id="doctorSpecialtyRail"/);
+  assert.match(html, /id="doctorSearch"/);
+  assert.match(html, /id="doctorList"/);
+  assert.match(css, /Doctor Discovery 2\.0/);
+  assert.match(css, /grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
+  assert.match(css, /@media\(max-width:680px\)/);
+  assert.match(css, /@media\(max-width:390px\)/);
+  assert.match(css, /prefers-reduced-motion:reduce/);
+  assert.match(css, /touch-action:manipulation/);
+  assert.match(app, /doctorSpecialtyIcon\(x\.name\)/);
+  assert.match(app, /data-doctor-book-index/);
+});
