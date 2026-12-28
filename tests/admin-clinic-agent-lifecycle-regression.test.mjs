@@ -22,6 +22,11 @@ test("Admin clinic appointment operations returns only Doctor appointments, neve
   assert.match(operations, /LEFT JOIN providers p ON p\.id=sr\.provider_id/);
 });
 
+test("Obsolete Clinic OPD sessions table is not rendered in Admin clinic workspace", () => {
+  assert.doesNotMatch(adminUi, /table\('Clinic OPD sessions'/);
+  assert.match(adminUi, /table\('Saved clinic closures'/);
+});
+
 test("Admin clinic workspace loads and renders sessions, closures and Doctor exceptions", () => {
   for (const endpoint of [
     "/api/v1/admin/clinic-sessions",
