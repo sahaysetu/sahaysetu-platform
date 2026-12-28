@@ -2358,3 +2358,17 @@ body.patient-account-active{overflow:hidden}
   #care .doctor-discovery-tools .doctor-search-filter-row>.doctor-search-filter-toggle,
   #care .doctor-clinic-discovery-panel .doctor-clinic-search-filter-row>.doctor-clinic-filter-toggle{min-width:76px!important;padding-inline:9px!important}
 }
+
+
+/* Clinic details belong visually inside each Doctor profile card. */
+#care .doctor-card-clinics{display:grid;gap:0;margin:0 14px 12px;padding:11px 12px;border:1px solid #dfeae7;border-radius:13px;background:#f7fbfa}
+#care .doctor-card-clinics-heading{margin:0 0 7px;color:#6d8585;font-size:11px;font-weight:800;letter-spacing:.09em;text-transform:uppercase}
+#care .doctor-card-clinic{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid #e5eeeb}
+#care .doctor-card-clinic:first-of-type{border-top:0;padding-top:2px}
+#care .doctor-card-clinic-details{display:grid;gap:3px;min-width:0}
+#care .doctor-card-clinic-details b{color:#173d50;font-size:13px;line-height:1.35}
+#care .doctor-card-clinic-details span{color:#71838b;font-size:12px;line-height:1.4}
+#care .doctor-card-clinic .doctor-card-map-link{flex:0 0 auto;color:#16776f;font-size:12px;font-weight:750;text-decoration:none;white-space:nowrap}
+#care .doctor-card-clinic .doctor-card-map-link:hover{text-decoration:underline}
+#care .doctor-carousel-card>.doctor-card-cta{margin-top:auto}
+@media(max-width:420px){#care .doctor-card-clinic{align-items:flex-start;flex-direction:column;gap:5px}}
