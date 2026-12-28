@@ -64,7 +64,7 @@ test("Pending Doctor applicants retain sign-in access without receiving operatio
   assert.match(worker, /verification_status='verified' AND is_active=1/);
   assert.match(controller, /Public Doctor features stay locked until Admin approval and activation/);
   assert.match(controller, /const ops=\$\(\x27#doctorOperations\x27\);if\(ops\)ops\.hidden=!approved/);
-  assert.match(workspace, /#doctorOperations\\\[hidden\\\]\\\{display:none!important/);
+  assert.match(workspace, /#doctorOperations\[hidden\]\{display:none!important/);
 });
 
 test("Submitting a Doctor application preserves the session and shows the application status", () => {
