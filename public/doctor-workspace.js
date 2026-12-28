@@ -61,7 +61,9 @@
  #doctorAvailabilityPanel .dca-card{border-color:#e1e9ef;border-radius:12px;box-shadow:none}
  /* Availability must occupy the full workspace column; prevent legacy form/card sizing from collapsing it. */
  #doctorWorkspaceShell .dw-main,#doctorWorkspaceShell #dwWorkspaceContent,#doctorWorkspaceShell #doctorWorkspaceRoot,#doctorWorkspaceShell #doctorOperations{width:100%!important;max-width:none!important;min-width:0!important}
- #doctorWorkspaceShell .dw-panel[data-dw-section="availability"],#doctorWorkspaceShell #doctorAvailabilityPanel{display:block;width:100%!important;max-width:none!important;min-width:0!important}
+ #doctorWorkspaceShell #dwWorkspaceContent{display:block!important;width:100%!important;max-width:1180px!important;min-width:0!important}
+ #doctorWorkspaceShell #dwWorkspaceContent>.dw-panel[data-dw-section="availability"]{display:block!important;float:none!important;clear:both!important;position:relative!important;box-sizing:border-box!important;width:100%!important;max-width:none!important;min-width:0!important;flex:1 1 100%!important;grid-column:1/-1!important;justify-self:stretch!important;align-self:stretch!important}
+ #doctorWorkspaceShell .dw-panel[data-dw-section="availability"],#doctorWorkspaceShell #doctorAvailabilityPanel{display:block!important;float:none!important;box-sizing:border-box!important;width:100%!important;max-width:none!important;min-width:0!important;flex:1 1 100%!important;grid-column:1/-1!important;justify-self:stretch!important}
  #doctorWorkspaceShell #doctorAvailabilityPanel .dca-card,#doctorWorkspaceShell #doctorAvailabilityPanel form,#doctorWorkspaceShell #doctorAvailabilityPanel .dca-grid,#doctorWorkspaceShell #doctorAvailabilityPanel #dcaSavedSessions,#doctorWorkspaceShell #doctorAvailabilityPanel #dcaExceptionsList{width:100%;max-width:none;min-width:0}
  #doctorWorkspaceShell #doctorAvailabilityPanel .dca-card{display:block;box-sizing:border-box}
  #doctorWorkspaceShell #doctorAvailabilityPanel .dca-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
