@@ -1966,3 +1966,15 @@ body.patient-account-active{overflow:hidden}
 .specialty-icon-size-note{font-size:11px;color:#647b78}
 #care .doctor-specialty-custom-icon{display:block;width:48px!important;height:48px!important;flex:none;object-fit:cover;border-radius:13px}
 @media(max-width:680px){.specialty-icon-editor label:has(input[type=range]){grid-template-columns:1fr;gap:3px}.specialty-icon-crop-window{width:104px;height:104px;flex-basis:104px}}
+
+/* Doctor specialty catalogue: compact, single-open accordion inside Clinics & Availability */
+.doctor-specialty-management{margin-top:1.25rem}
+.specialty-accordion{border:1px solid var(--line,#dce8e6);border-radius:14px;background:#fff;margin:.65rem 0;overflow:hidden}
+.specialty-accordion>summary{display:flex;align-items:center;justify-content:space-between;gap:1rem;min-height:54px;padding:.85rem 1rem;cursor:pointer;list-style:none;font-weight:700;color:var(--ink,#173b45)}
+.specialty-accordion>summary::-webkit-details-marker{display:none}
+.specialty-accordion>summary::after{content:'＋';font-size:1.15rem;color:var(--teal,#168b83);margin-left:auto}
+.specialty-accordion[open]>summary{border-bottom:1px solid var(--line,#dce8e6);background:#f4faf9}
+.specialty-accordion[open]>summary::after{content:'−'}
+.specialty-accordion>form{padding:1rem;margin:0}
+.specialty-add-accordion>summary{color:var(--teal,#168b83)}
+@media(max-width:640px){.specialty-accordion>summary{min-height:50px;padding:.8rem}.specialty-accordion>form{padding:.8rem}}
