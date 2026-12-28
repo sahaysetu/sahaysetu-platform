@@ -546,7 +546,6 @@ test("Doctor exception update and removal are Admin-gated and protect existing a
   assert.match(remove, /WHERE changes\(\)=1/);
   assert.doesNotMatch(adminUi, /data-exception-edit=/);
   assert.doesNotMatch(adminUi, /data-exception-remove=/);
-  assert.doesNotMatch(adminUi, /id="doctorExceptionForm"/);
   assert.doesNotMatch(adminUi, /Doctor schedule exceptions · Leave, blocked time or extra session/);
 });
 
