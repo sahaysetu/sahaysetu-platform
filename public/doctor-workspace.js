@@ -115,10 +115,32 @@
   if(metrics){const overview=document.createElement('section');overview.className='dw-panel';overview.dataset.dwSection='overview';overview.innerHTML='<h2>Today at a glance</h2><p>Review assigned requests and confirmed consultations. Booking decisions remain with SAHAYSETU Admin/Staff Admin.</p>';overview.append(metrics);content.insertBefore(overview,content.firstChild);}
   const status=ops.querySelector('#doctorWorkspaceRefreshStatus');if(status)status.style.display='block';
   const selectTab=id=>{
-   shell.querySelectorAll('[data-dw-tab]').forEach(button=>button.classList.toggle('active',button.dataset.dwTab===id));
+   shell.querySelectorAll('[data-dw-tab]').forEach(button=>{const active=button.dataset.dwTab===id;button.classList.toggle('active',active);button.setAttribute('aria-current',active?'page':'false');});
    content.querySelectorAll('[data-dw-section]').forEach(panel=>panel.hidden=panel.dataset.dwSection!==id);
+   if(id==='availability')ensureDoctorAvailabilityLoaded();
   };
+  function ensureDoctorAvailabilityLoaded(){
+   const panel=$('#doctorAvailabilityPanel');
+   if(!panel||panel.querySelector('#dcaForm')||panel.dataset.loading==='1')return;
+   if(typeof window.loadDoctorClinicWorkspace!=='function'){
+    panel.dataset.loadError='1';
+    panel.innerHTML='<div class="doctor-empty-state"><b>Availability tools could not start</b><p class="muted">The availability module did not load. Refresh this workspace and try again.</p><button type="button" class="btn light" data-doctor-retry-availability>Retry availability</button></div>';
+    return;
+   }
+   panel.dataset.loading='1';
+   window.loadDoctorClinicWorkspace().catch(error=>{
+    panel.dataset.loading='0';
+    panel.dataset.loadError='1';
+    panel.innerHTML='<div class="doctor-empty-state"><b>Availability could not be loaded</b><p class="muted">'+esc(error.message||'Please retry.')+'</p><button type="button" class="btn light" data-doctor-retry-availability>Retry availability</button></div>';
+   }).finally(()=>{if(panel.querySelector('#dcaForm')){panel.dataset.loading='0';panel.dataset.loadError='0';}});
+  }
   shell.querySelectorAll('[data-dw-tab]').forEach(button=>button.addEventListener('click',()=>selectTab(button.dataset.dwTab)));
+  shell.addEventListener('click',event=>{
+   const retry=event.target.closest('[data-doctor-retry-availability]');
+   if(retry){const panel=$('#doctorAvailabilityPanel');if(panel){panel.dataset.loading='0';panel.dataset.loadError='0';}ensureDoctorAvailabilityLoaded();return;}
+   const metric=event.target.closest('[data-doctor-kpi]');
+   if(metric){const target=metric.dataset.doctorKpi==='availability'?'availability':'appointments';selectTab(target);}
+  });
   selectTab('overview');
   const tool=document.createElement('div');tool.className='dw-toolbar';tool.innerHTML='<input type="search" id="dwAppointmentSearch" placeholder="Search patient, booking reference, status…" aria-label="Search appointments">';
   const appointment=content.querySelector('[data-dw-section="appointments"]');
@@ -166,10 +188,7 @@
    const shell=$('#doctorWorkspaceShell');
    if(shell){shell.hidden=false;shell.removeAttribute('aria-hidden');shell.style.cssText+=';display:grid!important;visibility:visible!important;position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;z-index:2147483647!important;';shell.querySelector('.dw-main')?.style.setProperty('overflow','auto','important');}
    renderRequests(window.sahaysetuDoctorData?.requests||[]);
-   const clinicPanel=$('#doctorAvailabilityPanel');
-   if(clinicPanel&&typeof window.loadDoctorClinicWorkspace==='function'&&!clinicPanel.querySelector('#dcaForm')){
-    window.loadDoctorClinicWorkspace().catch(error=>{const message=$('#dcaMessage');if(message){message.textContent='Clinic availability could not be loaded: '+error.message;message.className='dca-message error';}else{clinicPanel.textContent='Clinic availability could not be loaded: '+error.message;}});
-   }
+   // Availability is loaded on demand when the Doctor opens that workspace tab.
   };
   window.deactivateDoctorPortal=function(){
    document.body.classList.remove('doctor-dashboard-mode');
