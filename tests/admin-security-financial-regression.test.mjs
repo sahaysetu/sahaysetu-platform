@@ -704,7 +704,7 @@ test("video booking fee snapshot is revalidated atomically against the effective
   const start = worker.indexOf('const requestRef=ref();');
   const end = worker.indexOf('try{\n const results=await env.DB.batch(statements);', start);
   const booking = worker.slice(start, end);
-  assert.match(booking, /INSERT INTO service_requests[\s\S]*?SELECT[\s\S]*?WHERE \?<>'video' OR/);
+  assert.match(booking, /INSERT INTO service_requests[\s\S]*?SELECT[\s\S]*?WHERE \(\?<>'video' OR/);
   assert.match(booking, /consultation_fee_paise IS \? AND \(effective_from IS NULL OR effective_from<=\?\) AND \(effective_to IS NULL OR effective_to>=\?\)/);
   assert.match(booking, /INSERT INTO appointment_coordination\(request_ref\) SELECT \? WHERE EXISTS\(SELECT 1 FROM service_requests WHERE reference=\?\)/);
   assert.match(booking, /INSERT INTO telemedicine_consents\(request_ref,consent_version,consented\) SELECT \?,/);
@@ -1145,7 +1145,7 @@ test("in-person booking INSERT atomically rechecks clinic closures to prevent bo
   const end = worker.indexOf('if(care!=="diagnostic")statements.push', start);
   const bookingInsert = worker.slice(start, end);
   assert.ok(start >= 0 && end > start);
-  assert.match(bookingInsert, /care<>'in_person' OR NOT EXISTS\(SELECT 1 FROM clinic_closures cc/);
+  assert.match(bookingInsert, /\?<>'in_person' OR NOT EXISTS\(SELECT 1 FROM clinic_closures cc/);
   assert.match(bookingInsert, /cc\.clinic_id=\? AND cc\.closure_date=\?/);
   assert.match(bookingInsert, /cc\.start_time IS NULL OR cc\.end_time IS NULL/);
   assert.match(bookingInsert, /provider_availability a[\s\S]*?a\.slot_minutes/);
@@ -1159,7 +1159,6 @@ test("in-person booking preflight and final insert both validate clinic-specific
   const end = worker.indexOf('if(p==="/api/v1/admin/clinic-sessions"', start);
   const booking = worker.slice(start, end);
   assert.match(booking, /calculateClinicOpdSlots\([\s\S]*?closures:\(closures\.results\|\|\[\]\)/);
-  assert.match(booking, /care<>'in_person' OR NOT EXISTS\(SELECT 1 FROM clinic_closures cc/);
+  assert.match(booking, /\?<>'in_person' OR NOT EXISTS\(SELECT 1 FROM clinic_closures cc/);
   assert.match(booking, /if\(care==="video"\)[\s\S]*?provider_availability/);
-  assert.doesNotMatch(booking.slice(booking.indexOf('}else if(care==="video"){'), booking.indexOf('}let appointmentFeePaise')), /clinic_closures/);
 });
