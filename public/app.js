@@ -39,7 +39,6 @@ function openClinicDoctorProfile(clinicId,doctorId){
  document.body.append(dialog);const close=()=>{if(dialog.open)dialog.close();dialog.remove()};dialog.querySelector('.doctor-profile-close').addEventListener('click',close);dialog.addEventListener('click',e=>{if(e.target===dialog)close()});dialog.querySelector('[data-clinic-profile-book]').addEventListener('click',()=>{close();openDoctorBooking(doctor,clinic.id)});dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();
 }
 let clinicDirectoryItems=[];
-let clinicDirectoryItems=[];
 let clinicDirectoryDateResults={};
 let clinicDirectoryFilterRun=0;
 function renderClinicDirectory(items){
@@ -76,7 +75,7 @@ async function applyClinicDirectoryFilters(){
  };
  applyLocal();
  if(!filters.date){
-  document.querySelectorAll('.doctor-clinic-card').forEach(card=>{card.querySelectorAll('.doctor-clinic-item').forEach(item=>item.hidden=false);const empty=card.querySelector('.doctor-clinic-empty');if(empty)empty.hidden=true;});
+  document.querySelectorAll('.doctor-clinic-card').forEach(card=>{const clinic=clinicDirectoryItems.find(x=>String(x.id)===String(card.dataset.clinicCard));card.querySelectorAll('.doctor-clinic-item').forEach(item=>item.hidden=false);const small=card.querySelector('.doctor-clinic-toggle small');if(small&&clinic){const n=clinic.doctors.length;small.textContent=n+' doctor'+(n===1?'':'s');}const empty=card.querySelector('.doctor-clinic-empty');if(empty)empty.hidden=true;});
   return;
  }
  const note=$('#doctorClinicFilterStatus');if(note){note.hidden=false;note.textContent='Checking published clinic availability for '+filters.date+'…';}
@@ -115,6 +114,7 @@ document.addEventListener('click',e=>{
  const profile=e.target.closest('[data-doctor-book-index]');if(profile){e.preventDefault();openDoctorBooking(Number(profile.dataset.doctorBookIndex));return;}
 });
 document.addEventListener('input',e=>{
+ if(e.target.closest('#doctorClinicSearch')){applyClinicDirectoryFilters();return;}
  const input=e.target.closest('[data-doctor-clinic-search]');if(!input)return;const panel=input.closest('.doctor-clinic-panel'),q=input.value.trim().toLowerCase();let count=0;panel.querySelectorAll('.doctor-clinic-item').forEach(item=>{const show=!q||item.textContent.toLowerCase().includes(q);item.hidden=!show;if(show)count++});const empty=panel.querySelector('.doctor-clinic-empty');if(empty)empty.hidden=count>0;
 });
 function renderCards(target,items,type){
