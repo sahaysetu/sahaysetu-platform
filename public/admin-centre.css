@@ -361,3 +361,10 @@ body.admin-app .table-tools input{width:100%;max-width:none;min-height:46px;bord
 #adminDoctorDateForm label{min-width:0}
 #adminDoctorDateForm button[type=submit],#adminDoctorDateForm .form-message{grid-column:1/-1}
 @media(max-width:560px){.dca-calendar{gap:4px}.dca-calendar button{min-height:38px;font-size:13px;border-radius:7px}.dca-calendar .dca-cal-head{font-size:11px;padding:6px 0}.dca-calendar-toolbar{gap:6px}.dca-calendar-toolbar strong{min-width:120px}#adminDoctorDateForm{grid-template-columns:1fr}}
+
+
+/* Hard override for the Admin doctor month grid (global admin button/layout rules must not collapse it). */
+#admCalGrid.dca-calendar{display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr))!important;grid-auto-flow:row!important;align-items:stretch!important;justify-items:stretch!important;gap:6px!important;width:100%!important;max-width:100%!important;min-width:0!important}
+#admCalGrid.dca-calendar>.dca-cal-head{display:flex!important;grid-column:auto!important;grid-row:auto!important;min-width:0!important;width:auto!important;min-height:28px!important;align-items:center!important;justify-content:center!important;white-space:nowrap!important;padding:4px 0!important}
+#admCalGrid.dca-calendar>button[data-adm-date]{display:flex!important;grid-column:auto!important;grid-row:auto!important;float:none!important;position:static!important;flex:none!important;width:100%!important;min-width:0!important;max-width:none!important;height:auto!important;min-height:42px!important;margin:0!important;padding:4px 0!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important}
+@media(max-width:600px){#admCalGrid.dca-calendar{gap:4px!important}#admCalGrid.dca-calendar>button[data-adm-date]{min-height:38px!important;font-size:13px!important}#admCalGrid.dca-calendar>.dca-cal-head{font-size:11px!important}}
