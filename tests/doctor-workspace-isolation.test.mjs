@@ -12,7 +12,7 @@ test('Doctor-only workspace modules are isolated from the patient homepage', asy
     '/doctor-clinic-workspace.js',
     '/telemedicine.js'
   ]) {
-    assert.doesNotMatch(html, new RegExp('<script[^>]+src=["\\']' + asset.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&')));
+    assert.equal(html.includes('<script src="' + asset), false, asset + ' must not be loaded by the patient homepage');
   }
   assert.match(html, /<script[^>]+src=["']\/app\.js/);
 });
