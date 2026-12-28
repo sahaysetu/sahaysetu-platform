@@ -110,14 +110,17 @@ if((p==="/api/v1/account/provider/availability/publish"||p==="/api/v1/account/pr
 }
 if(p==="/api/v1/provider/register"&&m==="POST"){
  let b;try{b=await req.json()}catch{return json({ok:false,message:"Invalid provider registration details."},400)}
- const email=clean(b.email,254).toLowerCase(),password=String(b.password||""),name=clean(b.name,120),phone=clean(b.phone,10),role=clean(b.role,20);
+ const email=clean(b.email,254).toLowerCase(),password=String(b.password||""),name=clean(b.name,120),phone=clean(b.phone,10),role=clean(b.role,20),locality=clean(b.locality,100),specialty=clean(b.specialty,100),qualification=clean(b.qualification,160),registration=clean(b.registration,100),experienceRaw=b.experienceYears,experience=experienceRaw===undefined||String(experienceRaw).trim()===""?null:Number(experienceRaw),specialInterest=clean(b.specialInterest,300);
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)||email.length>254)return json({ok:false,message:"Enter a valid email address."},400);
  if(!["doctor","laboratory"].includes(role))return json({ok:false,message:"Choose doctor or diagnostic laboratory."},400);
- if(name.length<2|| (phone&&!/^([6-9]\d{9})$/.test(phone)))return json({ok:false,message:"Enter a valid name and Indian mobile number."},400);
+ if(name.length<2||(phone&&!/^([6-9]\d{9})$/.test(phone)))return json({ok:false,message:"Enter a valid name and Indian mobile number."},400);
+ if(role==="doctor"&&(!/^([6-9]\d{9})$/.test(phone)||!specialty||!qualification||(experience!==null&&(!Number.isInteger(experience)||experience<0||experience>60))))return json({ok:false,message:"Doctor registration requires a valid mobile number, specialty and medical qualification. Experience, if entered, must be 0–60 whole years."},400);
  if(!validPassword(password))return json({ok:false,message:"Password must be 6–128 characters and include uppercase, lowercase, at least one number and one symbol."},400);
  const salt=enc(randomBytes(16)),hash=await passwordHash(password,salt),id="US-"+crypto.randomUUID();
  const token=tokenNew(),expires=new Date(Date.now()+7*86400000).toISOString();
- const statements=[env.DB.prepare("INSERT INTO users(id,email,password_hash,password_salt,role,display_name,phone) VALUES(?,?,?,?,?,?,?)").bind(id,email,hash,salt,role,name,phone||null),env.DB.prepare("INSERT INTO auth_sessions(id,user_id,token_hash,expires_at) VALUES(?,?,?,?)").bind("SE-"+crypto.randomUUID(),id,await sha256(token),expires),env.DB.prepare("INSERT INTO audit_logs(actor,action,entity_ref,details) VALUES(?,?,?,?)").bind(id,"provider_account_registered",id,"Doctor/laboratory account registered; verification application required")];
+ const statements=[env.DB.prepare("INSERT INTO users(id,email,password_hash,password_salt,role,display_name,phone) VALUES(?,?,?,?,?,?,?)").bind(id,email,hash,salt,role,name,phone||null)];
+ if(role==="doctor")statements.push(env.DB.prepare("INSERT INTO provider_applications(reference,provider_type,name,phone,email,locality,specialty,qualification,registration,experience_years,description,status,user_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,'pending',?)").bind(ref(),"doctor",name,phone,email,locality||null,specialty,qualification,registration||null,experience,specialInterest||null,id));
+ statements.push(env.DB.prepare("INSERT INTO auth_sessions(id,user_id,token_hash,expires_at) VALUES(?,?,?,?)").bind("SE-"+crypto.randomUUID(),id,await sha256(token),expires),env.DB.prepare("INSERT INTO audit_logs(actor,action,entity_ref,details) VALUES(?,?,?,?)").bind(id,"provider_account_registered",id,"Doctor/laboratory account registered; verification application required"));
  try{await env.DB.batch(statements)}catch(e){if(String(e).includes("UNIQUE constraint failed"))return json({ok:false,message:"An account with this email already exists. Please sign in."},409);throw e}
  return json({ok:true,token,expiresAt:expires,user:{id,email,role,name,phone:phone||null,emailVerified:false}},201)
 }
