@@ -344,3 +344,20 @@ body.admin-app .table-tools input{width:100%;max-width:none;min-height:46px;bord
  .request-coordination h4,.request-coordination small,.request-coordination .request-note{grid-column:auto}
  .request-list-heading{align-items:flex-start}
 }
+
+
+/* Admin Doctor date calendar: fixed seven-column month grid */
+.dca-calendar-toolbar{display:flex;align-items:center;justify-content:flex-start;gap:10px;flex-wrap:wrap;margin:16px 0 8px}
+.dca-calendar-toolbar strong{min-width:150px;text-align:center;color:var(--admin-navy);font-weight:800}
+.dca-calendar-toolbar button{width:auto!important;min-width:42px;min-height:42px;padding:8px 12px}
+.dca-calendar{display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;width:100%;min-width:0;margin:8px 0 14px}
+.dca-calendar .dca-cal-head{display:flex;align-items:center;justify-content:center;min-width:0;padding:8px 2px;color:var(--admin-muted,#637681);font-size:12px;font-weight:800;text-align:center}
+.dca-calendar button{display:flex!important;align-items:center;justify-content:center;width:100%!important;min-width:0;min-height:42px;margin:0;padding:4px 2px;border:1px solid #d5e0e5;border-radius:9px;background:#fff;color:var(--admin-navy);font:inherit;font-weight:700;cursor:pointer}
+.dca-calendar button:disabled{background:#f2f5f6;color:#aab5ba;border-color:#e5eaed;cursor:not-allowed}
+.dca-calendar button.is-today{outline:2px solid #7abdb5;outline-offset:-2px}
+.dca-calendar button.is-selected{background:var(--admin-navy,#14384a);border-color:var(--admin-navy,#14384a);color:#fff}
+#admCalSelected{overflow-wrap:anywhere}
+#adminDoctorDateForm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#adminDoctorDateForm label{min-width:0}
+#adminDoctorDateForm button[type=submit],#adminDoctorDateForm .form-message{grid-column:1/-1}
+@media(max-width:560px){.dca-calendar{gap:4px}.dca-calendar button{min-height:38px;font-size:13px;border-radius:7px}.dca-calendar .dca-cal-head{font-size:11px;padding:6px 0}.dca-calendar-toolbar{gap:6px}.dca-calendar-toolbar strong{min-width:120px}#adminDoctorDateForm{grid-template-columns:1fr}}
