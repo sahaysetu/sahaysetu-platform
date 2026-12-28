@@ -1832,3 +1832,13 @@ body.patient-account-active{overflow:hidden}
  #care .doctor-search-field .btn{padding:0 11px!important;font-size:12px!important}
 }
 @media(prefers-reduced-motion:reduce){#care .doctor-specialty-chip,#care .doctor-carousel-card{transition:none!important}}
+
+
+/* Specialty pictograms: semantic icon mapping is generated from each catalogue name. */
+#care .doctor-specialty-chip{gap:10px!important;justify-content:flex-start!important}
+#care .doctor-specialty-icon{display:grid!important;place-items:center!important;flex:0 0 38px!important;width:38px!important;height:38px!important;border-radius:12px!important;background:#eaf5f2!important;color:#147d75!important;font-family:"Apple Color Emoji","Segoe UI Emoji",sans-serif!important;font-size:22px!important;line-height:1!important}
+#care .doctor-specialty-chip.is-active .doctor-specialty-icon{background:#ffffff24!important;color:#fff!important}
+@media(max-width:760px){
+ #care .doctor-specialty-chip{gap:8px!important}
+ #care .doctor-specialty-icon{flex-basis:34px!important;width:34px!important;height:34px!important;border-radius:10px!important;font-size:20px!important}
+}
