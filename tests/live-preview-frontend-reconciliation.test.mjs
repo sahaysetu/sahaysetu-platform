@@ -313,12 +313,15 @@ test("Doctor workspace exposes a visible sign-out action wired to the account lo
 });
 
 
-test("obsolete standalone Doctor role router is removed from runtime assets", () => {
+test("Doctor-only runtime modules are isolated from the patient homepage", () => {
   assert.equal(existsSync(new URL("../public/doctor-role-router.js", import.meta.url)), false);
   assert.ok(existsSync(new URL("../recovery/live-preview-reference-2026-12-21/assets/doctor-role-router.js", import.meta.url)),
     "preserve the recovered historical reference copy for audit only");
   assert.doesNotMatch(html, /doctor-role-router\.js/);
-  assert.match(html, /doctor-workspace\.js/);
+  assert.doesNotMatch(html, /doctor-workspace\.js/);
+  assert.doesNotMatch(html, /doctor-clinic-workspace\.js/);
+  assert.doesNotMatch(html, /telemedicine\.js/);
+  assert.match(doctorPage, /doctor-workspace\.js/);
 });
 
 test("Doctor workspace is a standalone application with a single isolated authentication controller", () => {
