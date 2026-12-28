@@ -37,7 +37,7 @@ async function loadOperationalData(){
    ?'<p>Application <b>'+escapeHtml(application.reference||'')+'</b> is <b>'+escapeHtml(application.status||'pending')+'</b>. Public listing remains unavailable until Admin approval and activation.</p>'
    :'<p class="notice">Your Doctor account is active. Complete the professional application below for Admin review.</p>';
  const form=$('#providerApplyForm');if(form){form.hidden=!!provider||!!application;form.querySelectorAll('[name=specialty],[name=qualification],[name=registration],[name=experienceYears]').forEach(x=>x.required=true);}
- const ops=$('#doctorOperations');if(ops)ops.hidden=false;
+ const ops=$('#doctorOperations');if(ops)ops.hidden=!approved;
  $('#doctorRequestMetric').textContent=String(requests.length);
  $('#doctorConfirmedMetric').textContent=String(requests.filter(x=>x.status==='confirmed').length);
  $('#doctorScheduleMetric').textContent='—';
