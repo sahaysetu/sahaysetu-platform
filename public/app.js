@@ -51,6 +51,9 @@ function renderClinicDirectory(items){
 function clinicFilterValues(){
  return {query:($('#doctorClinicSearch')?.value||'').trim().toLowerCase(),locality:($('#doctorClinicLocalityFilter')?.value||'').trim().toLowerCase(),pincode:($('#doctorClinicPinFilter')?.value||'').trim(),date:($('#doctorClinicDateFilter')?.value||'').trim()};
 }
+function doctorFilterValues(){
+ return {locality:($('#doctorSearchLocalityFilter')?.value||'').trim().toLowerCase(),pincode:($('#doctorSearchPinFilter')?.value||'').trim(),date:($('#doctorSearchDateFilter')?.value||'').trim()};
+}
 async function clinicDoctorAvailable(doctorId,clinicId,date){
  const key=doctorId+'|'+clinicId+'|'+date;
  if(Object.prototype.hasOwnProperty.call(clinicDirectoryDateResults,key))return clinicDirectoryDateResults[key];
@@ -107,9 +110,11 @@ async function loadClinicDirectory(){
 }
 document.addEventListener('click',e=>{
  const toggle=e.target.closest('[data-clinic-toggle]');if(toggle){const card=toggle.closest('.doctor-clinic-card'),panel=card?.querySelector('.doctor-clinic-panel'),expanded=toggle.getAttribute('aria-expanded')==='true';toggle.setAttribute('aria-expanded',String(!expanded));if(panel)panel.hidden=expanded;card?.classList.toggle('is-expanded',!expanded);return;}
- const filterToggle=e.target.closest('#doctorClinicFilterToggle');if(filterToggle){const panel=$('#doctorClinicFilters'),expanded=filterToggle.getAttribute('aria-expanded')==='true';filterToggle.setAttribute('aria-expanded',String(!expanded));if(panel)panel.hidden=expanded;return;}
- if(e.target.closest('#doctorClinicApplyFilters')){applyClinicDirectoryFilters();loadDoctors();return;}
- if(e.target.closest('#doctorClinicClearFilters')){['doctorClinicLocalityFilter','doctorClinicPinFilter','doctorClinicDateFilter'].forEach(id=>{const field=$('#'+id);if(field)field.value=''});clinicDirectoryDateResults={};const note=$('#doctorClinicFilterStatus');if(note)note.hidden=true;const doctorNote=$('#doctorSearchFilterStatus');if(doctorNote)doctorNote.hidden=true;applyClinicDirectoryFilters();loadDoctors();return;}
+ const filterToggle=e.target.closest('#doctorSearchFilterToggle,#doctorClinicFilterToggle');if(filterToggle){const doctorSide=filterToggle.id==='doctorSearchFilterToggle',panel=$(doctorSide?'#doctorSearchFilters':'#doctorClinicFilters'),expanded=filterToggle.getAttribute('aria-expanded')==='true';filterToggle.setAttribute('aria-expanded',String(!expanded));if(panel)panel.hidden=expanded;return;}
+ if(e.target.closest('#doctorSearchApplyFilters')){loadDoctors();return;}
+ if(e.target.closest('#doctorClinicApplyFilters')){applyClinicDirectoryFilters();return;}
+ if(e.target.closest('#doctorSearchClearFilters')){['doctorSearchLocalityFilter','doctorSearchPinFilter','doctorSearchDateFilter'].forEach(id=>{const field=$('#'+id);if(field)field.value=''});const note=$('#doctorSearchFilterStatus');if(note)note.hidden=true;loadDoctors();return;}
+ if(e.target.closest('#doctorClinicClearFilters')){['doctorClinicLocalityFilter','doctorClinicPinFilter','doctorClinicDateFilter'].forEach(id=>{const field=$('#'+id);if(field)field.value=''});clinicDirectoryDateResults={};const note=$('#doctorClinicFilterStatus');if(note)note.hidden=true;applyClinicDirectoryFilters();return;}
  const compact=e.target.closest('[data-clinic-doctor-profile]');if(compact){e.preventDefault();openClinicDoctorProfile(compact.dataset.clinicId,compact.dataset.doctorId);return;}
  const profile=e.target.closest('[data-doctor-book-index]');if(profile){e.preventDefault();openDoctorBooking(Number(profile.dataset.doctorBookIndex));return;}
 });
@@ -189,7 +194,7 @@ let doctorSearchFilterRun=0;
 async function loadDoctors(){
  const run=++doctorSearchFilterRun;
  try{
-  const filters=clinicFilterValues(),params=new URLSearchParams({q:$('#doctorSearch').value});
+  const filters=doctorFilterValues(),params=new URLSearchParams({q:$('#doctorSearch').value});
   if(selectedDoctorSpecialty)params.set('specialtyId',selectedDoctorSpecialty);
   if(filters.locality)params.set('locality',filters.locality);
   if(filters.pincode)params.set('pincode',filters.pincode);
