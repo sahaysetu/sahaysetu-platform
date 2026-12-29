@@ -6,6 +6,7 @@ const worker = readFileSync(new URL("../src/worker.js", import.meta.url), "utf8"
 const doctor = readFileSync(new URL("../public/doctor-workspace.js", import.meta.url), "utf8");
 const telemedicine = readFileSync(new URL("../public/telemedicine.js", import.meta.url), "utf8");
 const admin = readFileSync(new URL("../public/admin-centre.js", import.meta.url), "utf8");
+const patient = readFileSync(new URL("../public/app.js", import.meta.url), "utf8");
 
 test("only Admin and Staff Admin can reschedule an appointment", () => {
   const start = worker.indexOf('if(p==="/api/v1/admin/appointment-coordination/reschedule"&&m==="POST"){');
