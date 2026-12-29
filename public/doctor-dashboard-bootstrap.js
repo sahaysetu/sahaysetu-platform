@@ -89,12 +89,12 @@ async function boot(){
   setIdentity(auth.user);
   renderAccount(auth.user);
   const root=$('#doctorWorkspaceRoot');if(root)root.hidden=false;
-  $('#doctorWelcome').textContent='Welcome, '+(auth.user.display_name||auth.user.name||'Doctor');
   showBoot('Opening your Doctor workspace','Your secure session is verified.',false);
   window.doctorSignOut=signOut;
   $('#doctorSignOut')?.addEventListener('click',signOut);
   $('#refreshDoctorWorkspace')?.addEventListener('click',refresh);
   window.activateDoctorPortal?.();
+  const welcome=$('#doctorWelcome');if(welcome)welcome.textContent='Welcome, '+(auth.user.display_name||auth.user.name||'Doctor');
   $('#doctorBootStatus').hidden=true;
   await refresh();
  }catch(error){
