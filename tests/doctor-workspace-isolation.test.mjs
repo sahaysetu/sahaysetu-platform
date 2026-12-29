@@ -112,9 +112,9 @@ test('Doctor profile photo upload uses its own cropper and existing authenticate
   assert.match(bootstrap, /\/api\/v1\/account\/provider\/profile-photo/);
   assert.match(bootstrap, /profile_photo_data\|\|provider\?\.profile_photo_url/);
   assert.match(bootstrap, /const picker=document\.createElement\('input'\);[\s\S]*?picker\.style\.cssText=/);
-  assert.match(bootstrap, /picker\.addEventListener\('change',onChange,\{once:true\}\)/);
-  assert.match(bootstrap, /picker\.addEventListener\('cancel',onCancel,\{once:true\}\)/);
-  assert.match(bootstrap, /const onChange=async\(\)=>\{[\s\S]*?cropDoctorWorkspacePhoto\(file\)/);
+  assert.match(bootstrap, /picker\.addEventListener\('input',onSelected\)/);\n  assert.match(bootstrap, /picker\.addEventListener\('change',onSelected\)/);
+  
+  assert.match(bootstrap, /const onSelected=async\(\)=>\{[\s\S]*?cropDoctorWorkspacePhoto\(file\)/);
   assert.match(bootstrap, /await loadOperationalData\(\)/);
   assert.match(bootstrap, /blob\.size<=40000/);
 });
