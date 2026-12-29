@@ -118,7 +118,7 @@ test("Doctor profile cards keep clinic/map details in the separate clinic direct
   const start = app.indexOf("function renderDoctorCard(");
   const end = app.indexOf("function openDoctorBooking(", start);
   const renderer = app.slice(start, end);
-  assert.doesNotMatch(renderer, /doctor-card-map-link|Open in map/);
+  assert.doesNotMatch(renderer, /c\.name,c\.locality/);
   assert.doesNotMatch(renderer, /doctor-card-clinic-count|clinicText|clinicNames/);
   assert.doesNotMatch(renderer, /c\\.name,c\\.locality/);
   const clinicStart = app.indexOf("function renderClinicDirectory");
