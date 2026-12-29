@@ -95,6 +95,30 @@ test("a closure for another clinic does not suppress this clinic's Doctor slots"
   assert.deepEqual(slots, ["09:00", "09:30", "10:00", "10:30"]);
 });
 
+test("public clinic slot inventory marks remaining capacity without exposing booking counts", () => {
+  const inventory = calculateClinicOpdSlots({
+    ...base,
+    sessions: [{ ...base.sessions[0], slot_capacity: 2 }],
+    schedules: [{ ...base.schedules[0], slot_capacity: 2 }],
+    bookings: [{ provider_id: "doctor-1", clinic_id: "clinic-1", preferred_date: base.date, preferred_time: "09:00", status: "pending", care_type: "in_person" }],
+    includeBooked: true,
+  });
+  const first = inventory.find(x => x.time === "09:00");
+  assert.deepEqual(first, { time: "09:00", status: "available", capacity: 2, remaining: 1 });
+  assert.ok(inventory.every(x => !("bookingCount" in x) && !("patientName" in x)));
+});
+
+test("public clinic inventory treats overlapping appointments as unavailable even when their start times differ", () => {
+  const inventory = calculateClinicOpdSlots({
+    ...base,
+    bookings: [{ provider_id: "doctor-1", clinic_id: "clinic-1", preferred_date: base.date, preferred_time: "09:15", status: "confirmed", care_type: "in_person" }],
+    includeBooked: true,
+  });
+  const first = inventory.find(x => x.time === "09:00");
+  assert.equal(first.status, "booked");
+  assert.equal(first.remaining, 0);
+});
+
 test("clinic closure handling is scoped to OPD calculation and telemedicine uses its independent availability path", () => {
   const worker = readFileSync(new URL("../src/worker.js", import.meta.url), "utf8");
   const availabilityStart = worker.indexOf('if(p==="/api/v1/doctors/availability"&&m==="GET"){');
