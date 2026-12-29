@@ -63,3 +63,16 @@ test("Admin appointment cards expose the Admin-only reschedule action", () => {
   assert.ok(admin.includes("/api/v1/admin/appointment-coordination/reschedule"));
   assert.ok(admin.includes("Explanation note"));
 });
+
+test("Admin request list reloads saved coordination and patient tracking includes reschedule notes", () => {
+  const adminStart = worker.indexOf('if(p==="/api/v1/admin/requests"&&m==="GET"){');
+  const adminEnd = worker.indexOf('if(p==="/api/v1/admin/requests/status"&&m==="POST"){', adminStart);
+  const adminRoute = worker.slice(adminStart, adminEnd);
+  assert.ok(adminRoute.includes("LEFT JOIN appointment_coordination ac"));
+  for (const field of ["ac.patient_contact_status","ac.doctor_contact_status","ac.availability_verified","ac.coordination_note"]) {
+    assert.ok(adminRoute.includes(field));
+  }
+  const patientStart = worker.indexOf('if(p==="/api/v1/account/requests"&&m==="GET"){');
+  const patientEnd = worker.indexOf('if(p==="/api/v1/account/applications"', patientStart);
+  assert.ok(worker.slice(patientStart, patientEnd).includes("SELECT event_key,journey_label,note,created_at FROM service_lifecycle_events"));
+});
