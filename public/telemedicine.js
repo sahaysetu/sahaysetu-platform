@@ -72,10 +72,11 @@ function consultationEditor(ref,patient={}){
 }
 window.renderDoctorTelemedicine=function(requests,provider){
  const host=document.querySelector('#doctorTelemedicineRequests');if(!host)return;
- const tele=(requests||[]).filter(r=>r.care_type==='video'&&r.status==='confirmed');
+ const tele=(requests||[]).filter(r=>r.care_type==='video');
  const opdHtml='';
- if(!tele.length){host.innerHTML=opdHtml+'<section class="doctor-video-appointments"><h5>WhatsApp video consultations</h5><p class="muted">No confirmed WhatsApp video consultations yet. New requests remain under Admin review until confirmed.</p></section>';return}
- host.innerHTML=opdHtml+'<section class="doctor-video-appointments"><h5>WhatsApp video consultations</h5>'+tele.map(r=>{
+ if(!tele.length){host.innerHTML=opdHtml+'<section class="doctor-video-appointments"><p class="muted">No video appointments assigned yet. Appointments coordinated by SAHAYSETU Admin will appear here.</p></section>';return}
+ host.innerHTML=opdHtml+'<section class="doctor-video-appointments"><h5>Video teleconsultations</h5>'+tele.map(r=>{
+  if(r.status!=='confirmed')return '<article class="account-list-item" data-doctor-consultation-card="'+teleEsc(r.reference)+'"><b>'+teleEsc(r.patient_name||'Customer')+'</b><p>'+teleEsc(r.reference)+' · '+teleEsc(r.preferred_date||'')+' · '+teleEsc(r.preferred_time||'')+'</p><p>Video teleconsultation · '+teleEsc(String(r.status||'pending').replaceAll('_',' '))+'</p><p class="muted">SAHAYSETU Admin is coordinating this appointment. Consultation tools become available after confirmation.</p></article>';
   const phone=String(r.patient_phone||'').replace(/\D/g,'');
   const patientDetails=[r.patient_age!=null?'Age: '+r.patient_age+' years':'',r.patient_sex?'Sex: '+String(r.patient_sex).replaceAll('_',' '):'',r.patient_weight_kg!=null?'Weight: '+r.patient_weight_kg+' kg':'',r.patient_height_cm!=null?'Height: '+r.patient_height_cm+' cm':''].filter(Boolean).join(' · ');
   const patientAddress=r.patient_address?'<p>Customer address: '+teleEsc(r.patient_address)+'</p>':'';
