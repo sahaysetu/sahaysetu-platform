@@ -108,7 +108,9 @@ test('Doctor profile photo upload uses the shared cropper and existing authentic
   assert.match(bootstrap, /\/api\/v1\/account\/provider\/profile-photo/);
   assert.match(bootstrap, /profile_photo_data\|\|provider\?\.profile_photo_url/);
   assert.match(bootstrap, /const picker=document\.createElement\('input'\);picker\.type='file';picker\.accept='image\/\*';picker\.hidden=true/);
-  assert.match(bootstrap, /picker\.addEventListener\('change',\(\)=>finish\(picker\.files\?\.\[0\]\|\|null\),\{once:true\}\)/);
+  assert.match(bootstrap, /picker\.addEventListener\('change',\(\)=>resolve\(picker\.files\?\.\[0\]\|\|null\),\{once:true\}\)/);
+  assert.match(bootstrap, /picker\.addEventListener\('cancel',\(\)=>resolve\(null\),\{once:true\}\)/);
+  assert.match(bootstrap, /picker\.remove\(\);\s*if\(!file\)return;\s*try\{profilePhotoData=await window\.SahaysetuProfilePhoto\.crop\(file\)/);
   assert.match(bootstrap, /await loadOperationalData\(\)/);
   assert.match(cropper, /blob\.size<=40000/);
 });
