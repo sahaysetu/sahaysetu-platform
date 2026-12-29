@@ -2492,3 +2492,28 @@ body.patient-account-active{overflow:hidden}
  #care .doctor-card-photo{width:58px!important;height:58px!important}
  #care .doctor-card-name{font-size:15px!important}
 }
+
+
+/* Compact Doctor card: omit clinic identity and align portrait with the first profile row. */
+#care .doctor-card-profile{
+ grid-template-rows:repeat(6,min-content)!important;
+ grid-template-areas:
+  "photo trust"
+  "photo name"
+  "photo specialty"
+  "photo qualification"
+  "photo location"
+  "photo interest"!important;
+ align-content:start!important;
+ row-gap:5px!important;
+ padding:15px 18px!important;
+}
+#care .doctor-card-photo{
+ align-self:start!important;
+ margin-top:2px!important;
+}
+#care .doctor-card-clinic-count{display:none!important}
+@media(max-width:760px){
+ #care .doctor-card-profile{padding:13px!important;row-gap:4px!important}
+ #care .doctor-card-photo{align-self:start!important;margin-top:1px!important}
+}
