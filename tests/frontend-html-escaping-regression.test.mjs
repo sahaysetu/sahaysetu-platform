@@ -6,10 +6,9 @@ const files = [
   "journey-track.js",
   "doctor-clinic-workspace.js",
   "app.js",
-  "telemedicine.js",
   "booking-option-b.js",
   "consumer-booking.js",
-  "doctor-workspace.js",
+  "doctor-dashboard.js",
   "admin-centre.js",
   "prescription.js",
 ];
