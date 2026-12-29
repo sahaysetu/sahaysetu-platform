@@ -13,8 +13,9 @@ const readDoctorModule = async name => {
   return bundle.slice(start, next < 0 ? bundle.length : next);
 };
 
-test('Doctor-only workspace modules are isolated from the patient homepage', async () => {
+test('retired Doctor browser endpoints are not exposed and workspace modules stay off the patient homepage', async () => {
   const html = await read('../public/index.html');
+  const worker = await read('../src/worker.js');
   for (const asset of [
     '/doctor-dashboard-bootstrap.js',
     '/doctor-workspace.js',
@@ -22,6 +23,10 @@ test('Doctor-only workspace modules are isolated from the patient homepage', asy
     '/telemedicine.js'
   ]) {
     assert.equal(html.includes('<script src="' + asset), false, asset + ' must not be loaded by the patient homepage');
+  }
+  for (const endpoint of ['/doctor-dashboard-bootstrap.js', '/telemedicine.js']) {
+    assert.equal(worker.includes('p==="' + endpoint + '"'), false, endpoint + ' must not have a dedicated Worker route');
+    assert.equal(worker.includes("p==='" + endpoint + "'"), false, endpoint + ' must not have a dedicated Worker route');
   }
   assert.match(html, /<script[^>]+src=["']\/app\.js/);
 });
