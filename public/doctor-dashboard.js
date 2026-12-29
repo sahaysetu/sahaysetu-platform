@@ -547,16 +547,10 @@ async function saveDoctorProfilePhoto(button,remove=false){
  if(remove&&!confirm('Remove your profile photo?'))return;
  if(!remove){
   if(!window.SahaysetuProfilePhoto?.crop){status.textContent='Photo editor could not load. Refresh and try again.';return;}
-  // Match the proven Admin photo picker flow: invoke a native file input directly
-  // from the user gesture, then pass the selected File to the shared cropper.
-  const picker=document.createElement('input');picker.type='file';picker.accept='image/*';picker.hidden=true;
-  document.body.append(picker);
-  const file=await new Promise(resolve=>{
-   let settled=false;const finish=value=>{if(settled)return;settled=true;picker.remove();resolve(value)};
-   picker.addEventListener('change',()=>finish(picker.files?.[0]||null),{once:true});
-   picker.addEventListener('cancel',()=>finish(null),{once:true});
-   try{picker.click()}catch(error){finish(null);status.textContent='Photo picker could not be opened. Please try again.'}
-  });
+  // Keep the native picker sequence identical to the working Admin controller.
+  const picker=document.createElement('input');picker.type='file';picker.accept='image/*';picker.hidden=true;document.body.append(picker);
+  const file=await new Promise(resolve=>{picker.addEventListener('change',()=>resolve(picker.files?.[0]||null),{once:true});picker.addEventListener('cancel',()=>resolve(null),{once:true});picker.click();});
+  picker.remove();
   if(!file)return;
   try{profilePhotoData=await window.SahaysetuProfilePhoto.crop(file);if(!profilePhotoData)return;}catch(error){status.textContent=error.message||'The selected photo could not be prepared.';return;}
  }
