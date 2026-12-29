@@ -31,17 +31,21 @@ test('retired Doctor browser endpoints are not exposed and workspace modules sta
   assert.match(html, /<script[^>]+src=["']\/app\.js/);
 });
 
-test('Doctor profile photo opens the Doctor-owned cropper directly from the native picker change event', async () => {
+test('Doctor profile photo uses only its own source selector, camera/gallery picker, cropper and authenticated save API', async () => {
   const doctor = await read('../public/doctor-dashboard.js');
-  assert.match(doctor,/async function cropDoctorWorkspacePhoto\(file\)/);
-  assert.match(doctor,/const onChange=async\(\)=>\{[\s\S]*?cropDoctorWorkspacePhoto\(file\)/);
+  const html = await read('../public/doctor-dashboard.html');
+  assert.match(doctor,/async function cropDoctorWorkspacePhoto\\(file\\)/);
+  assert.ok(doctor.includes('Choose profile photo'));
+  assert.ok(doctor.includes('Choose from photos'));
+  assert.ok(doctor.includes('Take a photo'));
+  assert.ok(doctor.includes("picker.setAttribute('capture','environment')"));
   assert.ok(doctor.includes("picker.addEventListener('change',onChange,{once:true})"));
   assert.ok(doctor.includes("picker.addEventListener('cancel',onCancel,{once:true})"));
-  assert.ok(doctor.includes('picker.click();'));
+  assert.ok(doctor.includes('cropDoctorWorkspacePhoto(file)'));
   assert.ok(doctor.includes('/api/v1/account/provider/profile-photo'));
-  assert.ok(doctor.includes("status.textContent='Opening photo editor…'"));
+  assert.equal(doctor.includes('SahaysetuProfilePhoto'),false,'Doctor must not call the retired shared Admin photo workflow');
+  assert.equal(html.includes('profile-photo-upload.js'),false,'Doctor HTML must not load the shared Admin cropper');
 });
-
 test('Doctor photo endpoint resolves linked ID or matching account email without relaxing Doctor authorization', async () => {
   const worker = await read('../src/worker.js');
   assert.ok(worker.includes("WHERE provider_type='doctor' AND (user_id=? OR lower(email)=lower(?)) ORDER BY CASE WHEN user_id=? THEN 0 ELSE 1 END LIMIT 1"));
