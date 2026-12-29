@@ -55,8 +55,8 @@ test('Doctor discovery contains only one clinic filter panel and keeps the direc
 
 test('Doctor workspace hidden sections override full-width display rules', async () => {
   const workspace = await read('../public/doctor-dashboard.js');
-  assert.match(workspace, /#doctorWorkspaceShell #dwWorkspaceContent>\\.dw-panel\\[data-dw-section\\]\\[hidden\\]\\{display:none!important;visibility:hidden!important\\}/);
-  assert.match(workspace, /panel=>panel\\.hidden=panel\\.dataset\\.dwSection!==active/);
+  assert.match(workspace, /#doctorWorkspaceShell #dwWorkspaceContent>\.dw-panel\[data-dw-section\]\[hidden\]\{display:none!important;visibility:hidden!important\}/);
+  assert.match(workspace, /panel=>panel\.hidden=panel\.dataset\.dwSection!==active/);
 });
 
 test('Doctor workspace section panels are reparented as full-width direct children', async () => {
