@@ -76,3 +76,37 @@ test("Admin request list reloads saved coordination and patient tracking include
   const patientEnd = worker.indexOf('if(p==="/api/v1/account/applications"', patientStart);
   assert.ok(worker.slice(patientStart, patientEnd).includes("SELECT event_key,journey_label,note,created_at FROM service_lifecycle_events"));
 });
+
+test("Admin appointment decisions are added to the patient service journey", () => {
+  const start = worker.indexOf('if(p==="/api/v1/admin/requests/status"&&m==="POST"){');
+  const end = worker.indexOf('if(p==="/api/v1/admin/clinic-closures"', start);
+  const route = worker.slice(start, end);
+  assert.ok(route.includes('current.care_type!=="diagnostic"'));
+  assert.ok(route.includes('["accepted","confirmed","rejected"].includes(st)'));
+  assert.ok(route.includes('label=({accepted:"Accepted",confirmed:"Confirmed",rejected:"Rejected"})[st]'));
+  assert.ok(route.includes("INSERT INTO service_lifecycle_events"));
+  assert.ok(route.includes('WHERE changes()=1'));
+});
+
+test("Prescription issuance is tracked and patient request list exposes the latest version", () => {
+  const start = worker.indexOf('if(p==="/api/v1/account/provider/consultation/complete"&&m==="POST"){');
+  const end = worker.indexOf('if(p==="/api/v1/account/provider/request-status"', start);
+  const route = worker.slice(start, end);
+  assert.ok(route.includes("INSERT INTO service_lifecycle_events"));
+  assert.ok(route.includes('"Prescription Issued"'));
+  assert.ok(route.includes('"Prescription Updated"'));
+  const patientStart = worker.indexOf('if(p==="/api/v1/account/requests"&&m==="GET"){');
+  const patientEnd = worker.indexOf('if(p==="/api/v1/account/applications"', patientStart);
+  assert.ok(worker.slice(patientStart, patientEnd).includes("(SELECT MAX(tv.version) FROM telemedicine_record_versions tv WHERE tv.request_ref=sr.reference) prescription_version"));
+});
+
+test("Patient prescription retrieval remains account-owner protected and secure-link revocable", () => {
+  const accountStart = worker.indexOf('if(p==="/api/v1/account/prescription"&&m==="GET"){');
+  const accountEnd = worker.indexOf('if(p==="/api/v1/prescription/access"&&m==="GET"){', accountStart);
+  const accountRoute = worker.slice(accountStart, accountEnd);
+  assert.ok(accountRoute.includes("sr.patient_user_id=?"));
+  const linkStart = accountEnd;
+  const linkEnd = worker.indexOf('if(p==="/api/v1/admin/prescription"', linkStart);
+  const linkRoute = worker.slice(linkStart, linkEnd);
+  assert.ok(linkRoute.includes("access_token_hash=? AND revoked_at IS NULL"));
+});
