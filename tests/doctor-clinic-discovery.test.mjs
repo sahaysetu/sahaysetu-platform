@@ -49,7 +49,9 @@ test("compact clinic doctor selection opens a profile and booking requires an ex
   assert.match(app, /doctor-profile-expanded/);
   assert.match(app, /openDoctorBooking\(doctor,clinic\.id\)/);
   assert.match(app, /function openDoctorBooking\(index,selectedClinicId=''/);
-  assert.match(app, /clinic\.value=selectedClinicId/);
+  assert.match(app, /data-clinic-select/);
+  assert.match(app, /Only clinics affiliated with/);
+  assert.doesNotMatch(app, /clinic\.value=selectedClinicId/);
 });
 
 test("Doctor discovery keeps direct specialty and doctor search while adding clinic search responsively", () => {
