@@ -595,7 +595,7 @@ async function saveDoctorProfilePhoto(button,remove=false){
    const picker=document.createElement('input');
    picker.type='file';picker.accept='image/*';if(camera)picker.setAttribute('capture','environment');
    picker.setAttribute('aria-label',camera?'Take Doctor profile photo':'Choose Doctor profile photo');
-   picker.style.cssText='position:fixed;left:-10000px;top:0;width:1px;height:1px;opacity:0';
+   picker.style.cssText='position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;z-index:2147483647';
    document.body.append(picker);closeSelector();
    let handled=false;
    const cleanup=()=>{picker.removeEventListener('change',onChange);picker.removeEventListener('cancel',onCancel);picker.remove();};
@@ -618,7 +618,8 @@ async function saveDoctorProfilePhoto(button,remove=false){
    };
    picker.addEventListener('change',onChange,{once:true});
    picker.addEventListener('cancel',onCancel,{once:true});
-   picker.click();
+   try{if(typeof picker.showPicker==='function')picker.showPicker();else picker.click();}
+   catch(_){try{picker.click()}catch(error){cleanup();status.textContent='Your browser could not open the photo picker. Please use Chrome and try again.';}}
   };
  });
 }
