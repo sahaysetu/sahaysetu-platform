@@ -199,13 +199,13 @@ test('Doctor date-specific extra sessions accept independent slot, capacity and 
   assert.match(engine, /extra\.slot_capacity/);
 });
 
-test('Doctor workspace has one five-destination navigation and a combined appointment workspace', async () => {
+test('Doctor workspace separates seven owned navigation destinations', async () => {
   const workspace = await read('../public/doctor-dashboard.js');
   const bootstrap = await read('../public/doctor-dashboard.js');
-  assert.match(workspace, /const nav=\[\['overview','Overview'\],\['appointments','Appointments'\],\['availability','Availability'\],\['profile','Professional profile'\],\['account','Account & security'\]\]/);
-  assert.doesNotMatch(workspace, /\['video','Video consultations'\]|\['notes','Clinical notes'\]/);
-  assert.match(workspace, /appointmentPanel\.append\(video\)/);
-  assert.match(workspace, /appointmentPanel\.append\(records\)/);
+  assert.match(workspace, /const nav=\[\['overview','Overview'\],\['appointments','Appointments'\],\['availability','Availability'\],\['video','Video appointments'\],\['clinical-notes','Clinical notes'\],\['profile','Professional profile'\],\['account','Account & security'\]\]/);
+  assert.match(workspace, /\['video','#doctorTelemedicinePanel'\]/);\n  assert.match(workspace, /\['clinical-notes','#doctorEncounterPanel'\]/);\n  assert.match(workspace, /'video','clinical-notes'/);
+  assert.doesNotMatch(workspace, /appointmentPanel\.append\(video\)/);
+  assert.doesNotMatch(workspace, /appointmentPanel\.append\(records\)/);
   assert.match(workspace, /appointmentPanelNode\.querySelectorAll\('\.doctor-appointment-card, \[data-doctor-consultation-card\]'\)/);
   assert.match(workspace, /\['in_person','audio'\]/);
   assert.match(bootstrap, /\['in_person','audio'\]/);
