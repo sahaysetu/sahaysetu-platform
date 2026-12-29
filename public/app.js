@@ -40,8 +40,9 @@ function openDoctorBooking(index,selectedClinicId=''){
   stage.querySelectorAll('[data-care-type]').forEach(b=>b.addEventListener('click',()=>{state.careType=b.dataset.careType;if(state.careType==='video'){state.clinic=null;showBookingForm()}else loadClinics()}));
  }
  async function loadClinics(){
+  if(state.clinics.length){showClinics();return;}
   stage.innerHTML='<p class="muted">Loading affiliated clinics…</p>';
-  try{const d=await api('/api/v1/doctors/'+encodeURIComponent(doctor.id)+'/clinics');state.clinics=d.clinics||[];showClinics();}
+  try{const d=await api('/api/v1/doctors/'+encodeURIComponent(doctor.id)+'/clinics');state.clinics=d.clinics||[];doctor.telemedicine_fee_paise=d.telemedicine_fee_paise;doctor.telemedicine_enabled=d.telemedicine_enabled;showClinics();}
   catch(error){stage.innerHTML='<p class="form-message error">'+esc(error.message)+'</p><button type="button" class="btn light" data-back>Back</button>';stage.querySelector('[data-back]').addEventListener('click',showChoice);}
  }
  function showClinics(){
@@ -87,7 +88,7 @@ function openDoctorBooking(index,selectedClinicId=''){
   stage.querySelector('[data-edit]').addEventListener('click',showBookingForm);
   stage.querySelector('[data-confirm]').addEventListener('click',async e=>{const button=e.currentTarget;button.disabled=true;try{const payload={...p};const d=await api('/api/v1/requests',{method:'POST',headers:accountHeaders(),body:JSON.stringify(payload)});const msgEl=$('#doctorBookingSubmitMessage');msg(msgEl,'Appointment request received. Reference: '+d.reference,true);button.textContent='Booking submitted';stage.querySelector('[data-edit]').disabled=true;}catch(error){button.disabled=false;apiError($('#doctorBookingSubmitMessage'),error);}});
  }
- showChoice();
+ (async()=>{try{const d=await api('/api/v1/doctors/'+encodeURIComponent(doctor.id)+'/clinics');state.clinics=d.clinics||[];doctor.telemedicine_fee_paise=d.telemedicine_fee_paise;doctor.telemedicine_enabled=d.telemedicine_enabled;}catch{}showChoice();})();
 }
 function openClinicDoctorProfile(clinicId,doctorId){
  const clinic=(clinicDirectoryItems||[]).find(c=>String(c.id)===String(clinicId));const doctor=clinic?.doctors?.find(d=>String(d.id)===String(doctorId));if(!clinic||!doctor)return;
