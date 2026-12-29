@@ -17,7 +17,7 @@ test('unified lifecycle migration is additive and preserves existing service rec
 const worker = readFileSync(new URL('../src/worker.js', import.meta.url), 'utf8');
 const patient = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
 const admin = readFileSync(new URL('../public/admin-centre.js', import.meta.url), 'utf8');
-const doctor = readFileSync(new URL('../public/doctor-workspace.js', import.meta.url), 'utf8');
+const doctor = readFileSync(new URL('../public/doctor-dashboard.js', import.meta.url), 'utf8');
 const laboratory = readFileSync(new URL('../public/laboratory-dashboard.js', import.meta.url), 'utf8');
 
 test('provider journey milestones are recorded with role-scoped ownership checks', () => {
