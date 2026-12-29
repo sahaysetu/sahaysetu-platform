@@ -657,6 +657,15 @@ async function boot(){
   }
  }finally{busy=false}
 }
+// Capture Doctor photo actions at document level so workspace reparenting or
+// other dashboard click handlers cannot swallow the upload entry-point.
+document.addEventListener('click',event=>{
+ const target=event.target instanceof Element?event.target:null;
+ const upload=target?.closest('#doctorProfilePhotoControl [data-doctor-profile-photo-upload]');
+ if(upload){event.preventDefault();event.stopImmediatePropagation();void saveDoctorProfilePhoto(upload,false);return;}
+ const remove=target?.closest('#doctorProfilePhotoControl [data-doctor-profile-photo-remove]');
+ if(remove){event.preventDefault();event.stopImmediatePropagation();void saveDoctorProfilePhoto(remove,true);}
+},true);
 document.addEventListener('submit',async event=>{
  const form=event.target;
  const encounter=form.closest('[data-encounter-ref]');if(encounter){event.preventDefault();const button=form.querySelector('[type=submit]');button.disabled=true;try{const payload=Object.fromEntries(new FormData(form));payload.reference=form.dataset.encounterRef;await request('/api/v1/account/provider/encounter',{method:'POST',body:JSON.stringify(payload)});form.querySelector('.form-message').textContent='Clinical note saved.'}catch(e){form.querySelector('.form-message').textContent=e.message}finally{button.disabled=false}}
