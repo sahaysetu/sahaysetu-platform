@@ -321,7 +321,7 @@ test("Doctor-only runtime modules are isolated from the patient homepage", () =>
   assert.doesNotMatch(html, /doctor-workspace\.js/);
   assert.doesNotMatch(html, /doctor-clinic-workspace\.js/);
   assert.doesNotMatch(html, /telemedicine\.js/);
-  assert.match(doctorPage, /doctor-workspace\.js/);
+  assert.match(doctorPage, /doctor-dashboard\.js\?v=integrated-doctor-dashboard-20261230-1/);
 });
 
 test("Doctor sidebar sections isolate their own content across all Doctor runtime modules", () => {
