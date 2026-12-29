@@ -55,9 +55,9 @@ test('Doctor discovery contains only one clinic filter panel and keeps the direc
 
 test('Doctor workspace shell overrides the retired shared grid and restores a visible content header', async () => {
   const workspace = await read('../public/doctor-dashboard.js');
-  assert.match(workspace, /body\\.doctor-dashboard-mode #doctorWorkspaceShell #doctorOperations\\{display:block!important;grid-template-columns:none!important/);
-  assert.match(workspace, /#doctorWorkspaceShell \\.dw-top\\{display:flex!important;visibility:visible!important;opacity:1!important/);
-  assert.match(workspace, /#doctorWorkspaceShell #dwWorkspaceContent>\\.dw-panel\\[data-dw-section="overview"\\]\\{display:block!important;visibility:visible!important/);
+  assert.ok(workspace.includes('body.doctor-dashboard-mode #doctorWorkspaceShell #doctorOperations{display:block!important;grid-template-columns:none!important'));
+  assert.ok(workspace.includes('#doctorWorkspaceShell .dw-top{display:flex!important;visibility:visible!important;opacity:1!important'));
+  assert.ok(workspace.includes('#doctorWorkspaceShell #dwWorkspaceContent>.dw-panel[data-dw-section="overview"]{display:block!important;visibility:visible!important'));
 });
 
 test('Doctor workspace hidden sections override full-width display rules', async () => {
