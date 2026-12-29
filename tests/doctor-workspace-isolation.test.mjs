@@ -31,6 +31,20 @@ test('retired Doctor browser endpoints are not exposed and workspace modules sta
   assert.match(html, /<script[^>]+src=["']\/app\.js/);
 });
 
+test('Doctor profile photo follows the Admin native picker and shared cropper flow', async () => {
+  const doctor = await read('../public/doctor-dashboard.js');
+  assert.ok(doctor.includes("picker.addEventListener('change',()=>resolve(picker.files?.[0]||null),{once:true})"));
+  assert.ok(doctor.includes('picker.click();});'));
+  assert.ok(doctor.includes('window.SahaysetuProfilePhoto.crop(file)'));
+  assert.ok(doctor.includes('/api/v1/account/provider/profile-photo'));
+});
+
+test('Doctor photo endpoint resolves linked ID or matching account email without relaxing Doctor authorization', async () => {
+  const worker = await read('../src/worker.js');
+  assert.ok(worker.includes("WHERE provider_type='doctor' AND (user_id=? OR lower(email)=lower(?)) ORDER BY CASE WHEN user_id=? THEN 0 ELSE 1 END LIMIT 1"));
+  assert.ok(worker.includes('if(user.role!=="doctor")return json({ok:false,message:"Doctor accounts only."},403)'));
+});
+
 test('Admin provider directory retains Doctor photo upload, removal and saved-photo preview', async () => {
   const admin = await read('../public/admin-centre.js');
   const html = await read('../public/admin.html');
@@ -71,7 +85,7 @@ test('Doctor workspace section panels are reparented as full-width direct childr
   assert.match(workspace, /node\.parentNode\.insertBefore\(panel,node\);panel\.append\(node\);\s*content\.append\(panel\)/);
   assert.match(workspace, /#dwWorkspaceContent>\.dw-panel\[data-dw-section\]\{display:block!important;position:relative!important;float:none!important;box-sizing:border-box!important;width:100%!important;max-width:none!important;min-width:0!important;flex:none!important;grid-column:1\/-1!important/);
   const html = await read('../public/doctor-dashboard.html');
-  assert.match(html, /doctor-dashboard\.js\?v=doctor-dashboard-photo-picker-20261229-7/);
+  assert.match(html, /doctor-dashboard\.js\?v=doctor-dashboard-photo-save-20261229-8/);
 });
 
 test('Doctor workspace keeps its header compact and profile photo editor full width in landscape', async () => {
@@ -104,7 +118,7 @@ test('the canonical Doctor dashboard loads the shared availability engine before
   const bundle = await read('../public/doctor-dashboard.js');
   assert.equal((html.match(/<script[^>]+src=/g)||[]).length,2,'Doctor page loads one shared availability module and one integrated dashboard controller');
   assert.ok(html.indexOf('src="/doctor-clinic-workspace.js')<html.indexOf('src="/doctor-dashboard.js'), 'availability engine must load before dashboard controller');
-  assert.ok(html.includes('src="/doctor-dashboard.js?v=doctor-dashboard-photo-picker-20261229-7"'));
+  assert.ok(html.includes('src="/doctor-dashboard.js?v=doctor-dashboard-photo-save-20261229-8"'));
   for (const marker of ['profile-photo-upload.js','doctor-api.js','doctor-workspace.js','telemedicine.js','doctor-dashboard-bootstrap.js']) {
     assert.ok(bundle.includes('Integrated Doctor Dashboard module: public/'+marker), marker+' must be integrated into the bundle');
   }
