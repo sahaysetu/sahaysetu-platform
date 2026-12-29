@@ -28,6 +28,7 @@ body{margin:0;background:#f4f7fb;color:#18384b;font-family:Inter,ui-sans-serif,s
 #doctorOperations .doctor-workspace-section{background:#fff;border:1px solid #e0e8ee;border-radius:14px;padding:18px;margin:14px 0}
 #doctorWorkspaceRefreshStatus{font-size:11px;color:#82919b;margin-top:12px}
 #doctorTelemedicineRequests,#doctorEncounterForms,#doctorSecurityContent{min-width:0}
+#doctorSecurityPanel{background:#fff;border:1px solid #e0e8ee;border-radius:14px;padding:18px;margin:14px auto;max-width:1100px}
 </style>
 </head>
 <body class="doctor-standalone">
@@ -69,12 +70,13 @@ body{margin:0;background:#f4f7fb;color:#18384b;font-family:Inter,ui-sans-serif,s
 <div class="doctor-section-heading"><div><p class="eyebrow">CLINICAL DOCUMENTATION</p><h4>Clinical notes</h4></div></div>
 <div id="doctorEncounterForms"></div>
 </section>
+
+</div>
 <section id="doctorSecurityPanel" class="doctor-workspace-section">
 <div class="doctor-section-heading"><div><p class="eyebrow">ACCOUNT</p><h4>Account &amp; security</h4></div></div>
 <p class="muted">Your Doctor workspace is protected by your authenticated account session. Contact SAHAYSETU Admin for account-detail corrections or access assistance.</p>
 <div id="doctorSecurityContent"></div>
 </section>
-</div>
 </main>
 <script src="/doctor-api.js?v=doctor-account-security-20261229-7" defer></script>
 <script src="/doctor-clinic-workspace.js?v=doctor-account-security-20261229-7" defer></script>
