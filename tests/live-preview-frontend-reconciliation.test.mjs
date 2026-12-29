@@ -451,7 +451,7 @@ test("Doctor consultations use a dedicated appointment journey and never show di
   const end = app.indexOf("function diagnosticProgressLabel(", start);
   assert.ok(start >= 0 && end > start, "dedicated Doctor appointment journey must exist");
   const renderer = app.slice(start, end);
-  for (const label of ["Appointment Requested", "Awaiting Confirmation", "Confirmed", "Rejected", "Rescheduled", "Appointment Completed", "Rescheduling note"]) {
+  for (const label of ["Appointment Requested", "Awaiting decision", "Confirmed", "Rejected", "Rescheduled", "Appointment Completed", "Rescheduling note"]) {
     assert.ok(renderer.includes(label), "Doctor journey missing " + label);
   }
   assert.ok(!renderer.includes("Admin Coordination"), "patient Doctor appointment journey must not expose internal Admin coordination");
