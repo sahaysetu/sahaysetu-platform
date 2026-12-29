@@ -427,6 +427,23 @@ test("patient diagnostic timelines use only the approved Home Collection and Cen
 });
 
 
+test("Doctor booking tracking displays Doctor Appointment, doctor identity and consultation type instead of raw care_type", () => {
+  const trackStart = app.indexOf("$('#trackForm').addEventListener('submit'");
+  const trackEnd = app.indexOf("function doctorAppointmentJourneyMarkup(", trackStart);
+  const tracking = app.slice(trackStart, trackEnd);
+  assert.ok(tracking.includes("doctorBooking?'Doctor Appointment'"));
+  assert.ok(tracking.includes("item.doctor_name"));
+  assert.ok(tracking.includes("Teleconsultation (Video)"));
+  assert.ok(tracking.includes("In-clinic Consultation"));
+  const accountStart = app.indexOf("function renderAccountRequests(");
+  const accountEnd = app.indexOf("function formatSavedAddress(", accountStart);
+  const account = app.slice(accountStart, accountEnd);
+  assert.ok(account.includes("doctorBooking?'Doctor Appointment'"));
+  assert.ok(account.includes("r.doctor_name"));
+  assert.ok(worker.includes("dp.name doctor_name,dp.specialty doctor_specialty"));
+  assert.ok(worker.includes("LEFT JOIN providers dp ON dp.id=sr.provider_id AND dp.provider_type='doctor'"));
+});
+
 test("Doctor consultations use a dedicated appointment journey and never show diagnostic milestones or duplicate generic history", () => {
   const start = app.indexOf("function doctorAppointmentJourneyMarkup(");
   const end = app.indexOf("function diagnosticProgressLabel(", start);
