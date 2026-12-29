@@ -9,9 +9,10 @@ const journey = readFileSync(new URL("../public/journey-track.js", import.meta.u
 const css = readFileSync(new URL("../public/styles.css", import.meta.url), "utf8");
 const mobileNavigation = readFileSync(new URL("../public/mobile-navigation.js", import.meta.url), "utf8");
 const worker = readFileSync(new URL("../src/worker.js", import.meta.url), "utf8");
-const doctorWorkspace = readFileSync(new URL("../public/doctor-dashboard.js", import.meta.url), "utf8");
+const integratedDoctor = readFileSync(new URL("../public/doctor-dashboard.js", import.meta.url), "utf8");
+const doctorWorkspace = integratedDoctor.slice(integratedDoctor.indexOf("/* ===== Integrated Doctor Dashboard module: public/doctor-workspace.js ===== */"), integratedDoctor.indexOf("/* ===== Integrated Doctor Dashboard module: public/telemedicine.js ===== */"));
 const doctorPageHtml = readFileSync(new URL("../public/doctor-dashboard.html", import.meta.url), "utf8");
-const doctorPageBootstrap = readFileSync(new URL("../public/doctor-dashboard.js", import.meta.url), "utf8");
+const doctorPageBootstrap = integratedDoctor.slice(integratedDoctor.indexOf("/* ===== Integrated Doctor Dashboard module: public/doctor-dashboard-bootstrap.js ===== */"));
 const laboratoryPageHtml = readFileSync(new URL("../public/laboratory-dashboard.html", import.meta.url), "utf8");
 const laboratoryPageController = readFileSync(new URL("../public/laboratory-dashboard.js", import.meta.url), "utf8");
 const laboratoryPage = laboratoryPageHtml + "\\n" + laboratoryPageController;
