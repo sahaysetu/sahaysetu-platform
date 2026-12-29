@@ -1094,6 +1094,9 @@ button.doctor-clinic-book:hover,button.doctor-clinic-book:focus-visible{backgrou
 .doctor-card-qualification{font-size:11px;color:#637981;line-height:1.5;min-height:18px}
 .doctor-card-location{font-size:12px;color:#405d68;line-height:1.4}
 .doctor-card-clinic-count{font-size:10px;color:#71838b}
+.doctor-card-special-interest{font-size:11px;color:#536f79;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.doctor-card-fees{display:grid;grid-template-columns:1fr 1fr;gap:5px;font-size:10px;font-weight:750;color:#16756e;line-height:1.4}
+.doctor-card-fees span{min-width:0;padding:5px 7px;border-radius:7px;background:#eef7f5}
 .doctor-card-cta{display:flex;justify-content:space-between;align-items:center;width:100%;padding:13px 18px;border:0;border-top:1px solid #e4eded;background:#f7fbfa;color:#16766e;font-size:13px;font-weight:850;cursor:pointer}
 .doctor-card-cta:hover{background:#eaf5f3}
 .doctor-carousel-arrow{position:absolute;top:42%;z-index:2;width:38px;height:38px;border:1px solid #d7e5e5;border-radius:50%;background:#fff;color:var(--navy);font-size:25px;line-height:1;box-shadow:0 4px 12px #173d5015;cursor:pointer;display:grid;place-items:center}
