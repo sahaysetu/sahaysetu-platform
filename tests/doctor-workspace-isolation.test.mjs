@@ -82,13 +82,13 @@ test('the canonical Doctor dashboard loads the shared availability engine before
   const bundle = await read('../public/doctor-dashboard.js');
   assert.equal((html.match(/<script[^>]+src=/g)||[]).length,2,'Doctor page loads one shared availability module and one integrated dashboard controller');
   assert.ok(html.indexOf('src="/doctor-clinic-workspace.js')<html.indexOf('src="/doctor-dashboard.js'), 'availability engine must load before dashboard controller');
-  assert.match(html, /src="\\/doctor-dashboard\\.js\\?v=integrated-doctor-dashboard-20261230-2"/);
+  assert.ok(html.includes('src="/doctor-dashboard.js?v=integrated-doctor-dashboard-20261230-2"'));
   for (const marker of ['profile-photo-upload.js','doctor-api.js','doctor-workspace.js','telemedicine.js','doctor-dashboard-bootstrap.js']) {
     assert.ok(bundle.includes('Integrated Doctor Dashboard module: public/'+marker), marker+' must be integrated into the bundle');
   }
-  assert.doesNotMatch(bundle, /Integrated Doctor Dashboard module: public\\/doctor-clinic-workspace\\.js/);
+  assert.equal(bundle.includes('Integrated Doctor Dashboard module: public/doctor-clinic-workspace.js'), false);
   const clinic = await read('../public/doctor-clinic-workspace.js');
-  assert.match(clinic, /window\\.loadDoctorClinicWorkspace=async function/);
+  assert.ok(clinic.includes('window.loadDoctorClinicWorkspace=async function'));
   assert.ok(bundle.indexOf('public/profile-photo-upload.js')<bundle.indexOf('public/doctor-dashboard-bootstrap.js'));
   assert.ok(bundle.indexOf('public/doctor-api.js')<bundle.indexOf('public/doctor-workspace.js'));
   assert.ok(bundle.indexOf('public/doctor-workspace.js')<bundle.indexOf('public/doctor-dashboard-bootstrap.js'));
