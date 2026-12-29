@@ -3,6 +3,14 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const read = path => readFile(new URL(path, import.meta.url), 'utf8');
+const readDoctorModule = async name => {
+  const bundle = await read('../public/doctor-dashboard.js');
+  const marker = '/* ===== Integrated Doctor Dashboard module: public/' + name + ' ===== */';
+  const start = bundle.indexOf(marker);
+  assert.ok(start >= 0, 'integrated module exists: ' + name);
+  const next = bundle.indexOf('/* ===== Integrated Doctor Dashboard module: ', start + marker.length);
+  return bundle.slice(start, next < 0 ? bundle.length : next);
+};
 
 test('Doctor-only workspace modules are isolated from the patient homepage', async () => {
   const html = await read('../public/index.html');
