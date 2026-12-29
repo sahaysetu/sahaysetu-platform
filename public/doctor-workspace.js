@@ -43,7 +43,7 @@ const css=[
 '#doctorWorkspaceShell [data-consultation-form] .form-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px!important;width:100%!important;min-width:0!important;}',
 '#doctorWorkspaceShell [data-consultation-form] .form-grid>*{min-width:0!important;}',
 '#doctorWorkspaceShell [data-consultation-form] .form-grid .wide{grid-column:1/-1!important;}',
-'@media(max-width:600px){#doctorWorkspaceShell [data-consultation-form] .form-grid{grid-template-columns:minmax(0,1fr)!important}#doctorWorkspaceShell [data-consultation-form] .form-grid .wide{grid-column:auto!important}}'
+'@media(max-width:600px){#doctorWorkspaceShell [data-consultation-form] .form-grid{grid-template-columns:minmax(0,1fr)!important}#doctorWorkspaceShell [data-consultation-form] .form-grid .wide{grid-column:auto!important}}',
 '#doctorWorkspaceShell .doctor-inclinic-popup{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:18px;background:rgba(8,32,43,.62)}#doctorWorkspaceShell .doctor-inclinic-popup[hidden]{display:none!important}#doctorWorkspaceShell .doctor-inclinic-dialog{width:min(620px,100%);max-height:85vh;overflow:auto;background:#fff;border-radius:18px;padding:24px}',
 ].join('');
 const style=document.createElement('style');style.id='doctorWorkspaceStyles';style.textContent=css;if(!$('#doctorWorkspaceStyles'))document.head.append(style);
