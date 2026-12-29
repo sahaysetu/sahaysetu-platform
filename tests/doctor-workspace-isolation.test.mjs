@@ -31,18 +31,18 @@ test('retired Doctor browser endpoints are not exposed and workspace modules sta
   assert.match(html, /<script[^>]+src=["']\/app\.js/);
 });
 
-test('Doctor profile photo uses only its own source selector, camera/gallery picker, cropper and authenticated save API', async () => {
+test('Doctor profile photo uses one delegated click path and a native mobile picker, cropper and authenticated save API', async () => {
   const doctor = await read('../public/doctor-dashboard.js');
   const html = await read('../public/doctor-dashboard.html');
-  assert.match(doctor,/async function cropDoctorWorkspacePhoto\(file\)/);
-  assert.ok(doctor.includes('Choose profile photo'));
-  assert.ok(doctor.includes('Choose from photos'));
-  assert.ok(doctor.includes('Take a photo'));
-  assert.ok(doctor.includes("picker.setAttribute('capture','environment')"));
+  assert.match(doctor,/async function cropDoctorWorkspacePhoto\\(file\\)/);
+  assert.ok(doctor.includes("picker.type='file';picker.accept='image/*'"));
+  assert.ok(doctor.includes("picker.showPicker()"));
+  assert.ok(doctor.includes('picker.click()'));
   assert.ok(doctor.includes("picker.addEventListener('change',onChange,{once:true})"));
   assert.ok(doctor.includes("picker.addEventListener('cancel',onCancel,{once:true})"));
   assert.ok(doctor.includes('cropDoctorWorkspacePhoto(file)'));
   assert.ok(doctor.includes('/api/v1/account/provider/profile-photo'));
+  assert.equal(doctor.includes('Choose profile photo'),false,'The redundant custom source dialog must stay removed');
   assert.equal(doctor.includes('SahaysetuProfilePhoto'),false,'Doctor must not call the retired shared Admin photo workflow');
   assert.equal(html.includes('profile-photo-upload.js'),false,'Doctor HTML must not load the shared Admin cropper');
 });
