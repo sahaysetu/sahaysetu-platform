@@ -57,7 +57,8 @@ test('patient account history and reference tracking expose journey and refund s
 
 test('Doctor and Diagnostic Centre interfaces expose the agreed service journey actions', () => {
   assert.match(doctor, /data-doctor-appointment-done/);
-  assert.match(doctor, /data-doctor-reschedule/);
+  assert.doesNotMatch(doctor, /data-doctor-reschedule/);
+  assert.match(admin, /data-admin-reschedule/);
   assert.match(doctor, /data-doctor-service-not-completed/);
   assert.match(laboratory, /data-service-not-completed/);
   assert.match(laboratory, /Report Ready/);
