@@ -118,7 +118,8 @@ test('Doctor profile photo upload uses the shared cropper and existing authentic
 test('the canonical Doctor dashboard loads the shared availability engine before its integrated controller', async () => {
   const html = await read('../public/doctor-dashboard.html');
   const bundle = await read('../public/doctor-dashboard.js');
-  assert.equal((html.match(/<script[^>]+src=/g)||[]).length,2,'Doctor page loads one shared availability module and one integrated dashboard controller');
+  assert.equal((html.match(/<script[^>]+src=/g)||[]).length,3,'Doctor page loads shared availability, photo cropper and integrated dashboard controller');
+  assert.ok(html.indexOf('src="/profile-photo-upload.js')<html.indexOf('src="/doctor-dashboard.js'), 'shared photo cropper must load before dashboard controller');
   assert.ok(html.indexOf('src="/doctor-clinic-workspace.js')<html.indexOf('src="/doctor-dashboard.js'), 'availability engine must load before dashboard controller');
   assert.ok(html.includes('src="/doctor-dashboard.js?v=doctor-dashboard-photo-save-20261229-8"'));
   for (const marker of ['profile-photo-upload.js','doctor-api.js','doctor-workspace.js','telemedicine.js','doctor-dashboard-bootstrap.js']) {
