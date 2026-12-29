@@ -34,7 +34,7 @@ test('retired Doctor browser endpoints are not exposed and workspace modules sta
 test('Doctor profile photo uses only its own source selector, camera/gallery picker, cropper and authenticated save API', async () => {
   const doctor = await read('../public/doctor-dashboard.js');
   const html = await read('../public/doctor-dashboard.html');
-  assert.match(doctor,/async function cropDoctorWorkspacePhoto\\(file\\)/);
+  assert.match(doctor,/async function cropDoctorWorkspacePhoto\(file\)/);
   assert.ok(doctor.includes('Choose profile photo'));
   assert.ok(doctor.includes('Choose from photos'));
   assert.ok(doctor.includes('Take a photo'));
