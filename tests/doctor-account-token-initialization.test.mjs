@@ -12,7 +12,7 @@ const worker = readFileSync(new URL("../src/worker.js", import.meta.url), "utf8"
 test("Doctor dashboard is an isolated page, not a cloned patient/Admin homepage", () => {
   assert.match(page, /id="doctorWorkspaceRoot"/);
   assert.match(page, /id="doctorOperations"/);
-  assert.match(page, /doctor-dashboard-bootstrap\.js/);
+  assert.match(page, /doctor-dashboard\\.js\\?v=integrated-doctor-dashboard-20261230-1/);
   assert.match(page, /doctor-workspace\.js/);
   assert.match(page, /doctor-clinic-workspace\.js/);
   assert.doesNotMatch(page, /src="\/app\.js/);
