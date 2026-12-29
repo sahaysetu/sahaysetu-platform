@@ -20,6 +20,12 @@ function setIdentity(user){
  window.accountUser=window.sahaysetuAccountUser;
 }
 function ensureDoctorAccountStyles(){
+ if(!document.getElementById('doctorProfilePhotoStyles')){
+  const photoStyle=document.createElement('style');photoStyle.id='doctorProfilePhotoStyles';
+  photoStyle.textContent='#doctorProfilePhotoControl{margin-top:16px}.doctor-profile-photo-editor{display:flex;align-items:center;gap:16px;padding:16px;border:1px solid #dce8e8;border-radius:14px;background:#fff}.doctor-profile-photo-current{display:grid;place-items:center;flex:0 0 92px;width:92px;height:92px;overflow:hidden;border-radius:50%;background:#e7f3f0;color:#167e78;font-size:24px;font-weight:800}.doctor-profile-photo-current img{width:100%;height:100%;object-fit:cover}.doctor-profile-photo-copy{min-width:0}.doctor-profile-photo-copy>b{color:#193b4c}.doctor-profile-photo-copy p{margin:5px 0 10px;color:#687d8b;font-size:12px;line-height:1.5}.doctor-profile-photo-actions{display:flex;gap:8px;flex-wrap:wrap}.doctor-profile-photo-status{min-height:16px;margin-bottom:0!important}@media(max-width:520px){.doctor-profile-photo-editor{align-items:flex-start;gap:12px;padding:12px}.doctor-profile-photo-current{flex-basis:68px;width:68px;height:68px;font-size:19px}.doctor-profile-photo-actions .btn{min-height:38px}}';
+  document.head.append(photoStyle);
+ }
+
  if(document.getElementById('doctorAccountSecurityStyles'))return;
  const style=document.createElement('style');style.id='doctorAccountSecurityStyles';
  style.textContent='#doctorSecurityContent .doctor-account-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}#doctorSecurityContent .doctor-account-tools>.account-list-item{min-width:0;margin:0;padding:16px;border:1px solid #e1e9ee;border-radius:12px;background:#fff}#doctorSecurityContent .doctor-account-tools h4{margin:0 0 8px;color:#18384b}#doctorSecurityContent .doctor-account-tools .muted{font-size:13px;line-height:1.55;color:#687d8b}#doctorSecurityContent .doctor-account-form{display:grid;gap:10px}#doctorSecurityContent .doctor-account-form label{display:grid;gap:5px;font-size:13px;font-weight:650;color:#294657}#doctorSecurityContent .doctor-account-form input{width:100%;min-width:0;padding:10px 12px;border:1px solid #d6e1e8;border-radius:8px;font:inherit}#doctorSecurityContent .doctor-account-form small{color:#687d8b;line-height:1.5}#doctorSecurityContent .doctor-account-tools .form-message{font-size:12px;line-height:1.5;overflow-wrap:anywhere}#doctorSecurityContent .doctor-account-closure{border-color:#ead9d9!important}#doctorSecurityContent .doctor-account-closure button{border-color:#c98a8a;color:#923d3d}@media(max-width:760px){#doctorSecurityContent .doctor-account-tools{grid-template-columns:minmax(0,1fr)}}';
@@ -79,6 +85,7 @@ function renderAccount(user){
 async function loadOperationalData(){
  const d=await request('/api/v1/account/provider');
  const provider=d.provider||null,application=d.application||null,requests=Array.isArray(d.requests)?d.requests:[];
+ renderDoctorProfilePhoto(provider);
  const noteHost=$('#doctorEncounterForms');
  const noteDrafts=new Map();
  noteHost?.querySelectorAll('[data-encounter-ref]').forEach(form=>{const values={};[...form.elements].forEach(el=>{if(el.name)values[el.name]=el.value;});noteDrafts.set(form.dataset.encounterRef,values);});
@@ -109,6 +116,36 @@ async function loadOperationalData(){
 
 }
 function escapeHtml(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function renderDoctorProfilePhoto(provider){
+ const host=$('#doctorProfilePhotoControl');if(!host)return;
+ const photo=provider?.profile_photo_data||provider?.profile_photo_url||'';
+ const initials=String(provider?.name||'Doctor').trim().split(/\\s+/).map(x=>x[0]||'').slice(0,2).join('').toUpperCase();
+ host.innerHTML='<div class="doctor-profile-photo-editor"><div class="doctor-profile-photo-current">'+(photo?'<img src="'+escapeHtml(photo)+'" alt="Doctor profile photo">':'<span aria-hidden="true">'+escapeHtml(initials||'DR')+'</span>')+'</div><div class="doctor-profile-photo-copy"><b>Profile photo</b><p>Upload or replace the photo shown on your public Doctor profile and appointment cards. Your photo is cropped and compressed before saving.</p><div class="doctor-profile-photo-actions"><button type="button" class="btn primary small" data-doctor-profile-photo-upload>'+(photo?'Change photo':'Upload photo')+'</button>'+(photo?'<button type="button" class="btn light small" data-doctor-profile-photo-remove>Remove photo</button>':'')+'</div><p class="doctor-profile-photo-status" data-doctor-profile-photo-status role="status"></p></div></div>';
+}
+async function saveDoctorProfilePhoto(button,remove=false){
+ const host=$('#doctorProfilePhotoControl'),status=host?.querySelector('[data-doctor-profile-photo-status]');if(!host||!status)return;
+ let profilePhotoData='';
+ if(remove&&!confirm('Remove your profile photo?'))return;
+ if(!remove){
+  if(!window.SahaysetuProfilePhoto?.crop){status.textContent='Photo editor could not load. Refresh and try again.';return;}
+  const picker=document.createElement('input');picker.type='file';picker.accept='image/*';picker.hidden=true;document.body.append(picker);
+  const file=await new Promise(resolve=>{picker.addEventListener('change',()=>resolve(picker.files?.[0]||null),{once:true});picker.addEventListener('cancel',()=>resolve(null),{once:true});picker.click();});picker.remove();
+  if(!file)return;
+  try{profilePhotoData=await window.SahaysetuProfilePhoto.crop(file);if(!profilePhotoData)return;}catch(error){status.textContent=error.message;return;}
+ }
+ button.disabled=true;status.textContent=remove?'Removing photo…':'Saving cropped photo…';
+ try{
+  await request('/api/v1/account/provider/profile-photo',{method:'PATCH',body:JSON.stringify({profilePhotoData})});
+  status.textContent=remove?'Profile photo removed.':'Profile photo saved.';
+  await refresh();
+ }catch(error){status.textContent='Photo could not be saved: '+error.message;button.disabled=false;}
+}
+document.addEventListener('click',event=>{
+ const upload=event.target.closest('[data-doctor-profile-photo-upload]');
+ if(upload){saveDoctorProfilePhoto(upload,false);return;}
+ const remove=event.target.closest('[data-doctor-profile-photo-remove]');
+ if(remove)saveDoctorProfilePhoto(remove,true);
+});
 async function refresh(){if(refreshing)return;refreshing=true;const statusLine=$('#doctorWorkspaceRefreshStatus');try{await loadOperationalData();message('Your Doctor workspace is up to date.',true);if(statusLine)statusLine.textContent='Updated just now · operational data refreshed'}catch(e){message('Workspace data refresh failed: '+e.message);if(statusLine)statusLine.textContent='Appointments could not be refreshed: '+e.message}finally{refreshing=false}}
 window.sahaysetuDoctorRefresh=refresh;
 async function signOut(){
