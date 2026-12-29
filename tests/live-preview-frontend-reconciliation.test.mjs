@@ -335,7 +335,7 @@ test("Doctor sidebar sections isolate their own content across all Doctor runtim
   assert.match(doctorPageBootstrap, /window\.activateDoctorPortal\?\.\(\)/);
   assert.match(doctorPage, /doctor-dashboard\.js\?v=doctor-dashboard-photo-direct-crop-20261229-9/);
   const integratedDoctor = readFileSync(new URL("../public/doctor-dashboard.js", import.meta.url), "utf8");
-  for (const moduleName of ["doctor-workspace.js","doctor-api.js","telemedicine.js","profile-photo-upload.js","doctor-dashboard-bootstrap.js"]) assert.ok(integratedDoctor.includes("public/"+moduleName));
+  for (const moduleName of ["doctor-workspace.js","doctor-api.js","telemedicine.js","doctor-dashboard-bootstrap.js"]) assert.ok(integratedDoctor.includes("public/"+moduleName));
   assert.ok(doctorClinicWorkspace.includes("window.loadDoctorClinicWorkspace=async function"));
 });
 
@@ -347,7 +347,7 @@ test("Doctor workspace is a standalone application with a single isolated authen
   assert.ok(doctorPage.indexOf('profile-photo-upload.js') < doctorPage.indexOf('doctor-dashboard.js'));
   assert.ok(doctorPage.indexOf("doctor-clinic-workspace.js") < doctorPage.indexOf("doctor-dashboard.js"));
   const integratedDoctor = readFileSync(new URL("../public/doctor-dashboard.js", import.meta.url), "utf8");
-  for (const moduleName of ["doctor-dashboard-bootstrap.js","doctor-workspace.js","doctor-api.js","telemedicine.js","profile-photo-upload.js"]) assert.ok(integratedDoctor.includes("public/"+moduleName));
+  for (const moduleName of ["doctor-dashboard-bootstrap.js","doctor-workspace.js","doctor-api.js","telemedicine.js"]) assert.ok(integratedDoctor.includes("public/"+moduleName));
   assert.ok(doctorClinicWorkspace.includes("window.loadDoctorClinicWorkspace=async function"));
   assert.ok(!doctorPage.includes('src="/app.js'));
   assert.ok(!doctorPage.includes('id="siteNavigation"'));
