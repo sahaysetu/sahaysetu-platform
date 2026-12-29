@@ -41,7 +41,7 @@ async function loadOperationalData(){
  if(scheduleHint)scheduleHint.textContent='Open availability to load sessions';
  window.renderDoctorRequests?.(requests);
  window.renderDoctorTelemedicine?.(requests,provider);
- const consults=requests.filter(x=>['in_person','video'].includes(x.care_type)&&x.status==='confirmed');
+ const consults=requests.filter(x=>['in_person','audio'].includes(x.care_type)&&x.status==='confirmed');
  const notes=$('#doctorEncounterForms');
  if(notes){
   notes.innerHTML=consults.length?consults.map(x=>'<form class="encounter-form account-list-item" data-encounter-ref="'+escapeHtml(x.reference)+'"><b>Clinical note · '+escapeHtml(x.reference)+'</b><label>Consultation summary<textarea name="summary" required maxlength="3000"></textarea></label><label>Advice<textarea name="advice" maxlength="2000"></textarea></label><label>Follow-up<input name="followUp" maxlength="500"></label><button type="submit" class="btn primary small">Save clinical note</button><p class="form-message" aria-live="polite"></p></form>').join(''):'<p class="muted">No confirmed consultations need documentation yet.</p>';
