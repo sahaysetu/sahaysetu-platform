@@ -323,7 +323,7 @@ test("Doctor-only runtime modules are isolated from the patient homepage", () =>
   assert.doesNotMatch(html, /doctor-workspace\.js/);
   assert.doesNotMatch(html, /doctor-clinic-workspace\.js/);
   assert.doesNotMatch(html, /telemedicine\.js/);
-  assert.match(doctorPage, /doctor-dashboard\.js\?v=doctor-dashboard-layout-photo-fix-20261229-2/);
+  assert.match(doctorPage, /doctor-dashboard\.js\?v=doctor-dashboard-compact-workspace-20261229-3/);
 });
 
 test("Doctor sidebar sections isolate their own content across all Doctor runtime modules", () => {
@@ -333,7 +333,7 @@ test("Doctor sidebar sections isolate their own content across all Doctor runtim
   assert.match(doctorWorkspace, /\[data-dw-section\]\[hidden\]\{display:none!important/);
   assert.match(doctorWorkspace, /content\.querySelectorAll\('\[data-dw-section\]'\)\.forEach\(panel=>panel\.hidden=panel\.dataset\.dwSection!==active\)/);
   assert.match(doctorPageBootstrap, /window\.activateDoctorPortal\?\.\(\)/);
-  assert.match(doctorPage, /doctor-dashboard\.js\?v=doctor-dashboard-layout-photo-fix-20261229-2/);
+  assert.match(doctorPage, /doctor-dashboard\.js\?v=doctor-dashboard-compact-workspace-20261229-3/);
   const integratedDoctor = readFileSync(new URL("../public/doctor-dashboard.js", import.meta.url), "utf8");
   for (const moduleName of ["doctor-workspace.js","doctor-api.js","telemedicine.js","profile-photo-upload.js","doctor-dashboard-bootstrap.js"]) assert.ok(integratedDoctor.includes("public/"+moduleName));
   assert.ok(doctorClinicWorkspace.includes("window.loadDoctorClinicWorkspace=async function"));
@@ -342,7 +342,7 @@ test("Doctor sidebar sections isolate their own content across all Doctor runtim
 test("Doctor workspace is a standalone application with a single isolated authentication controller", () => {
   assert.ok(doctorPage.includes('id="doctorWorkspaceRoot"'));
   assert.ok(doctorPage.includes('id="doctorOperations"'));
-  assert.match(doctorPage, /doctor-dashboard\.js\?v=doctor-dashboard-layout-photo-fix-20261229-2/);
+  assert.match(doctorPage, /doctor-dashboard\.js\?v=doctor-dashboard-compact-workspace-20261229-3/);
   assert.equal((doctorPage.match(/<script[^>]+src=/g)||[]).length,2);
   assert.ok(doctorPage.indexOf("doctor-clinic-workspace.js") < doctorPage.indexOf("doctor-dashboard.js"));
   const integratedDoctor = readFileSync(new URL("../public/doctor-dashboard.js", import.meta.url), "utf8");
