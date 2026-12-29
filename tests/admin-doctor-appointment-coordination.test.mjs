@@ -119,3 +119,8 @@ test("Public booking tracking returns Admin explanation notes", () => {
 test("Patient appointment updates are announced accessibly in the live dashboard", () => {
   assert.ok(patient.includes('aria-live="polite"'));
 });
+
+test("Doctor teleconsultation patient details render as a concatenated card section", () => {
+  assert.ok(telemedicine.includes("+'</p>'+(patientDetails?'<p>'+teleEsc(patientDetails)+'</p>':'')+patientAddress"));
+  assert.ok(telemedicine.includes("consultationEditor(r.reference,r)"));
+});
