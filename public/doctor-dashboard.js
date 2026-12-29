@@ -547,10 +547,9 @@ async function saveDoctorProfilePhoto(button,remove=false){
  if(remove&&!confirm('Remove your profile photo?'))return;
  if(!remove){
   if(!window.SahaysetuProfilePhoto?.crop){status.textContent='Photo editor could not load. Refresh and try again.';return;}
-  // Android file pickers may ignore click() on an input with the hidden attribute.
-  // Keep the input rendered but visually off-screen until the user chooses a file.
-  const picker=document.createElement('input');picker.type='file';picker.accept='image/*';picker.setAttribute('aria-hidden','true');picker.tabIndex=-1;
-  picker.style.cssText='position:fixed;left:-10000px;top:0;width:1px;height:1px;opacity:0;pointer-events:none';
+  // Match the proven Admin photo picker flow: invoke a native file input directly
+  // from the user gesture, then pass the selected File to the shared cropper.
+  const picker=document.createElement('input');picker.type='file';picker.accept='image/*';picker.hidden=true;
   document.body.append(picker);
   const file=await new Promise(resolve=>{
    let settled=false;const finish=value=>{if(settled)return;settled=true;picker.remove();resolve(value)};
