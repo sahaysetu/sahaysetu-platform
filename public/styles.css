@@ -2440,3 +2440,5 @@ body.patient-account-active{overflow:hidden}
  .doctor-booking-form .wide{grid-column:1}
  .doctor-booking-summary-actions{display:grid;grid-template-columns:1fr 1fr}
 }
+
+.doctor-booking-recommended{display:inline-block;margin-top:5px;color:#16766e;font-size:11px;font-weight:750}
