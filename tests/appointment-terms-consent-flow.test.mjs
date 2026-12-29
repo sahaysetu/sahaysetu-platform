@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const worker = readFileSync(new URL("../src/worker.js", import.meta.url), "utf8");
-const booking = readFileSync(new URL("../public/consumer-booking.js", import.meta.url), "utf8");
+const booking = readFileSync(new URL("../public/app.js", import.meta.url), "utf8");
 
 test("public appointment terms endpoint returns only the active requested consultation type", () => {
   const start = worker.indexOf('if(p==="/api/v1/appointment-terms"&&m==="GET"){');
@@ -19,7 +19,7 @@ test("public appointment terms endpoint returns only the active requested consul
 
 test("Teleconsultation and Clinic Consultation require only their own published, versioned consent", () => {
   const start = worker.indexOf('let appointmentTerms=null;if(care==="video"||care==="in_person"){');
-  const end = worker.indexOf('if(sessionUser&&(name!==sessionUser.display_name', start);
+  const end = worker.indexOf('if(providerId){', start);
   assert.ok(start >= 0 && end > start);
   const route = worker.slice(start, end);
   assert.ok(route.includes('care==="video"?"teleconsultation":"clinic_consultation"'));
@@ -40,11 +40,11 @@ test("booking stores the accepted terms snapshot atomically with the appointment
 
 test("patient booking renders one consultation-specific terms checkbox and no separate video-consent checkbox", () => {
   assert.ok(booking.includes("/api/v1/appointment-terms?type="));
-  assert.ok(booking.includes('name="termsAccepted"'));
-  assert.ok(booking.includes("checkbox.checked=false"));
-  assert.ok(booking.includes("appointmentTerms.body"));
-  assert.ok(booking.includes("teleconsultationTermsAccepted:mode==='video'"));
-  assert.ok(booking.includes("clinicConsultationTermsAccepted:mode==='in_person'"));
+  assert.ok(booking.includes("doctorBookingTerms"));
+  assert.ok(booking.includes("I have read and agree to these "));
+  assert.ok(booking.includes("state.terms.body"));
+  assert.ok(booking.includes("teleconsultationTermsAccepted:state.careType==='video'"));
+  assert.ok(booking.includes("clinicConsultationTermsAccepted:state.careType==='in_person'"));
   assert.ok(!booking.includes('name="consent"'));
   assert.ok(!booking.includes('name="consent"'));
   assert.ok(booking.includes("Teleconsultation"));
@@ -52,8 +52,8 @@ test("patient booking renders one consultation-specific terms checkbox and no se
 });
 
 test("appointment requests submit directly through the appointment API rather than the diagnostic checkout form", () => {
-  assert.ok(booking.includes("fetch('/api/v1/requests'"));
+  assert.ok(booking.includes("api('/api/v1/requests'"));
   assert.ok(booking.includes("idempotencyKey:crypto.randomUUID()"));
-  assert.ok(booking.includes("Thank you for choosing us, Admin will Coordinate appointment and get back to you soon"));
+  assert.ok(booking.includes("Your appointment request will be sent to SAHAYSETU Admin for coordination."));
   assert.ok(!booking.includes("f.requestSubmit()"));
 });
