@@ -42,3 +42,16 @@ test("Diagnostic Centre cards collect branch PIN and locality and filter styling
   assert.match(css, /@media\(max-width:560px\)\{\.lab-directory-search/);
   assert.match(css, /\.lab-filter-fields\{grid-template-columns:1fr\}/);
 });
+
+test("diagnostic location panel safely handles a detached comparison target", () => {
+  const start = app.indexOf("function ensureDiagnosticLocationPanel(target)");
+  const end = app.indexOf("\\nasync function compareTests()", start);
+  assert.ok(start >= 0 && end > start);
+  const helper = app.slice(start, end);
+  assert.ok(helper.includes("const originalParent=target?.parentNode"));
+  assert.ok(helper.includes("document.documentElement.contains(originalParent)"));
+  assert.ok(helper.includes("const container=liveParent||document.querySelector('#compare-tests')"));
+  assert.ok(helper.includes("if(!container||!document.documentElement.contains(container))return null"));
+  assert.ok(helper.includes("container.insertBefore(panel,liveParent?target:null)"));
+  assert.ok(!helper.includes("target.parentNode.insertBefore"));
+});
