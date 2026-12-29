@@ -2375,3 +2375,68 @@ body.patient-account-active{overflow:hidden}
 .department-filter-result-count{margin:7px 0 0;color:var(--muted);font-size:12px}
 @media(max-width:680px){.department-results-heading{align-items:flex-start}.department-results-actions{justify-content:flex-end}.department-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:390px){.department-filter-grid{grid-template-columns:1fr}.department-results-actions .btn{padding:8px 9px;font-size:11px}}
+
+
+/* Doctor appointment journey: staged choice, clinic cards, live date/slot selection and in-modal authentication. */
+.doctor-appointment-modal{position:fixed;inset:0;z-index:100000;background:rgba(12,35,45,.72);display:grid;place-items:center;padding:12px;overflow:auto}
+.doctor-appointment-panel{box-sizing:border-box;background:#fff;color:#173746;width:min(760px,100%);max-height:min(94dvh,980px);overflow:auto;padding:clamp(16px,3vw,28px);border-radius:20px;box-shadow:0 20px 70px #0004}
+.doctor-booking-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding-bottom:14px;border-bottom:1px solid #e5eeee}
+.doctor-booking-head .eyebrow{margin:0 0 6px;color:#16877f;font-size:11px;font-weight:800;letter-spacing:.13em}
+.doctor-booking-head h2{margin:0;color:#173d50;font-size:clamp(22px,4vw,28px)}
+.doctor-booking-doctor{margin:6px 0 0;color:#627981;font-size:14px}
+.doctor-booking-close{flex:0 0 40px;width:40px;height:40px;border:1px solid #d8e5e5;border-radius:50%;background:#f7fbfa;color:#173d50;font-size:25px;cursor:pointer}
+.doctor-booking-step{padding-top:18px}
+.doctor-booking-step h3{margin:0 0 6px;color:#173d50;font-size:20px}
+.doctor-booking-step>p{color:#657b83;margin:0 0 16px;line-height:1.55}
+.doctor-booking-back{border:0;background:transparent;color:#16766e;font-weight:800;padding:5px 0 14px;cursor:pointer}
+.doctor-consultation-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.doctor-consultation-option{display:flex;flex-direction:column;align-items:flex-start;gap:9px;min-height:128px;padding:18px;border:1px solid #d8e8e5;border-radius:15px;background:#f4faf8;color:#173d50;text-align:left;cursor:pointer}
+.doctor-consultation-option:hover,.doctor-consultation-option:focus-visible{border-color:#16877f;box-shadow:0 0 0 3px #16877f18;outline:0}
+.doctor-consultation-option b{font-size:16px}.doctor-consultation-option strong{font-size:22px;color:#16766e}.doctor-consultation-option small{color:#657b83;line-height:1.4}
+.doctor-consultation-option.is-disabled{opacity:.58;cursor:not-allowed;background:#f7f8f8}
+.doctor-booking-clinic-list{display:grid;gap:10px}
+.doctor-booking-clinic{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:15px;border:1px solid #dce8e7;border-radius:14px;background:#fff}
+.doctor-booking-clinic>div:first-child{min-width:0}.doctor-booking-clinic b{display:block;color:#173d50;font-size:15px}.doctor-booking-clinic strong{display:block;margin-top:5px;color:#16766e;font-size:16px}.doctor-booking-clinic p{margin:5px 0 0;color:#61777f;font-size:12px;line-height:1.45}
+.doctor-booking-clinic-actions{display:flex;flex-direction:column;align-items:flex-end;gap:10px;flex:0 0 auto}.doctor-booking-clinic-actions a{color:#16766e;font-size:12px;font-weight:750;text-decoration:none}
+.doctor-booking-clinic-actions .btn{white-space:nowrap}
+.doctor-booking-selection{padding:10px 12px;border-radius:10px;background:#eff8f6;color:#16766e!important;font-weight:750}
+.doctor-booking-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin-top:16px}
+.doctor-booking-form label{display:grid;gap:6px;min-width:0;color:#294653;font-size:13px;font-weight:750}
+.doctor-booking-form input:not([type=checkbox]),.doctor-booking-form select,.doctor-booking-form textarea{box-sizing:border-box;width:100%;min-width:0;min-height:46px;padding:10px 12px;border:1px solid #cadada;border-radius:10px;background:#fbfdfd;color:#173d50;font:inherit;font-size:15px}
+.doctor-booking-form textarea{resize:vertical;min-height:72px}
+.doctor-booking-form input:focus,.doctor-booking-form select:focus,.doctor-booking-form textarea:focus{outline:0;border-color:#16877f;box-shadow:0 0 0 3px #16877f18}
+.doctor-booking-form .wide{grid-column:1/-1}
+.doctor-booking-form h4{margin:0 0 9px;color:#294653;font-size:14px}
+.doctor-booking-dates{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;scroll-snap-type:x proximity}
+.doctor-booking-date{flex:0 0 82px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:11px 8px;border:1px solid #d8e5e5;border-radius:12px;background:#fff;color:#294653;scroll-snap-align:start;cursor:pointer}
+.doctor-booking-date b{font-size:12px}.doctor-booking-date span{font-size:13px;font-weight:800}
+.doctor-booking-date.is-selected{border-color:#16877f;background:#eaf7f4;color:#126c64;box-shadow:inset 0 0 0 1px #16877f}
+.doctor-booking-slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
+.doctor-booking-slot{display:flex;flex-direction:column;gap:5px;align-items:center;padding:10px 8px;border:1px solid #cce5d5;border-radius:10px;background:#e7f6ec;color:#176b43;cursor:pointer}
+.doctor-booking-slot small{font-size:10px;font-weight:750}
+.doctor-booking-slot.is-few{border-color:#f0d59c;background:#fff3d9;color:#95600c}
+.doctor-booking-slot.is-unavailable{border-color:#f0c4c4;background:#fdeaea;color:#a83b3b;cursor:not-allowed;opacity:.8}
+.doctor-booking-slot.is-selected{outline:3px solid #16877f;outline-offset:1px}
+.doctor-booking-terms{padding:13px;border:1px solid #dce8e7;border-radius:12px;background:#fbfdfd}
+.doctor-booking-terms h4{margin:0 0 8px}.doctor-booking-terms-body{max-height:150px;overflow:auto;white-space:pre-wrap;color:#4e6871;font-size:12px;line-height:1.55;padding:8px 0}
+.doctor-booking-terms label{display:flex;grid-template-columns:none;align-items:flex-start;gap:9px;margin-top:9px;font-weight:650}
+.doctor-booking-terms input{margin-top:2px;accent-color:#16877f}
+.doctor-booking-proceed{width:100%;min-height:48px}
+.doctor-booking-auth-tabs{display:flex;gap:8px;margin:14px 0}
+.doctor-booking-auth-tabs button{flex:1;padding:11px;border:1px solid #d7e5e5;border-radius:10px;background:#f8fbfb;color:#294653;font-weight:750;cursor:pointer}
+.doctor-booking-auth-tabs button.active{border-color:#16877f;background:#eaf7f4;color:#126c64}
+.doctor-booking-summary{padding:14px;border:1px solid #dce8e7;border-radius:12px;background:#fbfdfd}
+.doctor-booking-summary p{margin:0;padding:8px 0;border-bottom:1px solid #edf1f1;color:#405d68;line-height:1.45;font-size:13px;overflow-wrap:anywhere}
+.doctor-booking-summary p:last-child{border-bottom:0}
+.doctor-booking-summary-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:14px}
+@media(max-width:600px){
+ .doctor-appointment-modal{padding:0;align-items:end}
+ .doctor-appointment-panel{width:100%;max-height:96dvh;border-radius:20px 20px 0 0;padding:16px 14px calc(18px + env(safe-area-inset-bottom))}
+ .doctor-consultation-options{grid-template-columns:1fr}
+ .doctor-consultation-option{min-height:100px}
+ .doctor-booking-clinic{align-items:flex-start;flex-direction:column}
+ .doctor-booking-clinic-actions{width:100%;flex-direction:row;justify-content:space-between;align-items:center}
+ .doctor-booking-form{grid-template-columns:1fr}
+ .doctor-booking-form .wide{grid-column:1}
+ .doctor-booking-summary-actions{display:grid;grid-template-columns:1fr 1fr}
+}
