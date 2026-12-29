@@ -112,7 +112,7 @@ function renderRequests(requests){
   const address=item.patient_address?'<p><b>Customer address:</b> '+esc(item.patient_address)+'</p>':'';
   const mode=item.care_type==='audio'?'Audio teleconsultation':'Clinic Consultation';
   const venue=item.care_type==='in_person'?'<p><b>Clinic:</b> '+esc(item.clinic_name||'Clinic details unavailable')+(item.clinic_locality?' · '+esc(item.clinic_locality):'')+'</p>':'';
-  const isClinic=item.care_type==='in_person',isDone=(item.service_journey||[]).some(e=>e.event_key==='consultation_completed');
+  const isClinic=item.care_type==='in_person',isDone=(item.service_journey||[]).some(e=>e.event_key==='consultation_completed'||e.event_key==='appointment_done');
   const actions=isClinic?(item.status==='confirmed'&&!isDone?'<label><input type="checkbox" data-doctor-open-details="'+esc(item.reference)+'"> Open customer details</label>':isDone?'<span class="status">Consultation Completed</span>':'<span class="muted">Details available after Admin confirmation</span>'):['accepted','confirmed'].includes(item.status)?'<div class="action-row"><button type="button" class="btn primary small" data-doctor-appointment-done="'+esc(item.reference)+'">Appointment Done</button><button type="button" class="btn light small" data-doctor-service-not-completed="'+esc(item.reference)+'">Service Not Completed</button></div>':'';
   const clinicPopup=isClinic?'<div class="doctor-inclinic-popup" data-doctor-inclinic-popup="'+esc(item.reference)+'" hidden><div class="doctor-inclinic-dialog" role="dialog" aria-modal="true"><button type="button" data-doctor-close-details>×</button><h3>Customer appointment details</h3><p><b>Customer:</b> '+esc(item.patient_name||'Customer')+'</p><p><b>Booking ID:</b> '+esc(item.reference)+'</p><p><b>Age / sex:</b> '+esc(item.patient_age??'—')+' · '+esc(item.patient_sex||'—')+'</p><p><b>Contact:</b> '+esc(item.patient_phone||'Not available')+'</p><p><b>Appointment:</b> '+esc(item.preferred_date||'')+' · '+esc(item.preferred_time||'')+'</p><p><b>Clinic:</b> '+esc(item.clinic_name||'Clinic details unavailable')+' · '+esc(item.clinic_locality||'')+'</p><p><b>Address:</b> '+esc(item.clinic_address||item.service_address_snapshot||'Contact Admin for clinic address')+'</p><p><b>Reason:</b> '+esc(item.patient_notes||'Not supplied')+'</p><p><b>Payment:</b> '+(item.receipt_number?'Received':'Awaiting Admin confirmation')+'</p><button type="button" class="btn primary" data-doctor-appointment-done="'+esc(item.reference)+'">Mark Consultation Completed</button></div></div>':'';
   return '<article class="doctor-appointment-card"><header><b>'+esc(item.patient_name||'Customer')+'</b><span class="status">'+esc(String(item.status||'pending').replaceAll('_',' '))+'</span></header><p><b>Booking ID:</b> '+esc(item.reference||'')+'</p><p><b>Consultation:</b> '+mode+'</p>'+venue+'<p><b>Appointment:</b> '+esc(item.preferred_date||'Date not set')+' · '+esc(item.preferred_time||'Time not set')+'</p>'+(demographics?'<p><b>Customer:</b> '+esc(demographics)+'</p>':'')+(measurements?'<p><b>Measurements:</b> '+esc(measurements)+'</p>':'')+'<p><b>Mobile:</b> '+(item.status==='confirmed'?esc(item.patient_phone||'Not available'):'Hidden until Admin confirms appointment')+'</p>'+address+'<p><b>Consultation fee:</b> '+(item.appointment_fee_paise_snapshot!=null?'₹'+(Number(item.appointment_fee_paise_snapshot)/100).toFixed(2):'Not published')+'</p><p><b>Payment:</b> '+(item.receipt_number?'Received':'Awaiting Admin confirmation')+'</p><p><b>Reason:</b> '+esc(item.patient_notes||'Not supplied')+'</p>'+((item.service_journey||[]).length||item.status==='completed'?doctorServiceJourneyMarkup(item):'')+actions+clinicPopup+'</article>';
@@ -206,9 +206,11 @@ async function updateAppointment(button,action){
  button.disabled=true;
  try{
   await window.DoctorAPI.post('/api/v1/account/provider/appointment-journey',{reference,action:'done'});
-  button.closest('article')?.querySelector('.status')?.replaceChildren(document.createTextNode('Completed'));
-  button.closest('.action-row')?.remove();
-  window.sahaysetuDoctorRefresh?.();
+  const card=button.closest('article');
+  card?.querySelector('.status')?.replaceChildren(document.createTextNode(action==='done'?'Consultation Completed':'Completed'));
+  card?.querySelector('.action-row')?.remove();
+  card?.querySelector('.doctor-inclinic-popup')?.setAttribute('hidden','');
+  await window.sahaysetuDoctorRefresh?.();
  }catch(error){button.disabled=false;alert(error.message)}
 }
 function install(){
