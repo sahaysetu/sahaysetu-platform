@@ -42,7 +42,8 @@ test('Doctor workspace section panels are reparented as full-width direct childr
   const workspace = await read('../public/doctor-workspace.js');
   assert.match(workspace, /node\.parentNode\.insertBefore\(panel,node\);panel\.append\(node\);\s*content\.append\(panel\)/);
   assert.match(workspace, /#dwWorkspaceContent>\.dw-panel\[data-dw-section\]\{display:block!important;position:relative!important;float:none!important;box-sizing:border-box!important;width:100%!important;max-width:none!important;min-width:0!important;flex:none!important;grid-column:1\/-1!important/);
-  assert.match(workspace, /doctor-layout-landscape-20261229-10/);
+  const html = await read('../public/doctor-dashboard.html');
+  assert.match(html, /doctor-layout-landscape-20261229-10/);
 });
 
 test('Doctor workspace keeps its header compact and profile photo editor full width in landscape', async () => {
