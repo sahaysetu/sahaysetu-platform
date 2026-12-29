@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 
 const read = path => readFile(new URL(path, import.meta.url), 'utf8');
 const readDoctorModule = async name => {
+  if (name === 'doctor-clinic-workspace.js') return read('../public/doctor-clinic-workspace.js');
   const bundle = await read('../public/doctor-dashboard.js');
   const marker = '/* ===== Integrated Doctor Dashboard module: public/' + name + ' ===== */';
   const start = bundle.indexOf(marker);
@@ -51,7 +52,7 @@ test('Doctor workspace section panels are reparented as full-width direct childr
   assert.match(workspace, /node\.parentNode\.insertBefore\(panel,node\);panel\.append\(node\);\s*content\.append\(panel\)/);
   assert.match(workspace, /#dwWorkspaceContent>\.dw-panel\[data-dw-section\]\{display:block!important;position:relative!important;float:none!important;box-sizing:border-box!important;width:100%!important;max-width:none!important;min-width:0!important;flex:none!important;grid-column:1\/-1!important/);
   const html = await read('../public/doctor-dashboard.html');
-  assert.match(html, /doctor-dashboard\.js\?v=integrated-doctor-dashboard-20261230-1/);
+  assert.match(html, /doctor-dashboard\.js\?v=integrated-doctor-dashboard-20261230-2/);
 });
 
 test('Doctor workspace keeps its header compact and profile photo editor full width in landscape', async () => {
@@ -76,7 +77,7 @@ test('Doctor profile photo upload uses the shared cropper and existing authentic
   assert.match(cropper, /blob\.size<=40000/);
 });
 
-test('the canonical Doctor dashboard loads exactly one integrated JavaScript bundle', async () => {
+test('the canonical Doctor dashboard loads the shared availability engine before its integrated controller', async () => {
   const html = await read('../public/doctor-dashboard.html');
   const bundle = await read('../public/doctor-dashboard.js');
   assert.equal((html.match(/<script[^>]+src=/g)||[]).length,1,'Doctor dashboard must have one JavaScript entry point');
@@ -158,7 +159,7 @@ test('Doctor availability outer panel stretches across landscape workspace', asy
 
 
 test('Doctor availability keeps weekly defaults and adds multi-date calendar overrides', async () => {
-  const clinic = await read('../public/doctor-dashboard.js');
+  const clinic = await read('../public/doctor-clinic-workspace.js');
   assert.match(clinic, /Weekly availability/);
   assert.match(clinic, /Calendar · date-specific availability/);
   assert.match(clinic, /data-calendar-date/);
@@ -172,7 +173,7 @@ test('Doctor availability keeps weekly defaults and adds multi-date calendar ove
 
 
 test('Doctor date-specific extra sessions accept independent slot, capacity and fee overrides', async () => {
-  const clinic = await read('../public/doctor-dashboard.js');
+  const clinic = await read('../public/doctor-clinic-workspace.js');
   const worker = await read('../src/worker.js');
   const engine = await read('../src/clinic-availability.js');
   assert.match(clinic, /name="slotMinutes"/);
