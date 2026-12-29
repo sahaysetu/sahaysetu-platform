@@ -71,7 +71,7 @@ test('Doctor workspace section panels are reparented as full-width direct childr
   assert.match(workspace, /node\.parentNode\.insertBefore\(panel,node\);panel\.append\(node\);\s*content\.append\(panel\)/);
   assert.match(workspace, /#dwWorkspaceContent>\.dw-panel\[data-dw-section\]\{display:block!important;position:relative!important;float:none!important;box-sizing:border-box!important;width:100%!important;max-width:none!important;min-width:0!important;flex:none!important;grid-column:1\/-1!important/);
   const html = await read('../public/doctor-dashboard.html');
-  assert.match(html, /doctor-dashboard\.js\?v=doctor-dashboard-layout-recovery-20261229-6/);
+  assert.match(html, /doctor-dashboard\.js\?v=doctor-dashboard-photo-picker-20261229-7/);
 });
 
 test('Doctor workspace keeps its header compact and profile photo editor full width in landscape', async () => {
@@ -93,8 +93,8 @@ test('Doctor profile photo upload uses the shared cropper and existing authentic
   assert.match(bootstrap, /window\.SahaysetuProfilePhoto\?\.crop|window\.SahaysetuProfilePhoto\.crop/);
   assert.match(bootstrap, /\/api\/v1\/account\/provider\/profile-photo/);
   assert.match(bootstrap, /profile_photo_data\|\|provider\?\.profile_photo_url/);
-  assert.match(bootstrap, /visually off-screen until the user chooses a file/);
-  assert.match(bootstrap, /picker\.style\.cssText='position:fixed;left:-10000px/);
+  assert.match(bootstrap, /const picker=document\.createElement\('input'\);picker\.type='file';picker\.accept='image\/\*';picker\.hidden=true/);
+  assert.match(bootstrap, /picker\.addEventListener\('change',\(\)=>finish\(picker\.files\?\.\[0\]\|\|null\),\{once:true\}\)/);
   assert.doesNotMatch(bootstrap, /picker\.hidden=true/);
   assert.match(bootstrap, /await loadOperationalData\(\)/);
   assert.match(cropper, /blob\.size<=40000/);
@@ -105,7 +105,7 @@ test('the canonical Doctor dashboard loads the shared availability engine before
   const bundle = await read('../public/doctor-dashboard.js');
   assert.equal((html.match(/<script[^>]+src=/g)||[]).length,2,'Doctor page loads one shared availability module and one integrated dashboard controller');
   assert.ok(html.indexOf('src="/doctor-clinic-workspace.js')<html.indexOf('src="/doctor-dashboard.js'), 'availability engine must load before dashboard controller');
-  assert.ok(html.includes('src="/doctor-dashboard.js?v=doctor-dashboard-layout-recovery-20261229-6"'));
+  assert.ok(html.includes('src="/doctor-dashboard.js?v=doctor-dashboard-photo-picker-20261229-7"'));
   for (const marker of ['profile-photo-upload.js','doctor-api.js','doctor-workspace.js','telemedicine.js','doctor-dashboard-bootstrap.js']) {
     assert.ok(bundle.includes('Integrated Doctor Dashboard module: public/'+marker), marker+' must be integrated into the bundle');
   }
