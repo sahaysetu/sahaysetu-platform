@@ -45,7 +45,7 @@ test("Diagnostic Centre cards collect branch PIN and locality and filter styling
 
 test("diagnostic location panel safely handles a detached comparison target", () => {
   const start = app.indexOf("function ensureDiagnosticLocationPanel(target)");
-  const end = app.indexOf("\\nasync function compareTests()", start);
+  const end = app.indexOf("async function compareTests()", start);
   assert.ok(start >= 0 && end > start);
   const helper = app.slice(start, end);
   assert.ok(helper.includes("const originalParent=target?.parentNode"));
