@@ -97,10 +97,10 @@ test('Doctor sign-in still routes to the canonical dashboard and the Worker serv
 });
 
 test('Doctor modules use one shared authenticated API client', async () => {
-  const api = await read('../public/doctor-dashboard.js');
-  const bootstrap = await read('../public/doctor-dashboard.js');
-  const clinic = await read('../public/doctor-dashboard.js');
-  const telemedicine = await read('../public/doctor-dashboard.js');
+  const api = await readDoctorModule('doctor-api.js');
+  const bootstrap = await readDoctorModule('doctor-dashboard-bootstrap.js');
+  const clinic = await readDoctorModule('doctor-clinic-workspace.js');
+  const telemedicine = await readDoctorModule('telemedicine.js');
   assert.match(api, /window\.DoctorAPI=Object\.freeze/);
   assert.match(api, /ss_account_token/);
   assert.match(api, /doctor-api-unauthorized/);
@@ -122,7 +122,7 @@ test('Doctor workspace controller installs its shell and navigation before login
 
 
 test('Doctor API reports response content type and a bounded preview for non-JSON success responses', async () => {
-  const api = await read('../public/doctor-dashboard.js');
+  const api = await readDoctorModule('doctor-api.js');
   assert.match(api, /const raw=await response\.text\(\)/);
   assert.match(api, /content-type/);
   assert.match(api, /slice\(0,180\)/);
@@ -132,7 +132,7 @@ test('Doctor API reports response content type and a bounded preview for non-JSO
 
 test('Doctor dashboard no longer offers self-service provider applications', async () => {
   const html = await read('../public/doctor-dashboard.html');
-  const bootstrap = await read('../public/doctor-dashboard.js');
+  const bootstrap = await readDoctorModule('doctor-dashboard-bootstrap.js');
   assert.doesNotMatch(html, /providerApplyForm|Submit provider application|Complete your professional application/);
   assert.doesNotMatch(bootstrap, /providerApplyForm|\/api\/v1\/account\/applications/);
   assert.match(html, /Your professional details and account are managed by SAHAYSETU Admin/);
