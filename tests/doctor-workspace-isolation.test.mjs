@@ -17,6 +17,27 @@ test('Doctor-only workspace modules are isolated from the patient homepage', asy
   assert.match(html, /<script[^>]+src=["']\/app\.js/);
 });
 
+test('Admin provider directory retains Doctor photo upload, removal and saved-photo preview', async () => {
+  const admin = await read('../public/admin-centre.js');
+  const html = await read('../public/admin.html');
+  const cropper = await read('../public/profile-photo-upload.js');
+  assert.match(html, /profile-photo-upload\.js/);
+  assert.match(admin, /data-doctor-photo-edit/);
+  assert.match(admin, /data-doctor-photo-remove/);
+  assert.match(admin, /SahaysetuProfilePhoto\.crop\(file\)/);
+  assert.match(admin, /\/api\/v1\/admin\/providers\/profile/);
+  assert.match(admin, /admin-doctor-photo-current/);
+  assert.match(cropper, /blob\.size<=40000/);
+});
+
+test('Doctor discovery contains only one clinic filter panel and keeps the direct-search layout compact', async () => {
+  const html = await read('../public/index.html');
+  const css = await read('../public/styles.css');
+  assert.equal((html.match(/id="doctorClinicFilters"/g)||[]).length,1);
+  assert.equal((html.match(/id="doctorSearchFilters"/g)||[]).length,1);
+  assert.match(css, /#care \.doctor-direct-panel \.doctor-search-section\{grid-template-columns:1fr;gap:12px;padding:0;margin:0 0 20px/);
+});
+
 test('Doctor profile photo upload uses the shared cropper and existing authenticated photo API', async () => {
   const html = await read('../public/doctor-dashboard.html');
   const bootstrap = await read('../public/doctor-dashboard-bootstrap.js');
