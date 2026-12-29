@@ -34,7 +34,7 @@ test('retired Doctor browser endpoints are not exposed and workspace modules sta
 test('Doctor profile photo uses one delegated click path and a native mobile picker, cropper and authenticated save API', async () => {
   const doctor = await read('../public/doctor-dashboard.js');
   const html = await read('../public/doctor-dashboard.html');
-  assert.match(doctor,/async function cropDoctorWorkspacePhoto\\(file\\)/);
+  assert.match(doctor,/async function cropDoctorWorkspacePhoto\(file\)/);
   assert.ok(doctor.includes("picker.type='file';picker.accept='image/*'"));
   assert.ok(doctor.includes("picker.showPicker()"));
   assert.ok(doctor.includes('picker.click()'));
