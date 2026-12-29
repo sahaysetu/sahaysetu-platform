@@ -102,7 +102,7 @@ test("Patient booking idempotency resolves an accepted retry before mutable avai
   const retry = route.indexOf('const sessionUser=await userFrom(req);const idempotencyKey=');
   const basicValidation = route.indexOf('if(name.length<2');
   const providerValidation = route.indexOf('if(providerId){');
-  const slotCheck = route.indexOf('if(providerId&&time){');
+  const slotCheck = route.indexOf('let appointmentSlotCapacity=1;');
   const addressCheck = route.indexOf('const savedAddressId=');
   assert.ok(retry > 0 && retry < basicValidation && retry < providerValidation && retry < slotCheck && retry < addressCheck);
   assert.match(route, /prior\.patient_user_id\|\|null\)===\(sessionUser\?\.id\|\|null/);
