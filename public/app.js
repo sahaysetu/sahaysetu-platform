@@ -41,7 +41,7 @@ function openDoctorBooking(index,selectedClinicId=''){
  }
  async function loadClinics(){
   stage.innerHTML='<p class="muted">Loading affiliated clinics…</p>';
-  try{const d=await api('/api/v1/doctors/'+encodeURIComponent(doctor.id)+'/clinics');state.clinics=d.clinics||[];if(selectedClinicId){const c=state.clinics.find(x=>String(x.id)===String(selectedClinicId));if(c){state.clinic=c;showBookingForm();return;}}showClinics();}
+  try{const d=await api('/api/v1/doctors/'+encodeURIComponent(doctor.id)+'/clinics');state.clinics=d.clinics||[];showClinics();}
   catch(error){stage.innerHTML='<p class="form-message error">'+esc(error.message)+'</p><button type="button" class="btn light" data-back>Back</button>';stage.querySelector('[data-back]').addEventListener('click',showChoice);}
  }
  function showClinics(){
@@ -58,7 +58,7 @@ function openDoctorBooking(index,selectedClinicId=''){
   loadAppointmentDates();loadAppointmentTerms();
  }
  async function loadAppointmentTerms(){
-  const root=$('#doctorBookingConsent');try{const key=state.careType==='video'?'teleconsultation':'clinic_consultation',d=await api('/api/v1/appointment-terms?termsKey='+encodeURIComponent(key));state.terms=d.terms;if(!state.terms)throw new Error('Consultation terms are not published.');root.innerHTML='<section class="doctor-booking-terms"><h4>'+esc(state.terms.title)+'</h4><div class="doctor-booking-terms-body">'+esc(state.terms.body)+'</div><label><input id="doctorBookingTerms" type="checkbox" required> I have read and agree to these '+(state.careType==='video'?'Teleconsultation':'Clinic Consultation')+' terms.</label></section>';}catch(error){root.innerHTML='<p class="form-message error">'+esc(error.message)+'</p>';}}
+  const root=$('#doctorBookingConsent');try{const key=state.careType==='video'?'teleconsultation':'clinic_consultation',d=await api('/api/v1/appointment-terms?type='+encodeURIComponent(key));state.terms=d.terms;if(!state.terms)throw new Error('Consultation terms are not published.');root.innerHTML='<section class="doctor-booking-terms"><h4>'+esc(state.terms.title)+'</h4><div class="doctor-booking-terms-body">'+esc(state.terms.body)+'</div><label><input id="doctorBookingTerms" type="checkbox" required> I have read and agree to these '+(state.careType==='video'?'Teleconsultation':'Clinic Consultation')+' terms.</label></section>';}catch(error){root.innerHTML='<p class="form-message error">'+esc(error.message)+'</p>';}}
  async function loadAppointmentDates(){
   const root=$('#doctorBookingDates');if(!root)return;root.innerHTML='<p class="muted">Checking published availability…</p>';
   const dates=[];const now=new Date();for(let i=0;i<31;i++){const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()+i);dates.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'));}
