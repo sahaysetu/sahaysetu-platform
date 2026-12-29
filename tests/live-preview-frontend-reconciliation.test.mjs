@@ -10,6 +10,7 @@ const css = readFileSync(new URL("../public/styles.css", import.meta.url), "utf8
 const mobileNavigation = readFileSync(new URL("../public/mobile-navigation.js", import.meta.url), "utf8");
 const worker = readFileSync(new URL("../src/worker.js", import.meta.url), "utf8");
 const integratedDoctor = readFileSync(new URL("../public/doctor-dashboard.js", import.meta.url), "utf8");
+const doctorClinicWorkspace = readFileSync(new URL("../public/doctor-clinic-workspace.js", import.meta.url), "utf8");
 const doctorWorkspace = integratedDoctor.slice(integratedDoctor.indexOf("/* ===== Integrated Doctor Dashboard module: public/doctor-workspace.js ===== */"), integratedDoctor.indexOf("/* ===== Integrated Doctor Dashboard module: public/telemedicine.js ===== */"));
 const doctorPageHtml = readFileSync(new URL("../public/doctor-dashboard.html", import.meta.url), "utf8");
 const doctorPageBootstrap = integratedDoctor.slice(integratedDoctor.indexOf("/* ===== Integrated Doctor Dashboard module: public/doctor-dashboard-bootstrap.js ===== */"));
@@ -322,7 +323,7 @@ test("Doctor-only runtime modules are isolated from the patient homepage", () =>
   assert.doesNotMatch(html, /doctor-workspace\.js/);
   assert.doesNotMatch(html, /doctor-clinic-workspace\.js/);
   assert.doesNotMatch(html, /telemedicine\.js/);
-  assert.match(doctorPage, /doctor-dashboard\.js\?v=integrated-doctor-dashboard-20261230-1/);
+  assert.match(doctorPage, /doctor-dashboard\.js\?v=integrated-doctor-dashboard-20261230-2/);
 });
 
 test("Doctor sidebar sections isolate their own content across all Doctor runtime modules", () => {
@@ -332,18 +333,21 @@ test("Doctor sidebar sections isolate their own content across all Doctor runtim
   assert.match(doctorWorkspace, /\[data-dw-section\]\[hidden\]\{display:none!important/);
   assert.match(doctorWorkspace, /content\.querySelectorAll\('\[data-dw-section\]'\)\.forEach\(panel=>panel\.hidden=panel\.dataset\.dwSection!==active\)/);
   assert.match(doctorPageBootstrap, /window\.activateDoctorPortal\?\.\(\)/);
-  assert.match(doctorPage, /doctor-dashboard\.js\?v=integrated-doctor-dashboard-20261230-1/);
+  assert.match(doctorPage, /doctor-dashboard\.js\?v=integrated-doctor-dashboard-20261230-2/);
   const integratedDoctor = readFileSync(new URL("../public/doctor-dashboard.js", import.meta.url), "utf8");
-  for (const moduleName of ["doctor-workspace.js","doctor-clinic-workspace.js","doctor-api.js","telemedicine.js","profile-photo-upload.js","doctor-dashboard-bootstrap.js"]) assert.ok(integratedDoctor.includes("public/"+moduleName));
+  for (const moduleName of ["doctor-workspace.js","doctor-api.js","telemedicine.js","profile-photo-upload.js","doctor-dashboard-bootstrap.js"]) assert.ok(integratedDoctor.includes("public/"+moduleName));
+  assert.ok(doctorClinicWorkspace.includes("window.loadDoctorClinicWorkspace=async function"));
 });
 
 test("Doctor workspace is a standalone application with a single isolated authentication controller", () => {
   assert.ok(doctorPage.includes('id="doctorWorkspaceRoot"'));
   assert.ok(doctorPage.includes('id="doctorOperations"'));
-  assert.match(doctorPage, /doctor-dashboard\.js\?v=integrated-doctor-dashboard-20261230-1/);
-  assert.equal((doctorPage.match(/<script[^>]+src=/g)||[]).length,1);
+  assert.match(doctorPage, /doctor-dashboard\.js\?v=integrated-doctor-dashboard-20261230-2/);
+  assert.equal((doctorPage.match(/<script[^>]+src=/g)||[]).length,2);
+  assert.ok(doctorPage.indexOf("doctor-clinic-workspace.js") < doctorPage.indexOf("doctor-dashboard.js"));
   const integratedDoctor = readFileSync(new URL("../public/doctor-dashboard.js", import.meta.url), "utf8");
-  for (const moduleName of ["doctor-dashboard-bootstrap.js","doctor-workspace.js","doctor-clinic-workspace.js","doctor-api.js","telemedicine.js","profile-photo-upload.js"]) assert.ok(integratedDoctor.includes("public/"+moduleName));
+  for (const moduleName of ["doctor-dashboard-bootstrap.js","doctor-workspace.js","doctor-api.js","telemedicine.js","profile-photo-upload.js"]) assert.ok(integratedDoctor.includes("public/"+moduleName));
+  assert.ok(doctorClinicWorkspace.includes("window.loadDoctorClinicWorkspace=async function"));
   assert.ok(!doctorPage.includes('src="/app.js'));
   assert.ok(!doctorPage.includes('id="siteNavigation"'));
   assert.ok(!doctorPage.includes('id="myCartDrawer"'));
