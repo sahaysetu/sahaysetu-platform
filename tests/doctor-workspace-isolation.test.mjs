@@ -43,7 +43,7 @@ test('Doctor workspace section panels are reparented as full-width direct childr
   assert.match(workspace, /node\.parentNode\.insertBefore\(panel,node\);panel\.append\(node\);\s*content\.append\(panel\)/);
   assert.match(workspace, /#dwWorkspaceContent>\.dw-panel\[data-dw-section\]\{display:block!important;position:relative!important;float:none!important;box-sizing:border-box!important;width:100%!important;max-width:none!important;min-width:0!important;flex:none!important;grid-column:1\/-1!important/);
   const html = await read('../public/doctor-dashboard.html');
-  assert.match(html, /doctor-layout-landscape-20261229-10/);
+  assert.match(html, /doctor-dashboard\.js\?v=integrated-doctor-dashboard-20261230-1/);
 });
 
 test('Doctor workspace keeps its header compact and profile photo editor full width in landscape', async () => {
@@ -60,29 +60,25 @@ test('Doctor profile photo upload uses the shared cropper and existing authentic
   const bootstrap = await read('../public/doctor-dashboard-bootstrap.js');
   const cropper = await read('../public/profile-photo-upload.js');
   assert.match(html, /id="doctorProfilePhotoControl"/);
-  assert.match(html, /src="\/profile-photo-upload\.js/);
-  assert.ok(html.indexOf('/profile-photo-upload.js') < html.indexOf('/doctor-dashboard-bootstrap.js'));
+  assert.match(html, /src="\/doctor-dashboard\.js/);
+  assert.equal((html.match(/<script[^>]+src=["']\/doctor-dashboard\.js/g)||[]).length,1);
   assert.match(bootstrap, /window\.SahaysetuProfilePhoto\?\.crop|window\.SahaysetuProfilePhoto\.crop/);
   assert.match(bootstrap, /\/api\/v1\/account\/provider\/profile-photo/);
   assert.match(bootstrap, /profile_photo_data\|\|provider\?\.profile_photo_url/);
   assert.match(cropper, /blob\.size<=40000/);
 });
 
-test('the canonical Doctor dashboard loads its feature modules before its bootstrap', async () => {
+test('the canonical Doctor dashboard loads exactly one integrated JavaScript bundle', async () => {
   const html = await read('../public/doctor-dashboard.html');
-  const assets = [
-    '/doctor-api.js',
-    '/doctor-clinic-workspace.js',
-    '/doctor-workspace.js',
-    '/telemedicine.js',
-    '/doctor-dashboard-bootstrap.js'
-  ];
-  const positions = assets.map(asset => html.indexOf(asset));
-  assert.ok(positions.every(position => position >= 0), 'all Doctor modules must be loaded by the dedicated dashboard');
-  assert.deepEqual(positions, [...positions].sort((a, b) => a - b), 'feature modules must load before the bootstrap');
-  for (const asset of assets) {
-    assert.equal(html.split(asset).length - 1, 1, asset + ' should be included exactly once');
+  const bundle = await read('../public/doctor-dashboard.js');
+  assert.equal((html.match(/<script[^>]+src=/g)||[]).length,1,'Doctor dashboard must have one JavaScript entry point');
+  assert.match(html, /src="\/doctor-dashboard\.js\?v=integrated-doctor-dashboard-20261230-1"/);
+  for (const marker of ['profile-photo-upload.js','doctor-api.js','doctor-clinic-workspace.js','doctor-workspace.js','telemedicine.js','doctor-dashboard-bootstrap.js']) {
+    assert.ok(bundle.includes('Integrated Doctor Dashboard module: public/'+marker), marker+' must be integrated into the bundle');
   }
+  assert.ok(bundle.indexOf('public/profile-photo-upload.js')<bundle.indexOf('public/doctor-dashboard-bootstrap.js'));
+  assert.ok(bundle.indexOf('public/doctor-api.js')<bundle.indexOf('public/doctor-clinic-workspace.js'));
+  assert.ok(bundle.indexOf('public/doctor-workspace.js')<bundle.indexOf('public/doctor-dashboard-bootstrap.js'));
 });
 
 test('Doctor sign-in still routes to the canonical dashboard and the Worker serves it explicitly', async () => {
