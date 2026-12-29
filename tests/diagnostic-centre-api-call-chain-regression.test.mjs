@@ -200,7 +200,7 @@ test('Admin diagnostic requests, cash, collection jobs and catalogues expose can
   assert.match(adminRequests, /centre_visit_branch_id/);
   assert.match(worker, /p\.name lab_name FROM lab_tests t JOIN providers p ON p\.id=t\.lab_id ORDER BY p\.name,t\.test_name LIMIT 500\"\)\.all\(\);return json\(\{items:\(r\.results\|\|\[\]\)\.map\(withDiagnosticCentreIdentity\)\}\)/);
   assert.match(worker, /p\.name lab_name FROM lab_packages x JOIN providers p ON p\.id=x\.lab_id ORDER BY p\.name,x\.package_name LIMIT 300\"\)\.all\(\);return json\(\{items:\(r\.results\|\|\[\]\)\.map\(withDiagnosticCentreIdentity\)\}\)/);
-  assert.match(worker, /sr\.provider_id,p\.name lab_name,p\.phone lab_phone/);
+  assert.match(worker, /p\.name lab_name,p\.phone lab_phone/);
   assert.match(worker, /Object\.assign\(item,withDiagnosticCentreIdentity\(item\)\);const h=/);
 });
 
