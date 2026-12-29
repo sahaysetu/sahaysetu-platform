@@ -269,8 +269,8 @@ if(doctorClinicsMatch&&m==="GET"){
  const provider=decodeURIComponent(doctorClinicsMatch[1]);
  const doctor=await env.DB.prepare("SELECT id FROM providers WHERE id=? AND provider_type='doctor' AND verification_status='verified' AND is_active=1").bind(provider).first();
  if(!doctor)return json({ok:false,message:"Verified doctor not found."},404);
- const rows=await env.DB.prepare("SELECT c.id,c.name,c.address,c.locality,c.pincode,c.maps_url,pc.consultation_fee FROM provider_clinics pc JOIN clinics c ON c.id=pc.clinic_id WHERE pc.provider_id=? AND pc.is_active=1 AND c.is_active=1 AND c.is_verified=1 AND (pc.effective_from IS NULL OR pc.effective_from<=date('now')) AND (pc.effective_to IS NULL OR pc.effective_to>=date('now')) ORDER BY c.name").bind(provider).all();
- return json({clinics:rows.results||[]});
+ const [rows,tele]=await Promise.all([env.DB.prepare("SELECT c.id,c.name,c.address,c.locality,c.pincode,c.maps_url,pc.consultation_fee FROM provider_clinics pc JOIN clinics c ON c.id=pc.clinic_id WHERE pc.provider_id=? AND pc.is_active=1 AND c.is_active=1 AND c.is_verified=1 AND (pc.effective_from IS NULL OR pc.effective_from<=date('now')) AND (pc.effective_to IS NULL OR pc.effective_to>=date('now')) ORDER BY c.name").bind(provider).all(),env.DB.prepare("SELECT consultation_fee_paise,effective_from,effective_to FROM provider_telemedicine_fees WHERE provider_id=? AND (effective_from IS NULL OR effective_from<=date('now')) AND (effective_to IS NULL OR effective_to>=date('now'))").bind(provider).first()]);
+ return json({clinics:rows.results||[],telemedicine_fee_paise:tele?.consultation_fee_paise??null,telemedicine_enabled:tele?.consultation_fee_paise!==null&&tele?.consultation_fee_paise!==undefined});
 }
 if(p==="/api/v1/doctors/availability"&&m==="GET"){
  const provider=clean(u.searchParams.get("providerId"),60),clinicId=clean(u.searchParams.get("clinicId"),60),date=clean(u.searchParams.get("date"),10);
