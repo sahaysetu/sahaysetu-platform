@@ -7,14 +7,14 @@ const read = path => readFile(new URL(path, import.meta.url), 'utf8');
 test('Doctor profile photo has one delegated event owner and opens the native picker directly', async () => {
   const page = await read('../public/doctor-dashboard.html');
   const source = await read('../public/doctor-dashboard.js');
-  assert.match(page, /doctor-dashboard\.js\?v=doctor-dashboard-native-photo-picker-20261230-1/);
+  assert.match(page, /doctor-dashboard\.js\?v=doctor-dashboard-android-photo-return-20261230-2/);
   const renderStart = source.indexOf('function renderDoctorProfilePhoto(');
   const cropStart = source.indexOf('async function cropDoctorWorkspacePhoto(', renderStart);
   const render = source.slice(renderStart, cropStart);
   assert.doesNotMatch(render, /addEventListener\(['"]click['"]/);
   assert.match(source, /document\.addEventListener\('click',[\s\S]{0,500}data-doctor-profile-photo-upload/);
   assert.match(source, /picker\.accept='image\/\*'/);
-  assert.match(source, /picker\.showPicker\(\)/);
+  assert.match(source, /picker\.addEventListener\('input',onSelected\)/);\n  assert.match(source, /picker\.addEventListener\('change',onSelected\)/);
   assert.match(source, /picker\.click\(\)/);
   assert.match(source, /cropDoctorWorkspacePhoto\(file\)/);
   assert.match(source, /\/api\/v1\/account\/provider\/profile-photo/);
