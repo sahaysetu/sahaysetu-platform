@@ -39,7 +39,7 @@ test('Doctor discovery contains only one clinic filter panel and keeps the direc
 });
 
 test('Doctor workspace section panels are reparented as full-width direct children', async () => {
-  const workspace = await read('../public/doctor-workspace.js');
+  const workspace = await read('../public/doctor-dashboard.js');
   assert.match(workspace, /node\.parentNode\.insertBefore\(panel,node\);panel\.append\(node\);\s*content\.append\(panel\)/);
   assert.match(workspace, /#dwWorkspaceContent>\.dw-panel\[data-dw-section\]\{display:block!important;position:relative!important;float:none!important;box-sizing:border-box!important;width:100%!important;max-width:none!important;min-width:0!important;flex:none!important;grid-column:1\/-1!important/);
   const html = await read('../public/doctor-dashboard.html');
@@ -47,7 +47,7 @@ test('Doctor workspace section panels are reparented as full-width direct childr
 });
 
 test('Doctor workspace keeps its header compact and profile photo editor full width in landscape', async () => {
-  const workspace = await read('../public/doctor-workspace.js');
+  const workspace = await read('../public/doctor-dashboard.js');
   assert.match(workspace, /\.dw-top\{display:flex!important;flex:0 0 auto!important/);
   assert.match(workspace, /min-height:0!important;height:auto!important;max-height:none!important/);
   assert.match(workspace, /#doctorProviderApplication\{display:block!important;box-sizing:border-box!important;width:100%!important;max-width:none!important/);
@@ -57,7 +57,7 @@ test('Doctor workspace keeps its header compact and profile photo editor full wi
 
 test('Doctor profile photo upload uses the shared cropper and existing authenticated photo API', async () => {
   const html = await read('../public/doctor-dashboard.html');
-  const bootstrap = await read('../public/doctor-dashboard-bootstrap.js');
+  const bootstrap = await read('../public/doctor-dashboard.js');
   const cropper = await read('../public/profile-photo-upload.js');
   assert.match(html, /id="doctorProfilePhotoControl"/);
   assert.match(html, /src="\/doctor-dashboard\.js/);
@@ -89,10 +89,10 @@ test('Doctor sign-in still routes to the canonical dashboard and the Worker serv
 });
 
 test('Doctor modules use one shared authenticated API client', async () => {
-  const api = await read('../public/doctor-api.js');
-  const bootstrap = await read('../public/doctor-dashboard-bootstrap.js');
-  const clinic = await read('../public/doctor-clinic-workspace.js');
-  const telemedicine = await read('../public/telemedicine.js');
+  const api = await read('../public/doctor-dashboard.js');
+  const bootstrap = await read('../public/doctor-dashboard.js');
+  const clinic = await read('../public/doctor-dashboard.js');
+  const telemedicine = await read('../public/doctor-dashboard.js');
   assert.match(api, /window\.DoctorAPI=Object\.freeze/);
   assert.match(api, /ss_account_token/);
   assert.match(api, /doctor-api-unauthorized/);
@@ -106,7 +106,7 @@ test('Doctor modules use one shared authenticated API client', async () => {
 
 
 test('Doctor workspace controller installs its shell and navigation before login activation', async () => {
-  const workspace = await read('../public/doctor-workspace.js');
+  const workspace = await read('../public/doctor-dashboard.js');
   assert.match(workspace, /window\.activateDoctorPortal\s*=\s*function/);
   assert.match(workspace, /window\.doctorWorkspaceSelectTab\s*=\s*selectTab/);
   assert.match(workspace, /\n\s*install\(\);\s*\n\}\)\(\);\s*$/);
@@ -114,7 +114,7 @@ test('Doctor workspace controller installs its shell and navigation before login
 
 
 test('Doctor API reports response content type and a bounded preview for non-JSON success responses', async () => {
-  const api = await read('../public/doctor-api.js');
+  const api = await read('../public/doctor-dashboard.js');
   assert.match(api, /const raw=await response\.text\(\)/);
   assert.match(api, /content-type/);
   assert.match(api, /slice\(0,180\)/);
@@ -124,7 +124,7 @@ test('Doctor API reports response content type and a bounded preview for non-JSO
 
 test('Doctor dashboard no longer offers self-service provider applications', async () => {
   const html = await read('../public/doctor-dashboard.html');
-  const bootstrap = await read('../public/doctor-dashboard-bootstrap.js');
+  const bootstrap = await read('../public/doctor-dashboard.js');
   assert.doesNotMatch(html, /providerApplyForm|Submit provider application|Complete your professional application/);
   assert.doesNotMatch(bootstrap, /providerApplyForm|\/api\/v1\/account\/applications/);
   assert.match(html, /Your professional details and account are managed by SAHAYSETU Admin/);
@@ -133,7 +133,7 @@ test('Doctor dashboard no longer offers self-service provider applications', asy
 
 
 test('Doctor availability editor fills the workspace width responsively', async () => {
-  const workspace = await read('../public/doctor-workspace.js');
+  const workspace = await read('../public/doctor-dashboard.js');
   assert.match(workspace, /#doctorWorkspaceShell #doctorAvailabilityPanel\{width:100%!important;max-width:none!important;min-width:0!important\}/);
   assert.match(workspace, /#doctorWorkspaceShell \.dw-panel\[data-dw-section\]\[hidden\]\{display:none!important;visibility:hidden!important\}/);
   assert.match(workspace, /#doctorWorkspaceShell #doctorAvailabilityPanel \.dca-card\{display:block;box-sizing:border-box\}/);
@@ -142,7 +142,7 @@ test('Doctor availability editor fills the workspace width responsively', async 
 
 
 test('Doctor availability outer panel stretches across landscape workspace', async () => {
-  const workspace = await read('../public/doctor-workspace.js');
+  const workspace = await read('../public/doctor-dashboard.js');
   assert.match(workspace, /#doctorWorkspaceShell #dwWorkspaceContent>\.dw-panel\[data-dw-section="availability"\][^}]*width:100%!important/);
   assert.match(workspace, /grid-column:1\/ -1!important|grid-column:1\/-1!important/);
   assert.match(workspace, /flex:1 1 100%!important/);
@@ -150,7 +150,7 @@ test('Doctor availability outer panel stretches across landscape workspace', asy
 
 
 test('Doctor availability keeps weekly defaults and adds multi-date calendar overrides', async () => {
-  const clinic = await read('../public/doctor-clinic-workspace.js');
+  const clinic = await read('../public/doctor-dashboard.js');
   assert.match(clinic, /Weekly availability/);
   assert.match(clinic, /Calendar · date-specific availability/);
   assert.match(clinic, /data-calendar-date/);
@@ -164,7 +164,7 @@ test('Doctor availability keeps weekly defaults and adds multi-date calendar ove
 
 
 test('Doctor date-specific extra sessions accept independent slot, capacity and fee overrides', async () => {
-  const clinic = await read('../public/doctor-clinic-workspace.js');
+  const clinic = await read('../public/doctor-dashboard.js');
   const worker = await read('../src/worker.js');
   const engine = await read('../src/clinic-availability.js');
   assert.match(clinic, /name="slotMinutes"/);
@@ -178,8 +178,8 @@ test('Doctor date-specific extra sessions accept independent slot, capacity and 
 });
 
 test('Doctor workspace has one five-destination navigation and a combined appointment workspace', async () => {
-  const workspace = await read('../public/doctor-workspace.js');
-  const bootstrap = await read('../public/doctor-dashboard-bootstrap.js');
+  const workspace = await read('../public/doctor-dashboard.js');
+  const bootstrap = await read('../public/doctor-dashboard.js');
   assert.match(workspace, /const nav=\[\['overview','Overview'\],\['appointments','Appointments'\],\['availability','Availability'\],\['profile','Professional profile'\],\['account','Account & security'\]\]/);
   assert.doesNotMatch(workspace, /\['video','Video consultations'\]|\['notes','Clinical notes'\]/);
   assert.match(workspace, /appointmentPanel\.append\(video\)/);
@@ -190,8 +190,8 @@ test('Doctor workspace has one five-destination navigation and a combined appoin
 });
 
 test('Doctor-facing consultation labels use Customer terminology without changing API field names', async () => {
-  const workspace = await read('../public/doctor-workspace.js');
-  const telemedicine = await read('../public/telemedicine.js');
+  const workspace = await read('../public/doctor-dashboard.js');
+  const telemedicine = await read('../public/doctor-dashboard.js');
   assert.match(workspace, /Customer address/);
   assert.match(telemedicine, /Customer WhatsApp/);
   assert.match(telemedicine, /Customer age/);
