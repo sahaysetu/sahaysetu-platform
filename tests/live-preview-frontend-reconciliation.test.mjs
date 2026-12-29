@@ -419,10 +419,35 @@ test("patient diagnostic timelines use only the approved Home Collection and Cen
   assert.ok(app.includes("medical-journey-list"), "patient tracking must use the vertical milestone timeline");
   const publicTracking=app.slice(app.indexOf("$('#trackForm').addEventListener('submit'"), app.indexOf("function diagnosticProgressLabel"));
   assert.ok(publicTracking.includes("diagnosticHistoryMarkup(events,item.reference,diagnosticCentreName(item),home?'home':'visit',item.status)"), "Track Booking fulfilment groups must render the shared approved vertical milestone journey");
-  assert.ok(publicTracking.includes("diagnosticHistoryMarkup(history,item.reference,diagnosticCentreName(item),item.collection_method||'visit',item.status)"), "Track Booking fallback must also render the shared journey");
+  assert.ok(publicTracking.includes("else if(item.care_type==='diagnostic')"), "diagnostic-only fallback must remain scoped to diagnostic bookings");
+  assert.ok(publicTracking.includes("html+=doctorAppointmentJourneyMarkup(item)"), "Doctor appointments must render their own appointment journey");
   assert.ok(!publicTracking.includes("const timeline=events.length?"), "Track Booking must not render the retired grey event-only timeline");
   assert.ok(css.includes("#trackResult .medical-journey-item.complete") && css.includes("#trackResult .medical-journey-item.current") && css.includes("#trackResult .medical-journey-item.upcoming"), "Track Booking completed, current and upcoming stages must have separate visual states");
   assert.ok(!app.includes("medical-journey-ecg"), "patient tracking must not render ECG decoration");
+});
+
+
+test("Doctor consultations use a dedicated appointment journey and never show diagnostic milestones or duplicate generic history", () => {
+  const start = app.indexOf("function doctorAppointmentJourneyMarkup(");
+  const end = app.indexOf("function diagnosticProgressLabel(", start);
+  assert.ok(start >= 0 && end > start, "dedicated Doctor appointment journey must exist");
+  const renderer = app.slice(start, end);
+  for (const label of ["Appointment Requested", "Admin Coordination", "Confirmed", "Rejected", "Rescheduled", "Appointment Completed", "Rescheduling note"]) {
+    assert.ok(renderer.includes(label), "Doctor journey missing " + label);
+  }
+  assert.ok(renderer.includes("appointment_done"));
+  assert.ok(renderer.includes("rescheduled.note"));
+  const trackStart = app.indexOf("$('#trackForm').addEventListener('submit'");
+  const trackEnd = app.indexOf("function doctorAppointmentJourneyMarkup(", trackStart);
+  const tracking = app.slice(trackStart, trackEnd);
+  assert.ok(tracking.includes("html+=doctorAppointmentJourneyMarkup(item)"));
+  assert.ok(tracking.includes("item.care_type==='diagnostic'&&item.service_journey?.length"), "legacy diagnostic lifecycle history must remain diagnostic-only");
+  const accountStart = app.indexOf("function renderAccountRequests(");
+  const accountEnd = app.indexOf("function formatSavedAddress(", accountStart);
+  const account = app.slice(accountStart, accountEnd);
+  assert.ok(account.includes("appointmentJourney"));
+  assert.ok(account.includes("!doctorAppointment&&r.service_journey?.length"), "generic duplicate history must not render for Doctor appointments");
+  assert.ok(css.includes(".doctor-appointment-journey") && css.includes(".doctor-journey-stage.current"));
 });
 
 test("All service dashboards use the shared vertical milestone tracking design", () => {
