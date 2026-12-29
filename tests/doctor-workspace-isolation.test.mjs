@@ -38,6 +38,13 @@ test('Doctor discovery contains only one clinic filter panel and keeps the direc
   assert.match(css, /#care \.doctor-direct-panel \.doctor-search-section\{grid-template-columns:1fr;gap:12px;padding:0;margin:0 0 20px/);
 });
 
+test('Doctor workspace section panels are reparented as full-width direct children', async () => {
+  const workspace = await read('../public/doctor-workspace.js');
+  assert.match(workspace, /node\.parentNode\.insertBefore\(panel,node\);panel\.append\(node\);\s*content\.append\(panel\)/);
+  assert.match(workspace, /#dwWorkspaceContent>\.dw-panel\[data-dw-section\]\{display:block!important;position:relative!important;float:none!important;box-sizing:border-box!important;width:100%!important;max-width:none!important;min-width:0!important;flex:none!important;grid-column:1\/-1!important/);
+  assert.match(workspace, /doctor-layout-landscape-20261229-10/);
+});
+
 test('Doctor workspace keeps its header compact and profile photo editor full width in landscape', async () => {
   const workspace = await read('../public/doctor-workspace.js');
   assert.match(workspace, /\.dw-top\{display:flex!important;flex:0 0 auto!important/);
