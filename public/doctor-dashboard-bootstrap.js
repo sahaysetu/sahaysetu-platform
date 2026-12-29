@@ -19,6 +19,23 @@ function setIdentity(user){
  window.sahaysetuAccountUser={...user,display_name:user.display_name||user.name||''};
  window.accountUser=window.sahaysetuAccountUser;
 }
+function renderAccount(user){
+ const host=$('#doctorSecurityContent');if(!host)return;
+ host.replaceChildren();
+ const card=document.createElement('div');card.className='account-list-item';
+ const heading=document.createElement('b');heading.textContent='Signed-in account';
+ card.append(heading);
+ const fields=[
+  ['Name',user.display_name||user.name||'Not available'],
+  ['Email',user.email||'Not available'],
+  ['Mobile',user.phone||'Not available'],
+  ['Email verification',Number(user.email_verified)===1?'Verified':'Pending']
+ ];
+ for(const [label,value] of fields){
+  const row=document.createElement('p');row.textContent=label+': '+value;card.append(row);
+ }
+ host.append(card);
+}
 async function loadOperationalData(){
  const d=await request('/api/v1/account/provider');
  const provider=d.provider||null,application=d.application||null,requests=Array.isArray(d.requests)?d.requests:[];
@@ -69,6 +86,7 @@ async function boot(){
   const auth=await request('/api/v1/auth/me');
   if(auth.user?.role!=='doctor')throw new Error('This account is not authorised for the Doctor workspace.');
   setIdentity(auth.user);
+  renderAccount(auth.user);
   const root=$('#doctorWorkspaceRoot');if(root)root.hidden=false;
   $('#doctorWelcome').textContent='Welcome, '+(auth.user.display_name||auth.user.name||'Doctor');
   showBoot('Opening your Doctor workspace','Your secure session is verified.',false);
