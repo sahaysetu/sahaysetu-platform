@@ -7,7 +7,7 @@ const app = readFileSync(new URL("../public/app.js", import.meta.url), "utf8");
 const laboratoryApp = readFileSync(new URL("../public/laboratory-dashboard.js", import.meta.url), "utf8");
 const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
 const doctorAvailability = readFileSync(new URL("../public/doctor-clinic-workspace.js", import.meta.url), "utf8");
-const telemedicine = readFileSync(new URL("../public/telemedicine.js", import.meta.url), "utf8");
+const telemedicine = readFileSync(new URL("../public/doctor-dashboard.js", import.meta.url), "utf8");
 const consumerBooking = readFileSync(new URL("../public/consumer-booking.js", import.meta.url), "utf8");
 const bookingOption = readFileSync(new URL("../public/booking-option-b.js", import.meta.url), "utf8");
 
