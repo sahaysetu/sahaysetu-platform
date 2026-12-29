@@ -57,6 +57,7 @@ test("candidate-only route conditions are limited to the documented V2 lifecycle
     "POST /api/v1/account/provider/service-not-completed",
     "POST /api/v1/admin/account-recovery-requests/delete",
     "POST /api/v1/admin/account-recovery-requests/reject",
+    "POST /api/v1/admin/appointment-coordination/reschedule",
     "POST /api/v1/admin/appointment-terms",
     "POST /api/v1/admin/clinic-closures/deactivate",
     "POST /api/v1/admin/clinic-closures/update",
