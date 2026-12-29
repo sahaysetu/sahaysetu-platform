@@ -51,7 +51,7 @@ test('Doctor workspace keeps its header compact and profile photo editor full wi
   assert.match(workspace, /\.dw-top\{display:flex!important;flex:0 0 auto!important/);
   assert.match(workspace, /min-height:0!important;height:auto!important;max-height:none!important/);
   assert.match(workspace, /#doctorProviderApplication\{display:block!important;box-sizing:border-box!important;width:100%!important;max-width:none!important/);
-  assert.match(workspace, /\.doctor-profile-photo-editor\{display:flex!important;flex-direction:row!important/);
+  assert.match(workspace, /#doctorWorkspaceShell \.doctor-profile-photo-editor\{display:grid!important;grid-template-columns:112px minmax\(0,1fr\)!important/);
   assert.match(workspace, /\.doctor-profile-photo-copy\{flex:1 1 auto!important/);
 });
 
