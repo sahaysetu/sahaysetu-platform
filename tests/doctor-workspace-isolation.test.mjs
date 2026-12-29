@@ -136,7 +136,7 @@ test('Doctor workspace has one five-destination navigation and a combined appoin
   assert.doesNotMatch(workspace, /\['video','Video consultations'\]|\['notes','Clinical notes'\]/);
   assert.match(workspace, /appointmentPanel\.append\(video\)/);
   assert.match(workspace, /appointmentPanel\.append\(records\)/);
-  assert.match(workspace, /appointment\.querySelectorAll\('\.doctor-appointment-card, \[data-doctor-consultation-card\]'\)/);
+  assert.match(workspace, /appointmentPanelNode\.querySelectorAll\('\.doctor-appointment-card, \[data-doctor-consultation-card\]'\)/);
   assert.match(workspace, /\['in_person','audio'\]/);
   assert.match(bootstrap, /\['in_person','audio'\]/);
 });
