@@ -807,11 +807,11 @@ function doctorAppointmentJourneyMarkup(item){
  const rejected=item.status==='rejected';
  const done=item.status==='completed'||appointmentEvents.some(e=>e.event_key==='appointment_done');
  const confirmed=['accepted','confirmed','completed'].includes(item.status);
- let decisionLabel=rejected?'Rejected':rescheduled&&(!latest||latest===rescheduled)?'Rescheduled':confirmed?'Confirmed':'Awaiting Confirmation';
- let decisionNote=rejected?(latest?.note||'Your appointment request was not accepted.'):rescheduled?(rescheduled.note||'Your appointment has been rescheduled.'):confirmed?'Your appointment has been confirmed.':'Your appointment request is awaiting confirmation.';
+ let decisionLabel=rejected?'Rejected':rescheduled&&(!latest||latest===rescheduled)?'Rescheduled':confirmed?'Confirmed':'Awaiting decision';
+ let decisionNote=rejected?(latest?.note||'Your appointment request was not accepted.'):rescheduled?(rescheduled.note||'Your appointment has been rescheduled by Admin.'):confirmed?'Your appointment has been confirmed by SAHAYSETU Admin.':'Your appointment request is awaiting confirmation.';
  const stages=[
   {label:'Appointment Requested',state:'complete',time:item.created_at||'Request received',detail:'Your appointment request has been received.'},
-  {label:decisionLabel,state:confirmed||rejected?'current':'current',time:latest?.created_at||(confirmed||rejected?'Decision recorded':'Awaiting confirmation'),detail:decisionNote},
+  {label:decisionLabel,state:'current',time:latest?.created_at||(confirmed||rejected?'Decision recorded':'Awaiting confirmation'),detail:decisionNote},
   {label:'Appointment Completed',state:done?'current':'upcoming',time:done?(appointmentEvents.find(e=>e.event_key==='appointment_done')?.created_at||'Completed'):'Upcoming',detail:done?'Your consultation has been completed.':'This stage will update after your consultation.'}
  ];
  if(done){stages[1].state='complete';stages[2].state='current'}
