@@ -38,6 +38,15 @@ test('Doctor discovery contains only one clinic filter panel and keeps the direc
   assert.match(css, /#care \.doctor-direct-panel \.doctor-search-section\{grid-template-columns:1fr;gap:12px;padding:0;margin:0 0 20px/);
 });
 
+test('Doctor workspace keeps its header compact and profile photo editor full width in landscape', async () => {
+  const workspace = await read('../public/doctor-workspace.js');
+  assert.match(workspace, /\.dw-top\{display:flex!important;flex:0 0 auto!important/);
+  assert.match(workspace, /min-height:0!important;height:auto!important;max-height:none!important/);
+  assert.match(workspace, /#doctorProviderApplication\{display:block!important;box-sizing:border-box!important;width:100%!important;max-width:none!important/);
+  assert.match(workspace, /\.doctor-profile-photo-editor\{display:flex!important;flex-direction:row!important/);
+  assert.match(workspace, /\.doctor-profile-photo-copy\{flex:1 1 auto!important/);
+});
+
 test('Doctor profile photo upload uses the shared cropper and existing authenticated photo API', async () => {
   const html = await read('../public/doctor-dashboard.html');
   const bootstrap = await read('../public/doctor-dashboard-bootstrap.js');
