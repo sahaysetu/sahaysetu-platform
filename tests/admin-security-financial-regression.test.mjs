@@ -108,23 +108,29 @@ test("Admin cash-payment history chunks the 300-order page into bounded D1 bind 
   assert.doesNotMatch(route, /\.bind\(\.\.\.refs\)/);
 });
 
-test("cash analytics validates dates, counts distinct orders and exposes duplicate receipt anomalies", () => {
+test("cash analytics reconciles all Admin-issued service receipts and excludes paid bookings from pending", () => {
   const start = worker.indexOf('if(p==="/api/v1/admin/diagnostic-cash-analytics"');
   const end = worker.indexOf('if(p==="/api/v1/admin/diagnostic-cash-payments"', start);
   const route = worker.slice(start, end);
   assert.match(route, /!validCalendarDate\(from\)\|\|!validCalendarDate\(to\)/);
-  assert.match(route, /COUNT\(DISTINCT l\.request_ref\) orders/);
-  assert.match(route, /COUNT\(DISTINCT d\.request_ref\) paid_orders/);
-  assert.match(route, /COUNT\(DISTINCT CASE WHEN l\.request_ref IS NULL AND NOT EXISTS\(SELECT 1 FROM service_payment_receipts/);
-  assert.match(route, /GROUP BY request_ref HAVING COUNT\(\*\)>1/);
+  assert.match(route, /FROM service_payment_receipts r WHERE /);
+  assert.match(route, /COUNT\(DISTINCT r\.request_ref\) orders/);
+  assert.match(route, /date\(r\.received_at,'\+5 hours','\+30 minutes'\)/);
+  assert.match(route, /JOIN json_each\(r\.snapshot_json,'\$\.items'\)/);
+  assert.match(route, /NOT EXISTS\(SELECT 1 FROM service_payment_receipts r WHERE r\.request_ref=sr\.reference\)/);
+  assert.match(route, /missing_receipts/);
+  assert.match(route, /amount_mismatches/);
+  assert.match(route, /actor_mismatches/);
   assert.match(route, /duplicate_receipt_orders/);
-  assert.ok(route.includes('const range="date(l.collected_at,\'+5 hours\',\'+30 minutes\') BETWEEN ? AND ?"'));
-  assert.match(route, /\.bind\(from,to\)\.first\(\)/);
-  assert.match(route, /const count=Number\(paid\?\.orders\|\|0\)/);
-  assert.match(adminUi, /Orders with duplicate receipts/);
+  assert.match(route, /Central Admin-issued service receipts are the source of truth/);
+  const overviewStart = worker.indexOf('if(p==="/api/v1/admin/overview"');
+  const overviewEnd = worker.indexOf('if(p==="/api/v1/admin/doctor-specialties"', overviewStart);
+  const overview = worker.slice(overviewStart, overviewEnd);
+  assert.match(overview, /FROM service_payment_receipts r LEFT JOIN diagnostic_orders/);
+  assert.match(overview, /NOT EXISTS\(SELECT 1 FROM service_payment_receipts r WHERE r\.request_ref=sr\.reference\)/);
+  assert.match(adminUi, /Collected totals come from central Admin receipts/);
+  assert.match(adminUi, /Paid service bookings/);
 });
-
-
 test("diagnostic package, OPD session and clinic master mutations are Super Admin-only", () => {
   const packageStart = worker.indexOf('if(p==="/api/v1/admin/lab-packages/update"');
   const packageRoute = worker.slice(packageStart, worker.indexOf('if(p==="/api/v1/admin/appointment-operations"', packageStart));
