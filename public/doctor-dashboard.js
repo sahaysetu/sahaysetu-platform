@@ -531,6 +531,10 @@ function renderDoctorProfilePhoto(provider){
  const photo=provider?.profile_photo_data||provider?.profile_photo_url||'';
  const initials=String(provider?.name||'Doctor').trim().split(/\\s+/).map(x=>x[0]||'').slice(0,2).join('').toUpperCase();
  host.innerHTML='<div class="doctor-profile-photo-editor"><div class="doctor-profile-photo-current">'+(photo?'<img src="'+escapeHtml(photo)+'" alt="Doctor profile photo">':'<span aria-hidden="true">'+escapeHtml(initials||'DR')+'</span>')+'</div><div class="doctor-profile-photo-copy"><b>Profile photo</b><p>Upload or replace the photo shown on your public Doctor profile and appointment cards. Your photo is cropped and compressed before saving.</p><div class="doctor-profile-photo-actions"><button type="button" class="btn primary small" data-doctor-profile-photo-upload>'+(photo?'Change photo':'Upload photo')+'</button>'+(photo?'<button type="button" class="btn light small" data-doctor-profile-photo-remove>Remove photo</button>':'')+'</div><p class="doctor-profile-photo-status" data-doctor-profile-photo-status role="status"></p></div></div>';
+ const upload=host.querySelector('[data-doctor-profile-photo-upload]');
+ const remove=host.querySelector('[data-doctor-profile-photo-remove]');
+ upload?.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();saveDoctorProfilePhoto(upload,false)});
+ remove?.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();saveDoctorProfilePhoto(remove,true)});
 }
 async function cropDoctorWorkspacePhoto(file){
  if(!file||!file.type.startsWith('image/'))throw Error('Choose an image file.');
@@ -618,12 +622,6 @@ async function saveDoctorProfilePhoto(button,remove=false){
   };
  });
 }
-document.addEventListener('click',event=>{
- const upload=event.target.closest('[data-doctor-profile-photo-upload]');
- if(upload){saveDoctorProfilePhoto(upload,false);return;}
- const remove=event.target.closest('[data-doctor-profile-photo-remove]');
- if(remove)saveDoctorProfilePhoto(remove,true);
-});
 async function refresh(){if(refreshing)return;refreshing=true;const statusLine=$('#doctorWorkspaceRefreshStatus');try{await loadOperationalData();message('Your Doctor workspace is up to date.',true);if(statusLine)statusLine.textContent='Updated just now · operational data refreshed'}catch(e){message('Workspace data refresh failed: '+e.message);if(statusLine)statusLine.textContent='Appointments could not be refreshed: '+e.message}finally{refreshing=false}}
 window.sahaysetuDoctorRefresh=refresh;
 async function signOut(){
