@@ -17,6 +17,19 @@ test('Doctor-only workspace modules are isolated from the patient homepage', asy
   assert.match(html, /<script[^>]+src=["']\/app\.js/);
 });
 
+test('Doctor profile photo upload uses the shared cropper and existing authenticated photo API', async () => {
+  const html = await read('../public/doctor-dashboard.html');
+  const bootstrap = await read('../public/doctor-dashboard-bootstrap.js');
+  const cropper = await read('../public/profile-photo-upload.js');
+  assert.match(html, /id="doctorProfilePhotoControl"/);
+  assert.match(html, /src="\/profile-photo-upload\.js/);
+  assert.ok(html.indexOf('/profile-photo-upload.js') < html.indexOf('/doctor-dashboard-bootstrap.js'));
+  assert.match(bootstrap, /window\.SahaysetuProfilePhoto\?\.crop|window\.SahaysetuProfilePhoto\.crop/);
+  assert.match(bootstrap, /\/api\/v1\/account\/provider\/profile-photo/);
+  assert.match(bootstrap, /profile_photo_data\|\|provider\?\.profile_photo_url/);
+  assert.match(cropper, /blob\.size<=40000/);
+});
+
 test('the canonical Doctor dashboard loads its feature modules before its bootstrap', async () => {
   const html = await read('../public/doctor-dashboard.html');
   const assets = [
