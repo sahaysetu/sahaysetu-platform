@@ -1,7 +1,6 @@
-/* SAHAYSETU Doctor Dashboard — single browser entry bundle.
- * Modules are concatenated in their established dependency order.
- * Original source files remain in the repository as recovery references until
- * the consolidated Preview has passed complete functional verification.
+/* SAHAYSETU Doctor Dashboard — integrated workspace controller.
+ * Shared Doctor availability is loaded from doctor-clinic-workspace.js by both
+ * the Doctor and Admin pages, keeping one maintained availability engine.
  */
 /* ===== Integrated Doctor Dashboard module: public/profile-photo-upload.js ===== */
 (()=>{'use strict';
