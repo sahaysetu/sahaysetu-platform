@@ -2517,3 +2517,29 @@ body.patient-account-active{overflow:hidden}
  #care .doctor-card-profile{padding:13px!important;row-gap:4px!important}
  #care .doctor-card-photo{align-self:start!important;margin-top:1px!important}
 }
+
+
+/* Doctor appointments use their own customer-facing journey, separate from diagnostic fulfilment. */
+#trackResult .doctor-appointment-journey,.account-list-item .doctor-appointment-journey{margin:18px 0;padding:18px;border:1px solid #dce8e5;border-radius:18px;background:#f8fbfa;color:#203b46}
+.doctor-journey-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;font-size:17px}
+.doctor-journey-heading span{padding:7px 12px;border:1px solid #d4e6e1;border-radius:999px;background:#eef8f5;color:#27796e;font-size:12px;font-weight:800;white-space:nowrap}
+.doctor-appointment-journey ol{list-style:none;margin:0;padding:0}
+.doctor-journey-stage{position:relative;display:grid;grid-template-columns:38px minmax(0,1fr) auto;align-items:start;gap:12px;padding:0 0 19px;min-width:0}
+.doctor-journey-stage:not(:last-child):before{content:"";position:absolute;left:17px;top:34px;bottom:0;width:3px;background:#dce7e5}
+.doctor-journey-marker{position:relative;z-index:1;display:grid;place-items:center;width:36px;height:36px;border:2px solid #dce5e4;border-radius:50%;background:#f0f3f3;color:#fff;font-weight:800}
+.doctor-journey-stage.complete .doctor-journey-marker,.doctor-journey-stage.current .doctor-journey-marker{border-color:#159889;background:#e4f6f1;color:#148778}
+.doctor-journey-copy{min-width:0;display:flex;flex-direction:column;gap:4px;padding-top:2px}
+.doctor-journey-copy b{font-size:15px;color:#28424c;overflow-wrap:anywhere}
+.doctor-journey-copy small{font-size:12px;color:#71818a}
+.doctor-journey-copy p{margin:2px 0 0;font-size:13px;line-height:1.45;color:#5e7078;overflow-wrap:anywhere}
+.doctor-journey-state{align-self:center;padding:6px 9px;border-radius:999px;background:#f0f2f3;color:#829098;font-size:11px;font-weight:800;white-space:nowrap}
+.doctor-journey-stage.current .doctor-journey-state{background:#e4f1fb;color:#39718e}
+.doctor-journey-stage.complete .doctor-journey-state{background:#e6f5ef;color:#23806f}
+.doctor-journey-note{margin:4px 0 0;padding:11px 12px;border-left:3px solid #d7a64b;border-radius:6px;background:#fff9ec;color:#68532b;font-size:13px;line-height:1.5}
+@media(max-width:520px){
+ #trackResult .doctor-appointment-journey,.account-list-item .doctor-appointment-journey{padding:14px}
+ .doctor-journey-stage{grid-template-columns:32px minmax(0,1fr);gap:10px}
+ .doctor-journey-marker{width:30px;height:30px}
+ .doctor-journey-stage:not(:last-child):before{left:14px;top:29px}
+ .doctor-journey-state{grid-column:2;justify-self:start;margin-top:2px}
+}
