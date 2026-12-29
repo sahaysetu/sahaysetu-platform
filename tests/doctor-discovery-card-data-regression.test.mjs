@@ -26,7 +26,7 @@ test("Doctor discovery cards defer all consultation options and fees until Book 
   assert.ok(!card.includes("Clinic Consultation"));
   assert.ok(!card.includes("doctor-card-fees"));
   assert.ok(card.includes("Book appointment"));
-  assert.ok(card.includes("Special interest:"));
+  assert.ok(card.includes("Special interests"));
 });
 
 test("Super Admin can enter special interests when creating a Doctor profile", () => {
