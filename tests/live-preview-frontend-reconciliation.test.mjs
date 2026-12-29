@@ -331,17 +331,18 @@ test("Doctor sidebar sections isolate their own content across all Doctor runtim
   assert.match(doctorWorkspace, /\[data-dw-section\]\[hidden\]\{display:none!important/);
   assert.match(doctorWorkspace, /content\.querySelectorAll\('\[data-dw-section\]'\)\.forEach\(panel=>panel\.hidden=panel\.dataset\.dwSection!==active\)/);
   assert.match(doctorPageBootstrap, /window\.activateDoctorPortal\?\.\(\)/);
-  assert.match(doctorPage, /doctor-workspace\.js/);
-  assert.match(doctorPage, /doctor-clinic-workspace\.js/);
-  assert.match(doctorPage, /telemedicine\.js/);
+  assert.match(doctorPage, /doctor-dashboard\.js\?v=integrated-doctor-dashboard-20261230-1/);
+  const integratedDoctor = readFileSync(new URL("../public/doctor-dashboard.js", import.meta.url), "utf8");
+  for (const moduleName of ["doctor-workspace.js","doctor-clinic-workspace.js","doctor-api.js","telemedicine.js","profile-photo-upload.js","doctor-dashboard-bootstrap.js"]) assert.ok(integratedDoctor.includes("public/"+moduleName));
 });
 
 test("Doctor workspace is a standalone application with a single isolated authentication controller", () => {
   assert.ok(doctorPage.includes('id="doctorWorkspaceRoot"'));
   assert.ok(doctorPage.includes('id="doctorOperations"'));
-  assert.ok(doctorPage.includes('doctor-dashboard-bootstrap.js'));
-  assert.ok(doctorPage.includes('doctor-workspace.js'));
-  assert.ok(doctorPage.includes('doctor-clinic-workspace.js'));
+  assert.match(doctorPage, /doctor-dashboard\.js\?v=integrated-doctor-dashboard-20261230-1/);
+  assert.equal((doctorPage.match(/<script[^>]+src=/g)||[]).length,1);
+  const integratedDoctor = readFileSync(new URL("../public/doctor-dashboard.js", import.meta.url), "utf8");
+  for (const moduleName of ["doctor-dashboard-bootstrap.js","doctor-workspace.js","doctor-clinic-workspace.js","doctor-api.js","telemedicine.js","profile-photo-upload.js"]) assert.ok(integratedDoctor.includes("public/"+moduleName));
   assert.ok(!doctorPage.includes('src="/app.js'));
   assert.ok(!doctorPage.includes('id="siteNavigation"'));
   assert.ok(!doctorPage.includes('id="myCartDrawer"'));
