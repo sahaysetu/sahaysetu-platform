@@ -55,11 +55,11 @@ const css=[
 '.dw-nav{display:flex!important;align-items:center;gap:11px;width:100%;min-height:45px;border:0!important;background:transparent!important;color:#d4e3e9!important;text-align:left;padding:11px 13px!important;border-radius:10px!important;font:600 13px/1.3 inherit!important;cursor:pointer!important}',
 '.dw-nav:before{content:"";width:7px;height:7px;border-radius:50%;background:#80a2ad;flex:0 0 7px}.dw-nav.active,.dw-nav:hover{background:#24566a!important;color:#fff!important}.dw-nav.active:before{background:#69d4c2;box-shadow:0 0 0 4px #69d4c226}',
 '.dw-nav#doctorWorkspaceLogout{margin-top:12px;border-top:1px solid #ffffff24!important;border-radius:0!important;padding-top:18px!important}.dw-sidefoot{margin-top:auto;font-size:11px;line-height:1.7;color:#b4cbd3;padding:15px 10px 4px}',
-'.dw-main{display:flex!important;flex-direction:column!important;align-items:stretch!important;width:100%!important;max-width:none!important;min-width:0!important;overflow:auto!important;padding:clamp(16px,3vw,36px)!important;scrollbar-gutter:stable}.dw-top{display:flex!important;flex:0 0 auto!important;position:relative!important;inset:auto!important;min-height:0!important;height:auto!important;max-height:none!important;align-items:center!important;justify-content:space-between!important;gap:18px!important;width:100%!important;max-width:none!important;margin:0 0 18px!important;padding:0 0 14px!important;border-bottom:1px solid #e1e9ef!important;overflow:visible!important}.dw-top>div{display:block!important;min-width:0!important;max-width:none!important}.dw-top h1,.dw-top p,.dw-top .dw-tag{display:block!important;visibility:visible!important}.dw-top h1{margin:4px 0 5px!important}.dw-top p{margin:0 0 3px!important}.dw-top #doctorAccountStatus:empty{display:none!important}#dwHeaderActions{flex:0 0 auto!important;align-self:center!important}',
+'.dw-main{display:flex!important;flex-direction:column!important;align-items:stretch!important;width:100%!important;max-width:none!important;min-width:0!important;overflow:auto!important;padding:18px 22px 28px!important;scrollbar-gutter:stable}.dw-top{display:flex!important;flex:0 0 auto!important;position:relative!important;inset:auto!important;min-height:0!important;height:auto!important;max-height:none!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;width:100%!important;max-width:none!important;margin:0 0 10px!important;padding:0 0 8px!important;border-bottom:1px solid #e1e9ef!important;overflow:visible!important}.dw-top>div{display:block!important;min-width:0!important;max-width:none!important}.dw-top h1,.dw-top p,.dw-top .dw-tag{display:block!important;visibility:visible!important}.dw-top h1{margin:4px 0 5px!important}.dw-top p{margin:0 0 3px!important}.dw-top #doctorAccountStatus:empty{display:none!important}#dwHeaderActions{flex:0 0 auto!important;align-self:center!important}',
 '.dw-top h1{font-size:clamp(25px,3vw,34px);line-height:1.15;letter-spacing:-.035em;margin:5px 0 7px;color:#17384c}.dw-top p{margin:0;color:#718493;font-size:13px}.dw-tag{font-size:10px;font-weight:850;letter-spacing:.19em;color:#0c8b80}',
 '#dwWorkspaceContent{display:block!important;width:100%!important;max-width:none!important;min-width:0!important;margin:0!important}#doctorWorkspaceRoot{display:block!important;visibility:visible!important;width:100%!important;max-width:none!important;min-width:0!important;min-height:0!important;padding:0!important;margin:0!important;background:transparent!important}',
 '#doctorOperations{display:block!important;visibility:visible!important;background:transparent!important;color:inherit!important;padding:0!important;margin:0!important;border:0!important;border-radius:0!important;width:auto!important;height:auto!important;overflow:visible!important;position:static!important}#doctorOperations[hidden]{display:none!important;visibility:hidden!important}',
-'.dw-panel{background:#fff!important;border:1px solid #e0e8ee!important;border-radius:15px!important;padding:22px!important;margin:0 0 16px!important;box-shadow:0 3px 12px #18384b08!important;min-width:0}.dw-panel[hidden]{display:none!important}.dw-panel h2{font-size:18px;letter-spacing:-.02em;margin:0 0 14px;color:#1a3b4e}.dw-panel h4{font-size:15px;margin:0 0 13px;color:#1a3b4e}.dw-panel .muted{color:#758694;font-size:12px;line-height:1.6}',
+'.dw-panel{background:#fff!important;border:1px solid #e0e8ee!important;border-radius:15px!important;padding:18px!important;margin:0 0 12px!important;box-shadow:0 3px 12px #18384b08!important;min-width:0}.dw-panel[hidden]{display:none!important}.dw-panel h2{font-size:18px;letter-spacing:-.02em;margin:0 0 14px;color:#1a3b4e}.dw-panel h4{font-size:15px;margin:0 0 13px;color:#1a3b4e}.dw-panel .muted{color:#758694;font-size:12px;line-height:1.6}',
 '#doctorOperations .doctor-workspace-metrics{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:0 0 18px!important}',
 '#doctorOperations .doctor-kpi{display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-height:118px;padding:18px!important;text-align:left!important;background:#fff!important;border:1px solid #e0e8ee!important;border-radius:14px!important;box-shadow:0 3px 12px #18384b08!important}',
 '#doctorOperations .doctor-kpi small{color:#718493;font-size:11px;font-weight:650}#doctorOperations .doctor-kpi b{display:block;font-size:29px;line-height:1.1;margin:4px 0;color:#087f78}#doctorOperations .doctor-kpi span{font-size:11px;color:#287c77;font-weight:750}',
@@ -541,16 +541,27 @@ async function saveDoctorProfilePhoto(button,remove=false){
  if(remove&&!confirm('Remove your profile photo?'))return;
  if(!remove){
   if(!window.SahaysetuProfilePhoto?.crop){status.textContent='Photo editor could not load. Refresh and try again.';return;}
-  const picker=document.createElement('input');picker.type='file';picker.accept='image/*';picker.hidden=true;document.body.append(picker);
-  const file=await new Promise(resolve=>{picker.addEventListener('change',()=>resolve(picker.files?.[0]||null),{once:true});picker.addEventListener('cancel',()=>resolve(null),{once:true});picker.click();});picker.remove();
+  // Android file pickers may ignore click() on an input with the hidden attribute.
+  // Keep the input rendered but visually off-screen until the user chooses a file.
+  const picker=document.createElement('input');picker.type='file';picker.accept='image/*';picker.setAttribute('aria-hidden','true');picker.tabIndex=-1;
+  picker.style.cssText='position:fixed;left:-10000px;top:0;width:1px;height:1px;opacity:0;pointer-events:none';
+  document.body.append(picker);
+  const file=await new Promise(resolve=>{
+   let settled=false;const finish=value=>{if(settled)return;settled=true;picker.remove();resolve(value)};
+   picker.addEventListener('change',()=>finish(picker.files?.[0]||null),{once:true});
+   picker.addEventListener('cancel',()=>finish(null),{once:true});
+   try{picker.click()}catch(error){finish(null);status.textContent='Photo picker could not be opened. Please try again.'}
+  });
   if(!file)return;
-  try{profilePhotoData=await window.SahaysetuProfilePhoto.crop(file);if(!profilePhotoData)return;}catch(error){status.textContent=error.message;return;}
+  try{profilePhotoData=await window.SahaysetuProfilePhoto.crop(file);if(!profilePhotoData)return;}catch(error){status.textContent=error.message||'The selected photo could not be prepared.';return;}
  }
  button.disabled=true;status.textContent=remove?'Removing photo…':'Saving cropped photo…';
  try{
   await request('/api/v1/account/provider/profile-photo',{method:'PATCH',body:JSON.stringify({profilePhotoData})});
-  status.textContent=remove?'Profile photo removed.':'Profile photo saved.';
-  await refresh();
+  await loadOperationalData();
+  message(remove?'Profile photo removed.':'Profile photo saved.',true);
+  const updatedStatus=$('#doctorProfilePhotoControl [data-doctor-profile-photo-status]');
+  if(updatedStatus)updatedStatus.textContent=remove?'Profile photo removed.':'Profile photo saved.';
  }catch(error){status.textContent='Photo could not be saved: '+error.message;button.disabled=false;}
 }
 document.addEventListener('click',event=>{
