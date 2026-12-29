@@ -36,10 +36,10 @@ test('Doctor profile photo uses one delegated click path and a native mobile pic
   const html = await read('../public/doctor-dashboard.html');
   assert.match(doctor,/async function cropDoctorWorkspacePhoto\(file\)/);
   assert.ok(doctor.includes("picker.type='file';picker.accept='image/*'"));
-  assert.ok(doctor.includes("picker.showPicker()"));
+  assert.ok(doctor.includes("picker.addEventListener('input',onSelected)"));
   assert.ok(doctor.includes('picker.click()'));
-  assert.ok(doctor.includes("picker.addEventListener('change',onChange,{once:true})"));
-  assert.ok(doctor.includes("picker.addEventListener('cancel',onCancel,{once:true})"));
+  assert.ok(doctor.includes("picker.addEventListener('change',onSelected)"));
+  assert.ok(doctor.includes("status.textContent='Photo selected. Preparing the crop editor…'"));
   assert.ok(doctor.includes('cropDoctorWorkspacePhoto(file)'));
   assert.ok(doctor.includes('/api/v1/account/provider/profile-photo'));
   assert.equal(doctor.includes('Choose profile photo'),false,'The redundant custom source dialog must stay removed');
@@ -90,7 +90,7 @@ test('Doctor workspace section panels are reparented as full-width direct childr
   assert.match(workspace, /node\.parentNode\.insertBefore\(panel,node\);panel\.append\(node\);\s*content\.append\(panel\)/);
   assert.match(workspace, /#dwWorkspaceContent>\.dw-panel\[data-dw-section\]\{display:block!important;position:relative!important;float:none!important;box-sizing:border-box!important;width:100%!important;max-width:none!important;min-width:0!important;flex:none!important;grid-column:1\/-1!important/);
   const html = await read('../public/doctor-dashboard.html');
-  assert.match(html, /doctor-dashboard\.js\?v=doctor-dashboard-native-photo-picker-20261230-1/);
+  assert.match(html, /doctor-dashboard\.js\?v=doctor-dashboard-android-photo-return-20261230-2/);
 });
 
 test('Doctor workspace keeps its header compact and profile photo editor full width in landscape', async () => {
@@ -124,7 +124,7 @@ test('the canonical Doctor dashboard loads the shared availability engine before
   const bundle = await read('../public/doctor-dashboard.js');
   assert.equal((html.match(/<script[^>]+src=/g)||[]).length,2,'Doctor page loads shared availability and integrated dashboard controller');
   assert.ok(html.indexOf('src="/doctor-clinic-workspace.js')<html.indexOf('src="/doctor-dashboard.js'), 'availability engine must load before dashboard controller');
-  assert.ok(html.includes('src="/doctor-dashboard.js?v=doctor-dashboard-native-photo-picker-20261230-1"'));
+  assert.ok(html.includes('src="/doctor-dashboard.js?v=doctor-dashboard-android-photo-return-20261230-2"'));
   for (const marker of ['doctor-api.js','doctor-workspace.js','telemedicine.js','doctor-dashboard-bootstrap.js']) {
     assert.ok(bundle.includes('Integrated Doctor Dashboard module: public/'+marker), marker+' must be integrated into the bundle');
   }
