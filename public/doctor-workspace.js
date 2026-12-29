@@ -168,10 +168,10 @@
    },true);
   }
   selectTab('overview');
-  const tool=document.createElement('div');tool.className='dw-toolbar';tool.innerHTML='<input type="search" id="dwAppointmentSearch" placeholder="Search patient, booking reference, status…" aria-label="Search appointments">';
+  const tool=document.createElement('div');tool.className='dw-toolbar';tool.innerHTML='<input type="search" id="dwAppointmentSearch" placeholder="Search customer, booking reference, status…" aria-label="Search appointments">';
   const appointment=content.querySelector('[data-dw-section="appointments"]');
   const appointmentList=appointment?.querySelector('#doctorAppointmentsList');
-  if(appointment&&appointmentList){appointment.insertBefore(tool,appointmentList);tool.querySelector('input').addEventListener('input',event=>appointmentList.querySelectorAll('.doctor-appointment-card').forEach(card=>card.hidden=!card.textContent.toLowerCase().includes(event.target.value.toLowerCase())));}
+  if(appointment&&appointmentList){appointment.insertBefore(tool,appointmentList);tool.querySelector('input').addEventListener('input',event=>appointment.querySelectorAll('.doctor-appointment-card, [data-doctor-consultation-card]').forEach(card=>card.hidden=!card.textContent.toLowerCase().includes(event.target.value.toLowerCase())));}
  }
  function renderRequests(requests){
   const host=$('#doctorAppointmentsList');if(!host)return;
