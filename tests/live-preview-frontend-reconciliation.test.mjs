@@ -432,6 +432,8 @@ test("Doctor booking tracking displays Doctor Appointment, doctor identity and c
   const trackEnd = app.indexOf("function doctorAppointmentJourneyMarkup(", trackStart);
   const tracking = app.slice(trackStart, trackEnd);
   assert.ok(tracking.includes("doctorBooking?'Doctor Appointment'"));
+  assert.ok(tracking.includes("String(item.care_type||'').trim().toLowerCase()"), "tracking must normalize care_type before displaying Doctor Appointment");
+  assert.ok(tracking.includes("Teleconsultation (Video)"));
   assert.ok(tracking.includes("item.doctor_name"));
   assert.ok(tracking.includes("Teleconsultation (Video)"));
   assert.ok(tracking.includes("In-clinic Consultation"));
@@ -449,9 +451,12 @@ test("Doctor consultations use a dedicated appointment journey and never show di
   const end = app.indexOf("function diagnosticProgressLabel(", start);
   assert.ok(start >= 0 && end > start, "dedicated Doctor appointment journey must exist");
   const renderer = app.slice(start, end);
-  for (const label of ["Appointment Requested", "Admin Coordination", "Confirmed", "Rejected", "Rescheduled", "Appointment Completed", "Rescheduling note"]) {
+  for (const label of ["Appointment Requested", "Awaiting Confirmation", "Confirmed", "Rejected", "Rescheduled", "Appointment Completed", "Rescheduling note"]) {
     assert.ok(renderer.includes(label), "Doctor journey missing " + label);
   }
+  assert.ok(!renderer.includes("Admin Coordination"), "patient Doctor appointment journey must not expose internal Admin coordination");
+  assert.ok(!renderer.includes("coordinates with you"), "patient journey must not describe internal Admin coordination");
+  assert.ok(renderer.includes("stages.length+' stages'"), "stage count must reflect the three visible appointment stages");
   assert.ok(renderer.includes("appointment_done"));
   assert.ok(renderer.includes("rescheduled.note"));
   const trackStart = app.indexOf("$('#trackForm').addEventListener('submit'");
