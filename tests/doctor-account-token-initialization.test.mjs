@@ -4,9 +4,9 @@ import { readFileSync } from "node:fs";
 
 const app = readFileSync(new URL("../public/app.js", import.meta.url), "utf8");
 const page = readFileSync(new URL("../public/doctor-dashboard.html", import.meta.url), "utf8");
-const controller = readFileSync(new URL("../public/doctor-dashboard-bootstrap.js", import.meta.url), "utf8");
-const workspace = readFileSync(new URL("../public/doctor-workspace.js", import.meta.url), "utf8");
-const clinic = readFileSync(new URL("../public/doctor-clinic-workspace.js", import.meta.url), "utf8");
+const controller = readFileSync(new URL("../public/doctor-dashboard.js", import.meta.url), "utf8");
+const workspace = controller;
+const clinic = controller;
 const worker = readFileSync(new URL("../src/worker.js", import.meta.url), "utf8");
 
 test("Doctor dashboard is an isolated page, not a cloned patient/Admin homepage", () => {
