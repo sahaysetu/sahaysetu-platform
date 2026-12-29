@@ -33,7 +33,8 @@ test('retired Doctor browser endpoints are not exposed and workspace modules sta
 
 test('Doctor profile photo opens the Doctor-owned cropper directly from the native picker change event', async () => {
   const doctor = await read('../public/doctor-dashboard.js');
-  assert.match(doctor,/async function cropDoctorWorkspacePhoto\(file\)/);\n  assert.match(doctor,/const onChange=async\(\)=>\{[\s\S]*?cropDoctorWorkspacePhoto\(file\)/);
+  assert.match(doctor,/async function cropDoctorWorkspacePhoto\(file\)/);
+  assert.match(doctor,/const onChange=async\(\)=>\{[\s\S]*?cropDoctorWorkspacePhoto\(file\)/);
   assert.ok(doctor.includes("picker.addEventListener('change',onChange,{once:true})"));
   assert.ok(doctor.includes("picker.addEventListener('cancel',onCancel,{once:true})"));
   assert.ok(doctor.includes('picker.click();'));
