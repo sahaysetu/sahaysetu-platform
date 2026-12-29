@@ -543,25 +543,42 @@ function renderDoctorProfilePhoto(provider){
 }
 async function saveDoctorProfilePhoto(button,remove=false){
  const host=$('#doctorProfilePhotoControl'),status=host?.querySelector('[data-doctor-profile-photo-status]');if(!host||!status)return;
- let profilePhotoData='';
- if(remove&&!confirm('Remove your profile photo?'))return;
- if(!remove){
-  if(!window.SahaysetuProfilePhoto?.crop){status.textContent='Photo editor could not load. Refresh and try again.';return;}
-  // Keep the native picker sequence identical to the working Admin controller.
-  const picker=document.createElement('input');picker.type='file';picker.accept='image/*';picker.hidden=true;document.body.append(picker);
-  const file=await new Promise(resolve=>{picker.addEventListener('change',()=>resolve(picker.files?.[0]||null),{once:true});picker.addEventListener('cancel',()=>resolve(null),{once:true});picker.click();});
-  picker.remove();
-  if(!file)return;
-  try{profilePhotoData=await window.SahaysetuProfilePhoto.crop(file);if(!profilePhotoData)return;}catch(error){status.textContent=error.message||'The selected photo could not be prepared.';return;}
+ if(remove){
+  if(!confirm('Remove your profile photo?'))return;
+  button.disabled=true;status.textContent='Removing photo…';
+  try{await request('/api/v1/account/provider/profile-photo',{method:'PATCH',body:JSON.stringify({profilePhotoData:''})});await loadOperationalData();message('Profile photo removed.',true);const next=$('#doctorProfilePhotoControl [data-doctor-profile-photo-status]');if(next)next.textContent='Profile photo removed.';}
+  catch(error){status.textContent='Photo could not be removed: '+error.message;button.disabled=false;}
+  return;
  }
- button.disabled=true;status.textContent=remove?'Removing photo…':'Saving cropped photo…';
- try{
-  await request('/api/v1/account/provider/profile-photo',{method:'PATCH',body:JSON.stringify({profilePhotoData})});
-  await loadOperationalData();
-  message(remove?'Profile photo removed.':'Profile photo saved.',true);
-  const updatedStatus=$('#doctorProfilePhotoControl [data-doctor-profile-photo-status]');
-  if(updatedStatus)updatedStatus.textContent=remove?'Profile photo removed.':'Profile photo saved.';
- }catch(error){status.textContent='Photo could not be saved: '+error.message;button.disabled=false;}
+ if(!window.SahaysetuProfilePhoto||typeof window.SahaysetuProfilePhoto.crop!=='function'){status.textContent='Photo editor is not ready. Refresh the page and try again.';return;}
+ // Open the native picker directly from the button gesture. Process the selected
+ // file inside its change event so Android does not lose the cropper hand-off.
+ const picker=document.createElement('input');
+ picker.type='file';picker.accept='image/*';picker.setAttribute('aria-label','Choose Doctor profile photo');
+ picker.style.cssText='position:fixed;left:-10000px;top:0;width:1px;height:1px;opacity:0';
+ document.body.append(picker);
+ let handled=false;
+ const cleanup=()=>{picker.removeEventListener('change',onChange);picker.removeEventListener('cancel',onCancel);picker.remove();};
+ const onCancel=()=>{if(handled)return;handled=true;cleanup();status.textContent='Photo selection cancelled.';};
+ const onChange=async()=>{
+  if(handled)return;handled=true;
+  const file=picker.files&&picker.files[0];cleanup();
+  if(!file){status.textContent='No photo was selected.';return;}
+  status.textContent='Opening photo editor…';
+  try{
+   const profilePhotoData=await window.SahaysetuProfilePhoto.crop(file);
+   if(!profilePhotoData){status.textContent='Photo editing cancelled.';return;}
+   button.disabled=true;status.textContent='Saving cropped photo…';
+   await request('/api/v1/account/provider/profile-photo',{method:'PATCH',body:JSON.stringify({profilePhotoData})});
+   await loadOperationalData();
+   message('Profile photo saved.',true);
+   const next=$('#doctorProfilePhotoControl [data-doctor-profile-photo-status]');
+   if(next)next.textContent='Profile photo saved.';
+  }catch(error){status.textContent=error.message||'The selected photo could not be prepared or saved.';button.disabled=false;}
+ };
+ picker.addEventListener('change',onChange,{once:true});
+ picker.addEventListener('cancel',onCancel,{once:true});
+ picker.click();
 }
 document.addEventListener('click',event=>{
  const upload=event.target.closest('[data-doctor-profile-photo-upload]');
