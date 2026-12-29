@@ -53,6 +53,13 @@ test('Doctor discovery contains only one clinic filter panel and keeps the direc
 });
 
 
+test('Doctor workspace shell overrides the retired shared grid and restores a visible content header', async () => {
+  const workspace = await read('../public/doctor-dashboard.js');
+  assert.match(workspace, /body\\.doctor-dashboard-mode #doctorWorkspaceShell #doctorOperations\\{display:block!important;grid-template-columns:none!important/);
+  assert.match(workspace, /#doctorWorkspaceShell \\.dw-top\\{display:flex!important;visibility:visible!important;opacity:1!important/);
+  assert.match(workspace, /#doctorWorkspaceShell #dwWorkspaceContent>\\.dw-panel\\[data-dw-section="overview"\\]\\{display:block!important;visibility:visible!important/);
+});
+
 test('Doctor workspace hidden sections override full-width display rules', async () => {
   const workspace = await read('../public/doctor-dashboard.js');
   assert.match(workspace, /#doctorWorkspaceShell #dwWorkspaceContent>\.dw-panel\[data-dw-section\]\[hidden\]\{display:none!important;visibility:hidden!important\}/);
@@ -64,7 +71,7 @@ test('Doctor workspace section panels are reparented as full-width direct childr
   assert.match(workspace, /node\.parentNode\.insertBefore\(panel,node\);panel\.append\(node\);\s*content\.append\(panel\)/);
   assert.match(workspace, /#dwWorkspaceContent>\.dw-panel\[data-dw-section\]\{display:block!important;position:relative!important;float:none!important;box-sizing:border-box!important;width:100%!important;max-width:none!important;min-width:0!important;flex:none!important;grid-column:1\/-1!important/);
   const html = await read('../public/doctor-dashboard.html');
-  assert.match(html, /doctor-dashboard\.js\?v=doctor-dashboard-section-visibility-20261229-5/);
+  assert.match(html, /doctor-dashboard\.js\?v=doctor-dashboard-layout-recovery-20261229-6/);
 });
 
 test('Doctor workspace keeps its header compact and profile photo editor full width in landscape', async () => {
@@ -98,7 +105,7 @@ test('the canonical Doctor dashboard loads the shared availability engine before
   const bundle = await read('../public/doctor-dashboard.js');
   assert.equal((html.match(/<script[^>]+src=/g)||[]).length,2,'Doctor page loads one shared availability module and one integrated dashboard controller');
   assert.ok(html.indexOf('src="/doctor-clinic-workspace.js')<html.indexOf('src="/doctor-dashboard.js'), 'availability engine must load before dashboard controller');
-  assert.ok(html.includes('src="/doctor-dashboard.js?v=doctor-dashboard-section-visibility-20261229-5"'));
+  assert.ok(html.includes('src="/doctor-dashboard.js?v=doctor-dashboard-layout-recovery-20261229-6"'));
   for (const marker of ['profile-photo-upload.js','doctor-api.js','doctor-workspace.js','telemedicine.js','doctor-dashboard-bootstrap.js']) {
     assert.ok(bundle.includes('Integrated Doctor Dashboard module: public/'+marker), marker+' must be integrated into the bundle');
   }
