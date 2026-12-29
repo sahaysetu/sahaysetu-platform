@@ -52,6 +52,13 @@ test('Doctor discovery contains only one clinic filter panel and keeps the direc
   assert.match(css, /#care \.doctor-direct-panel \.doctor-search-section\{grid-template-columns:1fr;gap:12px;padding:0;margin:0 0 20px/);
 });
 
+
+test('Doctor workspace hidden sections override full-width display rules', async () => {
+  const workspace = await read('../public/doctor-dashboard.js');
+  assert.match(workspace, /#doctorWorkspaceShell #dwWorkspaceContent>\\.dw-panel\\[data-dw-section\\]\\[hidden\\]\\{display:none!important;visibility:hidden!important\\}/);
+  assert.match(workspace, /panel=>panel\\.hidden=panel\\.dataset\\.dwSection!==active/);
+});
+
 test('Doctor workspace section panels are reparented as full-width direct children', async () => {
   const workspace = await read('../public/doctor-dashboard.js');
   assert.match(workspace, /node\.parentNode\.insertBefore\(panel,node\);panel\.append\(node\);\s*content\.append\(panel\)/);
@@ -157,7 +164,7 @@ test('Doctor dashboard no longer offers self-service provider applications', asy
 test('Doctor availability editor fills the workspace width responsively', async () => {
   const workspace = await read('../public/doctor-dashboard.js');
   assert.match(workspace, /#doctorWorkspaceShell #doctorAvailabilityPanel\{width:100%!important;max-width:none!important;min-width:0!important\}/);
-  assert.match(workspace, /#doctorWorkspaceShell \.dw-panel\[data-dw-section\]\[hidden\]\{display:none!important;visibility:hidden!important\}/);
+  assert.match(workspace, /#doctorWorkspaceShell #dwWorkspaceContent>\.dw-panel\[data-dw-section\]\[hidden\]\{display:none!important;visibility:hidden!important\}/);
   assert.match(workspace, /#doctorWorkspaceShell #doctorAvailabilityPanel \.dca-card\{display:block;box-sizing:border-box\}/);
   assert.match(workspace, /@media\(max-width:760px\)\{#doctorWorkspaceShell #doctorAvailabilityPanel \.dca-grid\{grid-template-columns:minmax\(0,1fr\)\}\}/);
 });
