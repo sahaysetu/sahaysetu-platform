@@ -44,7 +44,7 @@ test("clinic discovery renders clinic metadata, per-clinic search and compact do
   assert.match(app, /doctor\.specialty/);
 });
 
-test("compact clinic doctor selection opens a full profile and preselects that clinic for booking", () => {
+test("compact clinic doctor selection opens a profile and booking requires an explicit clinic choice", () => {
   assert.match(app, /function openClinicDoctorProfile\(/);
   assert.match(app, /doctor-profile-expanded/);
   assert.match(app, /openDoctorBooking\(doctor,clinic\.id\)/);
