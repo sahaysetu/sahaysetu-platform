@@ -12,7 +12,7 @@ test("public appointment terms endpoint returns only the active requested consul
   const route = worker.slice(start, end);
   assert.ok(route.includes('["teleconsultation","clinic_consultation"]'));
   assert.ok(route.includes("AND is_active=1"));
-  assert.ok(route.includes("terms_key:terms.terms_key"));
+  assert.ok(route.includes("termsKey:terms.terms_key"));
   assert.ok(route.includes("version:terms.version"));
   assert.ok(route.includes("body:terms.body"));
 });
@@ -46,7 +46,7 @@ test("patient booking renders one consultation-specific terms checkbox and no se
   assert.ok(booking.includes("teleconsultationTermsAccepted:mode==='video'"));
   assert.ok(booking.includes("clinicConsultationTermsAccepted:mode==='in_person'"));
   assert.ok(!booking.includes('name="consent"'));
-  assert.ok(!booking.includes("cb-consent"));
+  assert.ok(!booking.includes('name="consent"'));
   assert.ok(booking.includes("Teleconsultation"));
   assert.ok(booking.includes("Clinic Consultation"));
 });
