@@ -121,14 +121,14 @@ function renderRequests(requests){
 function buildWorkspace(ops){
  if($('#doctorWorkspaceShell'))return;
  const shell=document.createElement('div');shell.id='doctorWorkspaceShell';
- const nav=[['overview','Overview'],['appointments','Appointments'],['availability','Availability'],['profile','Professional profile'],['account','Account & security']];
+ const nav=[['overview','Overview'],['appointments','Appointments'],['availability','Availability'],['video','Video appointments'],['clinical-notes','Clinical notes'],['profile','Professional profile'],['account','Account & security']];
  shell.innerHTML='<aside class="dw-sidebar"><div class="dw-brand"><img src="/sahaysetu-logo.png" alt=""><span>SAHAYSETU<small>DOCTOR PORTAL</small></span></div>'+nav.map(([id,label])=>'<button type="button" class="dw-nav" data-dw-tab="'+id+'"><span>'+label+'</span></button>').join('')+'<button type="button" class="dw-nav" id="doctorWorkspaceLogout" aria-label="Sign out of Doctor workspace">↪ <span>Sign out</span></button><div class="dw-sidefoot">Secure clinical workspace<br>Booking decisions by Admin</div></aside><main class="dw-main"><header class="dw-top"><div><span class="dw-tag">CLINICAL OPERATIONS</span><h1>Doctor workspace</h1><p id="doctorWelcome">Your clinical workspace</p><p id="doctorAccountStatus" role="status" aria-live="polite"></p></div><div id="dwHeaderActions"></div></header><div id="dwWorkspaceContent"></div></main>';
  document.body.append(shell);
  const content=shell.querySelector('#dwWorkspaceContent'),root=$('#doctorWorkspaceRoot');
  if(root)content.append(root);
  const refresh=ops.querySelector('#refreshDoctorWorkspace');
  if(refresh)shell.querySelector('#dwHeaderActions').append(refresh);
- const sections=[['profile','#doctorProviderApplication'],['appointments','#doctorAppointmentsList'],['availability','#doctorAvailabilityPanel'],['account','#doctorSecurityPanel']];
+ const sections=[['profile','#doctorProviderApplication'],['appointments','#doctorAppointmentsList'],['availability','#doctorAvailabilityPanel'],['video','#doctorTelemedicinePanel'],['clinical-notes','#doctorEncounterPanel'],['account','#doctorSecurityPanel']];
  for(const [key,selector] of sections){
   const target=key==='account'?document.querySelector(selector):ops.querySelector(selector);if(!target)continue;
   const node=key==='appointments'?(target.closest('section')||target):target;
@@ -140,12 +140,6 @@ function buildWorkspace(ops){
    if(identity)panel.insertBefore(identity,node);
   }
  }
- const appointmentPanel=content.querySelector('[data-dw-section="appointments"]');
- if(appointmentPanel){
-  const video=ops.querySelector('#doctorTelemedicinePanel'),records=ops.querySelector('#doctorEncounterPanel');
-  if(video)appointmentPanel.append(video);
-  if(records)appointmentPanel.append(records);
- }
  const metrics=ops.querySelector('.doctor-workspace-metrics');
  if(metrics){
   const overview=document.createElement('section');overview.className='dw-panel';overview.dataset.dwSection='overview';
@@ -153,7 +147,7 @@ function buildWorkspace(ops){
   overview.append(metrics);content.insertBefore(overview,content.firstChild);
  }
  const selectTab=id=>{
-  const allowed=['overview','appointments','availability','profile','account'];
+  const allowed=['overview','appointments','availability','video','clinical-notes','profile','account'];
   const active=allowed.includes(id)?id:'overview';
   shell.querySelectorAll('[data-dw-tab]').forEach(button=>{const selected=button.dataset.dwTab===active;button.classList.toggle('active',selected);button.setAttribute('aria-current',selected?'page':'false');});
   content.querySelectorAll('[data-dw-section]').forEach(panel=>panel.hidden=panel.dataset.dwSection!==active);
