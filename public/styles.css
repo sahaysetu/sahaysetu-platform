@@ -2442,3 +2442,53 @@ body.patient-account-active{overflow:hidden}
 }
 
 .doctor-booking-recommended{display:inline-block;margin-top:5px;color:#16766e;font-size:11px;font-weight:750}
+
+
+/* Final Doctor profile card layout: aligned details, complete readable clinic and interest rows. */
+#care .doctor-carousel-card{min-width:0!important;max-width:100%!important;overflow:hidden!important}
+#care .doctor-card-profile{
+ display:grid!important;
+ grid-template-columns:clamp(68px,9vw,96px) minmax(0,1fr)!important;
+ grid-template-rows:repeat(7,min-content)!important;
+ grid-template-areas:
+  "photo trust"
+  "photo name"
+  "photo specialty"
+  "photo qualification"
+  "photo location"
+  "photo clinics"
+  "photo interest"!important;
+ align-content:start!important;
+ align-items:center!important;
+ justify-items:start!important;
+ column-gap:clamp(12px,2vw,20px)!important;
+ row-gap:6px!important;
+ width:100%!important;
+ min-width:0!important;
+ box-sizing:border-box!important;
+ padding:20px!important;
+ text-align:left!important;
+}
+#care .doctor-card-photo{grid-area:photo!important;width:clamp(68px,9vw,96px)!important;height:clamp(68px,9vw,96px)!important;max-width:100%!important;align-self:center!important;margin:0!important}
+#care .doctor-card-trust{grid-area:trust!important;min-width:0!important}
+#care .doctor-card-name{grid-area:name!important;min-width:0!important;max-width:100%!important;overflow-wrap:anywhere!important}
+#care .doctor-card-specialty{grid-area:specialty!important;min-width:0!important;max-width:100%!important;overflow-wrap:anywhere!important}
+#care .doctor-card-qualification{grid-area:qualification!important;min-width:0!important;max-width:100%!important;min-height:0!important;line-height:1.45!important;overflow-wrap:anywhere!important}
+#care .doctor-card-location{grid-area:location!important;min-width:0!important;max-width:100%!important;overflow-wrap:anywhere!important}
+#care .doctor-card-clinic-count{grid-area:clinics!important;display:block!important;min-width:0!important;max-width:100%!important;white-space:normal!important;line-height:1.45!important;overflow-wrap:anywhere!important}
+#care .doctor-card-special-interest{grid-area:interest!important;display:block!important;min-width:0!important;max-width:100%!important;max-height:3.1em!important;line-height:1.5!important;overflow:hidden!important;overflow-wrap:anywhere!important}
+#care .doctor-card-interest-label{font-weight:800;color:#385c61}
+#care .doctor-card-cta{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;width:100%!important;min-width:0!important;box-sizing:border-box!important;white-space:normal!important;text-align:left!important}
+#care .doctor-carousel-card button{max-width:100%!important;box-sizing:border-box!important}
+@media(max-width:760px){
+ #care .doctor-card-profile{grid-template-columns:68px minmax(0,1fr)!important;column-gap:12px!important;padding:15px!important;row-gap:5px!important}
+ #care .doctor-card-photo{width:68px!important;height:68px!important}
+ #care .doctor-card-name{font-size:16px!important}
+ #care .doctor-card-qualification,#care .doctor-card-location,#care .doctor-card-clinic-count,#care .doctor-card-special-interest{font-size:11px!important}
+ #care .doctor-card-cta{min-height:46px!important;padding:0 15px!important}
+}
+@media(max-width:360px){
+ #care .doctor-card-profile{grid-template-columns:58px minmax(0,1fr)!important;column-gap:9px!important;padding:12px!important}
+ #care .doctor-card-photo{width:58px!important;height:58px!important}
+ #care .doctor-card-name{font-size:15px!important}
+}
