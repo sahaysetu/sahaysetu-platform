@@ -535,8 +535,19 @@ function renderDoctorProfilePhoto(provider){
 async function cropDoctorWorkspacePhoto(file){
  if(!file||!file.type.startsWith('image/'))throw Error('Choose an image file.');
  if(file.size>12*1024*1024)throw Error('Original photo must be 12 MB or smaller.');
- const source=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(Error('Selected photo could not be read.'));reader.readAsDataURL(file)});
- const img=await new Promise((resolve,reject)=>{const image=new Image();const timer=setTimeout(()=>reject(Error('Photo could not be opened. Please choose a JPG or PNG.')),15000);image.onload=()=>{clearTimeout(timer);resolve(image)};image.onerror=()=>{clearTimeout(timer);reject(Error('This image format is not supported. Please choose a JPG or PNG.'))};image.src=source});
+ let img;
+ try{
+  if(typeof createImageBitmap==='function')img=await createImageBitmap(file);
+ }catch(_){}
+ if(!img){
+  img=await new Promise((resolve,reject)=>{
+   const image=new Image(),url=URL.createObjectURL(file),timer=setTimeout(()=>{URL.revokeObjectURL(url);reject(Error('Photo loading timed out. Please choose a JPG or PNG image and try again.'))},15000);
+   image.onload=()=>{clearTimeout(timer);URL.revokeObjectURL(url);resolve(image)};
+   image.onerror=()=>{clearTimeout(timer);URL.revokeObjectURL(url);reject(Error('This image format could not be opened. Please choose a JPG or PNG image.'))};
+   image.src=url;
+  });
+ }
+ if(!img||!img.width||!img.height)throw Error('The selected photo has no readable image data. Please choose another photo.');
  return new Promise(resolve=>{
   let zoom=1,rotation=0,offsetX=0,offsetY=0,drag=null;
   const modal=document.createElement('div');modal.className='doctor-own-photo-modal';modal.style.cssText='position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:14px;background:#102a36cc;font:16px system-ui;color:#173d50';
