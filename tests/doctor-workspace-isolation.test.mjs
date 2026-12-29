@@ -128,3 +128,24 @@ test('Doctor date-specific extra sessions accept independent slot, capacity and 
   assert.match(engine, /extra\.slot_minutes/);
   assert.match(engine, /extra\.slot_capacity/);
 });
+
+test('Doctor workspace has one five-destination navigation and a combined appointment workspace', async () => {
+  const workspace = await read('../public/doctor-workspace.js');
+  const bootstrap = await read('../public/doctor-dashboard-bootstrap.js');
+  assert.match(workspace, /const nav=\[\['overview','Overview'\],\['appointments','Appointments'\],\['availability','Availability'\],\['profile','Professional profile'\],\['account','Account & security'\]\]/);
+  assert.doesNotMatch(workspace, /\['video','Video consultations'\]|\['notes','Clinical notes'\]/);
+  assert.match(workspace, /appointmentPanel\.append\(video\)/);
+  assert.match(workspace, /appointmentPanel\.append\(records\)/);
+  assert.match(workspace, /appointment\.querySelectorAll\('\.doctor-appointment-card, \[data-doctor-consultation-card\]'\)/);
+  assert.match(workspace, /\['in_person','audio'\]/);
+  assert.match(bootstrap, /\['in_person','audio'\]/);
+});
+
+test('Doctor-facing consultation labels use Customer terminology without changing API field names', async () => {
+  const workspace = await read('../public/doctor-workspace.js');
+  const telemedicine = await read('../public/telemedicine.js');
+  assert.match(workspace, /Customer address/);
+  assert.match(telemedicine, /Customer WhatsApp/);
+  assert.match(telemedicine, /Customer age/);
+  assert.match(telemedicine, /patient_age/);
+});
