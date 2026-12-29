@@ -69,7 +69,7 @@ async function loadOperationalData(){
 
 }
 function escapeHtml(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-async function refresh(){if(refreshing)return;refreshing=true;try{await loadOperationalData();message('Your Doctor workspace is up to date.',true)}catch(e){message('Workspace opened, but data refresh failed: '+e.message)}finally{refreshing=false}}
+async function refresh(){if(refreshing)return;refreshing=true;const statusLine=$('#doctorWorkspaceRefreshStatus');try{await loadOperationalData();message('Your Doctor workspace is up to date.',true);if(statusLine)statusLine.textContent='Updated just now · operational data refreshed'}catch(e){message('Workspace data refresh failed: '+e.message);if(statusLine)statusLine.textContent='Appointments could not be refreshed: '+e.message}finally{refreshing=false}}
 window.sahaysetuDoctorRefresh=refresh;
 async function signOut(){
  const token=sessionStorage.getItem(TOKEN_KEY);
