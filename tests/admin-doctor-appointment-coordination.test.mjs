@@ -110,3 +110,12 @@ test("Patient prescription retrieval remains account-owner protected and secure-
   const linkRoute = worker.slice(linkStart, linkEnd);
   assert.ok(linkRoute.includes("access_token_hash=? AND revoked_at IS NULL"));
 });
+
+test("Public booking tracking returns Admin explanation notes", () => {
+  const marker = 'SELECT event_key,journey_label,note,created_at FROM service_lifecycle_events WHERE request_ref=? ORDER BY created_at,id';
+  assert.ok(worker.includes(marker));
+});
+
+test("Patient appointment updates are announced accessibly in the live dashboard", () => {
+  assert.ok(patient.includes('aria-live="polite"'));
+});
