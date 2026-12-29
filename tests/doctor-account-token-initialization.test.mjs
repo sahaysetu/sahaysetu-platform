@@ -6,13 +6,13 @@ const app = readFileSync(new URL("../public/app.js", import.meta.url), "utf8");
 const page = readFileSync(new URL("../public/doctor-dashboard.html", import.meta.url), "utf8");
 const controller = readFileSync(new URL("../public/doctor-dashboard.js", import.meta.url), "utf8");
 const workspace = controller;
-const clinic = controller;
+const clinic = readFileSync(new URL('../public/doctor-clinic-workspace.js', import.meta.url), 'utf8');
 const worker = readFileSync(new URL("../src/worker.js", import.meta.url), "utf8");
 
 test("Doctor dashboard is an isolated page, not a cloned patient/Admin homepage", () => {
   assert.match(page, /id="doctorWorkspaceRoot"/);
   assert.match(page, /id="doctorOperations"/);
-  assert.match(page, /doctor-dashboard\.js\?v=integrated-doctor-dashboard-20261230-1/);
+  assert.match(page, /doctor-dashboard\.js\?v=integrated-doctor-dashboard-20261230-2/);
   assert.doesNotMatch(page, /src="\/app\.js/);
   assert.doesNotMatch(page, /src="\/diagnostics\.js/);
   assert.doesNotMatch(page, /src="\/admin-login\.js/);
