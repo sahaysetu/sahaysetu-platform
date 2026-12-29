@@ -51,7 +51,7 @@ function populateConsultationForm(form,data){
  if(record){
   form.querySelector('[data-add-medicine]').hidden=true;
   form.querySelector('[data-prescription-link]').hidden=false;
-  form.querySelector('[data-prescription-link]').innerHTML='<p><b>Issued prescription version '+teleEsc(record.version)+'</b> · Earlier versions are preserved.</p><button type="button" class="btn light small" data-regenerate-prescription-link>Generate a replacement secure link</button><button type="button" class="btn light small" data-start-revision>Create correction / revised prescription</button>';
+  form.querySelector('[data-prescription-link]').innerHTML='<p><b>Issued prescription version '+teleEsc(record.version)+'</b> · Earlier versions are preserved.</p><button type="button" class="btn light small" data-regenerate-prescription-link>Generate a replacement secure link</button><button type="button" class="btn light small" data-start-revision>Create correction / revised prescription</button><button type="button" class="btn primary small" data-end-consultation>Mark consultation completed</button>';
  }
 }
 const DOCTOR_GUIDELINES_VERSION='SAHAYSETU-RMP-ACK-2026-11-v1';
@@ -108,6 +108,9 @@ document.addEventListener('click',async event=>{
  if(resume){const card=resume.closest('[data-doctor-consultation-card]'),form=card.querySelector('[data-consultation-form]'),ref=form.dataset.consultationRef;resume.disabled=true;try{const data=await teleGet('/api/v1/account/provider/consultation?reference='+encodeURIComponent(ref));populateConsultationForm(form,data);card.querySelector('[data-consultation-editor]').hidden=false;resume.hidden=true;}catch(error){resume.disabled=false;alert(error.message)}return}
  const add=event.target.closest('[data-add-medicine]');if(add){add.closest('form').querySelector('[data-medicine-list]').insertAdjacentHTML('beforeend',medicineRow());return}
  const remove=event.target.closest('[data-remove-medicine]');if(remove){const list=remove.closest('[data-medicine-list]');if(list?.querySelectorAll('[data-medicine-row]').length>1)remove.closest('[data-medicine-row]').remove();return}
+
+ const endConsultation=event.target.closest('[data-end-consultation]');
+ if(endConsultation){const form=endConsultation.closest('[data-consultation-form]'),ref=form.dataset.consultationRef;endConsultation.disabled=true;try{await teleApi('/api/v1/account/provider/consultation/end',{reference:ref});teleMsg(form,'Consultation marked completed successfully.',true);endConsultation.hidden=true;window.sahaysetuDoctorRefresh?.();}catch(error){endConsultation.disabled=false;teleMsg(form,error.message)}return}
  const complete=event.target.closest('[data-complete-consultation], [data-issue-revision]');
  if(complete){
   const form=complete.closest('[data-consultation-form]');if(!form.reportValidity())return;
