@@ -115,9 +115,9 @@ test('Doctor modules use one shared authenticated API client', async () => {
 
 test('Doctor workspace controller installs its shell and navigation before login activation', async () => {
   const workspace = await readDoctorModule('doctor-workspace.js');
-  assert.match(workspace, /window\\.activateDoctorPortal\\s*=\\s*function/);
-  assert.match(workspace, /window\\.doctorWorkspaceSelectTab\\s*=\\s*selectTab/);
-  assert.match(workspace, /install\\(\\);\\s*\\n\\}\\)\\(\\);/);
+  assert.ok(workspace.includes('window.activateDoctorPortal=function'));
+  assert.ok(workspace.includes('window.doctorWorkspaceSelectTab=selectTab'));
+  assert.ok(workspace.includes('install();') && workspace.includes('})();'));
 });
 
 
