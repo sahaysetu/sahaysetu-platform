@@ -22,19 +22,53 @@ function setIdentity(user){
 function renderAccount(user){
  const host=$('#doctorSecurityContent');if(!host)return;
  host.replaceChildren();
- const card=document.createElement('div');card.className='account-list-item';
- const heading=document.createElement('b');heading.textContent='Signed-in account';
- card.append(heading);
+ const card=document.createElement('div');card.className='account-list-item doctor-account-identity';
+ const heading=document.createElement('b');heading.textContent='Signed-in account';card.append(heading);
  const fields=[
   ['Name',user.display_name||user.name||'Not available'],
   ['Email',user.email||'Not available'],
   ['Mobile',user.phone||'Not available'],
   ['Email verification',Number(user.email_verified)===1?'Verified':'Pending']
  ];
- for(const [label,value] of fields){
-  const row=document.createElement('p');row.textContent=label+': '+value;card.append(row);
- }
- host.append(card);
+ for(const [label,value] of fields){const row=document.createElement('p');row.textContent=label+': '+value;card.append(row);}
+ const tools=document.createElement('div');tools.className='doctor-account-tools';
+ tools.innerHTML='<section class="account-list-item"><h4>Update password</h4><p class="muted">Change the password used to sign in to your SAHAYSETU Doctor account.</p><form id="doctorChangePasswordForm" class="doctor-account-form"><label>Current password<input name="currentPassword" type="password" autocomplete="current-password" required></label><label>New password<input name="newPassword" type="password" autocomplete="new-password" minlength="6" maxlength="128" required></label><label>Confirm new password<input name="confirmPassword" type="password" autocomplete="new-password" minlength="6" maxlength="128" required></label><small>Use 6–128 characters with uppercase, lowercase, a number and a symbol.</small><button type="submit" class="btn primary small">Update password</button><p class="form-message" id="doctorPasswordMessage" role="status" aria-live="polite"></p></form></section><section class="account-list-item"><h4>Download your data</h4><p class="muted">Download a JSON copy of your account and professional profile information, including appointment reference and status details. Customer clinical information is not included in this export.</p><button type="button" class="btn light small" id="doctorDownloadData">Download my data</button><p class="form-message" id="doctorExportMessage" role="status" aria-live="polite"></p></section><section class="account-list-item doctor-account-closure"><h4>Delete account</h4><p class="muted">You can request closure of your Doctor account. SAHAYSETU Admin must review outstanding appointments and clinical-record retention requirements before closure. Your sign-in remains active until Admin completes that review.</p><button type="button" class="btn light small" id="doctorRequestClosure">Request account deletion</button><p class="form-message" id="doctorClosureMessage" role="status" aria-live="polite"></p></section>';
+ host.append(card,tools);
+ const passwordForm=tools.querySelector('#doctorChangePasswordForm');
+ passwordForm?.addEventListener('submit',async event=>{
+  event.preventDefault();
+  const currentPassword=passwordForm.elements.currentPassword.value;
+  const newPassword=passwordForm.elements.newPassword.value;
+  const confirmPassword=passwordForm.elements.confirmPassword.value;
+  const status=tools.querySelector('#doctorPasswordMessage');
+  if(newPassword!==confirmPassword){status.textContent='The new password and confirmation do not match.';return;}
+  const submit=passwordForm.querySelector('button[type="submit"]');submit.disabled=true;status.textContent='Updating password…';
+  try{
+   const result=await request('/api/v1/auth/change-password',{method:'POST',body:JSON.stringify({currentPassword,newPassword})});
+   status.textContent=result.message||'Password updated. Please sign in again.';
+   passwordForm.reset();
+   alert('Password updated successfully. Please sign in again.');
+   await signOut();
+  }catch(error){status.textContent=error.message;submit.disabled=false;}
+ });
+ tools.querySelector('#doctorDownloadData')?.addEventListener('click',async event=>{
+  const button=event.currentTarget,status=tools.querySelector('#doctorExportMessage');
+  button.disabled=true;status.textContent='Preparing your account export…';
+  try{
+   const response=await fetch('/api/v1/account/export',{headers:headers(),cache:'no-store'});
+   if(!response.ok){let detail='Could not download account data ('+response.status+').';try{detail=(await response.json()).message||detail}catch{}throw new Error(detail);}
+   const blob=await response.blob(),url=URL.createObjectURL(blob),link=document.createElement('a');
+   link.href=url;link.download='sahaysetu-doctor-account-export.json';document.body.append(link);link.click();link.remove();
+   setTimeout(()=>URL.revokeObjectURL(url),60000);status.textContent='Your account export has been downloaded.';
+  }catch(error){status.textContent=error.message;}finally{button.disabled=false;}
+ });
+ tools.querySelector('#doctorRequestClosure')?.addEventListener('click',async event=>{
+  const button=event.currentTarget,status=tools.querySelector('#doctorClosureMessage');
+  if(!confirm('Submit a request to close your Doctor account? Your account will remain active until SAHAYSETU Admin reviews and completes the closure.'))return;
+  button.disabled=true;status.textContent='Submitting closure request…';
+  try{const result=await request('/api/v1/account/provider/closure-request',{method:'POST',body:'{}'});status.textContent=(result.message||'Closure request submitted.')+(result.requestId?' Reference: '+result.requestId:'');button.textContent='Closure request submitted';}
+  catch(error){status.textContent=error.message;button.disabled=false;}
+ });
 }
 async function loadOperationalData(){
  const d=await request('/api/v1/account/provider');
