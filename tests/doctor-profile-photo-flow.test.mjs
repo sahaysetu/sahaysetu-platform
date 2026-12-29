@@ -14,7 +14,8 @@ test('Doctor profile photo has one delegated event owner and opens the native pi
   assert.doesNotMatch(render, /addEventListener\(['"]click['"]/);
   assert.match(source, /document\.addEventListener\('click',[\s\S]{0,500}data-doctor-profile-photo-upload/);
   assert.match(source, /picker\.accept='image\/\*'/);
-  assert.match(source, /picker\.addEventListener\('input',onSelected\)/);\n  assert.match(source, /picker\.addEventListener\('change',onSelected\)/);
+  assert.match(source, /picker\.addEventListener\('input',onSelected\)/);
+  assert.match(source, /picker\.addEventListener\('change',onSelected\)/);
   assert.match(source, /picker\.click\(\)/);
   assert.match(source, /cropDoctorWorkspacePhoto\(file\)/);
   assert.match(source, /\/api\/v1\/account\/provider\/profile-photo/);
