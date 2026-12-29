@@ -125,3 +125,39 @@ test("Doctor teleconsultation patient details render as a concatenated card sect
   assert.ok(telemedicine.includes("+'</p>'+(patientDetails?'<p>'+teleEsc(patientDetails)+'</p>':'')+patientAddress"));
   assert.ok(telemedicine.includes("consultationEditor(r.reference,r)"));
 });
+
+
+test("Doctor Clinic Consultation completion records a durable lifecycle event idempotently", () => {
+  const start = worker.indexOf('if(p==="/api/v1/account/provider/appointment-journey"&&m==="POST"){');
+  const end = worker.indexOf("// Admin controls refunds", start);
+  const route = worker.slice(start, end);
+  assert.ok(route.includes('if(action==="done")'));
+  assert.ok(route.includes('const isClinic=booking.care_type==="in_person"'));
+  assert.ok(route.includes('isClinic?"consultation_completed":"appointment_done"'));
+  assert.ok(route.includes("INSERT INTO service_lifecycle_events"));
+  assert.ok(route.includes("WHERE NOT EXISTS(SELECT 1 FROM service_lifecycle_events"));
+  assert.ok(route.includes("alreadyCompleted:!(saved[0]?.meta?.changes>0)"));
+  assert.ok(!route.includes("if(exists)"), "completion must not reference an undefined exists variable");
+  assert.ok(route.includes('actor.role!=="doctor"'));
+  assert.ok(route.includes("booking.provider_id!==provider.id"));
+});
+
+test("Doctor Clinic Consultation completion is shown after workspace refresh", () => {
+  assert.ok(doctor.includes("e.event_key==='consultation_completed'||e.event_key==='appointment_done'"));
+  assert.ok(doctor.includes("await window.sahaysetuDoctorRefresh?.()"));
+  assert.ok(doctor.includes("data-doctor-open-details"));
+  assert.ok(doctor.includes("Mark Consultation Completed"));
+});
+
+test("Teleconsultation prescription issuance remains separate from consultation completion", () => {
+  const issueStart = worker.indexOf('if(p==="/api/v1/account/provider/consultation/complete"&&m==="POST"){');
+  const issueEnd = worker.indexOf('if(p==="/api/v1/account/provider/request-status"', issueStart);
+  const issueRoute = worker.slice(issueStart, issueEnd);
+  assert.ok(issueRoute.includes("prescription_issued"));
+  assert.ok(!issueRoute.includes('"consultation_completed"'), "issuing a prescription must not complete a consultation");
+  const endStart = worker.indexOf('if(p==="/api/v1/account/provider/consultation/end"&&m==="POST"){');
+  const endRoute = worker.slice(endStart, issueStart);
+  assert.ok(endRoute.includes("consultation_ended_at=COALESCE"));
+  assert.ok(endRoute.includes('"consultation_completed"'));
+  assert.ok(endRoute.includes("consultation_started_at IS NOT NULL"));
+});
