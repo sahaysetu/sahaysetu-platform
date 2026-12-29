@@ -1151,7 +1151,7 @@ test("in-person booking INSERT atomically rechecks clinic closures to prevent bo
   assert.match(bookingInsert, /SELECT a\.slot_minutes FROM provider_availability a/);
   assert.match(bookingInsert, /doctor_schedule_exceptions e[\s\S]*?e\.exception_type='extra_session'/);
   assert.match(bookingInsert, /time\(\?, '\+' \|\| COALESCE\(/);
-  assert.match(bookingInsert, /\.bind\([\s\S]*?care,clinicId,date,time,time,providerId,clinicId,date,time,time,providerId,clinicId,date,time,time\)/);
+  assert.match(bookingInsert, /\.bind\([\s\S]*?care,clinicId,date,time,time,providerId,clinicId,date,time,time,providerId,clinicId,date,time,time,care,providerId,clinicId\|\|null,date,time,care,appointmentSlotCapacity\)/);
 });
 
 test("in-person booking preflight and final insert both validate clinic-specific availability", () => {
