@@ -531,10 +531,6 @@ function renderDoctorProfilePhoto(provider){
  const photo=provider?.profile_photo_data||provider?.profile_photo_url||'';
  const initials=String(provider?.name||'Doctor').trim().split(/\\s+/).map(x=>x[0]||'').slice(0,2).join('').toUpperCase();
  host.innerHTML='<div class="doctor-profile-photo-editor"><div class="doctor-profile-photo-current">'+(photo?'<img src="'+escapeHtml(photo)+'" alt="Doctor profile photo">':'<span aria-hidden="true">'+escapeHtml(initials||'DR')+'</span>')+'</div><div class="doctor-profile-photo-copy"><b>Profile photo</b><p>Upload or replace the photo shown on your public Doctor profile and appointment cards. Your photo is cropped and compressed before saving.</p><div class="doctor-profile-photo-actions"><button type="button" class="btn primary small" data-doctor-profile-photo-upload>'+(photo?'Change photo':'Upload photo')+'</button>'+(photo?'<button type="button" class="btn light small" data-doctor-profile-photo-remove>Remove photo</button>':'')+'</div><p class="doctor-profile-photo-status" data-doctor-profile-photo-status role="status"></p></div></div>';
- const upload=host.querySelector('[data-doctor-profile-photo-upload]');
- const remove=host.querySelector('[data-doctor-profile-photo-remove]');
- upload?.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();saveDoctorProfilePhoto(upload,false)});
- remove?.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();saveDoctorProfilePhoto(remove,true)});
 }
 async function cropDoctorWorkspacePhoto(file){
  if(!file||!file.type.startsWith('image/'))throw Error('Choose an image file.');
@@ -572,56 +568,53 @@ async function cropDoctorWorkspacePhoto(file){
  });
 }
 async function saveDoctorProfilePhoto(button,remove=false){
- const host=$('#doctorProfilePhotoControl'),status=host?.querySelector('[data-doctor-profile-photo-status]');if(!host||!status)return;
+ const host=$('#doctorProfilePhotoControl');
+ const status=host?.querySelector('[data-doctor-profile-photo-status]');
+ if(!host||!status)return;
  if(remove){
   if(!confirm('Remove your profile photo?'))return;
   button.disabled=true;status.textContent='Removing photo…';
-  try{await request('/api/v1/account/provider/profile-photo',{method:'PATCH',body:JSON.stringify({profilePhotoData:''})});await loadOperationalData();message('Profile photo removed.',true);const next=$('#doctorProfilePhotoControl [data-doctor-profile-photo-status]');if(next)next.textContent='Profile photo removed.';}
-  catch(error){status.textContent='Photo could not be removed: '+error.message;button.disabled=false;}
+  try{
+   await request('/api/v1/account/provider/profile-photo',{method:'PATCH',body:JSON.stringify({profilePhotoData:''})});
+   await loadOperationalData();
+   const next=$('#doctorProfilePhotoControl [data-doctor-profile-photo-status]');
+   if(next)next.textContent='Profile photo removed.';
+  }catch(error){status.textContent='Photo could not be removed: '+error.message;button.disabled=false;}
   return;
  }
- 
- // Doctor-owned selector: choose an existing image or open the device camera.
- const selector=document.createElement('div');
- selector.style.cssText='position:fixed;inset:0;z-index:2147483646;display:flex;align-items:center;justify-content:center;padding:18px;background:#102a36b8;font:16px system-ui';
- selector.innerHTML='<section role="dialog" aria-modal="true" aria-labelledby="doctorPhotoSelectTitle" style="width:min(100%,380px);background:#fff;border-radius:18px;padding:22px;box-shadow:0 18px 60px #0004;color:#173d50"><h2 id="doctorPhotoSelectTitle" style="margin:0 0 8px;font-size:20px">Choose profile photo</h2><p style="margin:0 0 18px;color:#526773">Select a photo source. You can adjust the image before saving it.</p><div style="display:grid;gap:10px"><button type="button" data-doctor-photo-source="gallery" style="padding:14px;border:0;border-radius:10px;background:#087e78;color:white;font-weight:650">Choose from photos</button><button type="button" data-doctor-photo-source="camera" style="padding:14px;border:1px solid #cbd8df;border-radius:10px;background:#f5f8fa;color:#173d50;font-weight:650">Take a photo</button><button type="button" data-doctor-photo-source="cancel" style="padding:10px;border:0;background:transparent;color:#526773">Cancel</button></div></section>';
- document.body.append(selector);
- const closeSelector=()=>selector.remove();
- selector.querySelector('[data-doctor-photo-source="cancel"]').onclick=()=>{closeSelector();status.textContent='Photo selection cancelled.'};
- selector.querySelectorAll('[data-doctor-photo-source]').forEach(choice=>{
-  if(choice.dataset.doctorPhotoSource==='cancel')return;
-  choice.onclick=()=>{
-   const camera=choice.dataset.doctorPhotoSource==='camera';
-   const picker=document.createElement('input');
-   picker.type='file';picker.accept='image/*';if(camera)picker.setAttribute('capture','environment');
-   picker.setAttribute('aria-label',camera?'Take Doctor profile photo':'Choose Doctor profile photo');
-   picker.style.cssText='position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;z-index:2147483647';
-   document.body.append(picker);closeSelector();
-   let handled=false;
-   const cleanup=()=>{picker.removeEventListener('change',onChange);picker.removeEventListener('cancel',onCancel);picker.remove();};
-   const onCancel=()=>{if(handled)return;handled=true;cleanup();status.textContent='Photo selection cancelled.'};
-   const onChange=async()=>{
-    if(handled)return;handled=true;
-    const file=picker.files&&picker.files[0];cleanup();
-    if(!file){status.textContent='No photo was selected.';return;}
-    status.textContent='Opening photo editor…';
-    try{
-     const profilePhotoData=await cropDoctorWorkspacePhoto(file);
-     if(!profilePhotoData){status.textContent='Photo editing cancelled.';return;}
-     button.disabled=true;status.textContent='Saving cropped photo…';
-     await request('/api/v1/account/provider/profile-photo',{method:'PATCH',body:JSON.stringify({profilePhotoData})});
-     await loadOperationalData();
-     message('Profile photo saved.',true);
-     const next=$('#doctorProfilePhotoControl [data-doctor-profile-photo-status]');
-     if(next)next.textContent='Profile photo saved.';
-    }catch(error){status.textContent=error.message||'The selected photo could not be prepared or saved.';button.disabled=false;}
-   };
-   picker.addEventListener('change',onChange,{once:true});
-   picker.addEventListener('cancel',onCancel,{once:true});
-   try{if(typeof picker.showPicker==='function')picker.showPicker();else picker.click();}
-   catch(_){try{picker.click()}catch(error){cleanup();status.textContent='Your browser could not open the photo picker. Please use Chrome and try again.';}}
-  };
- });
+ // Open the native Android/iOS photo chooser directly from the original tap.
+ // Android presents Gallery/Camera choices for accept=image/* without a second custom dialog.
+ const picker=document.createElement('input');
+ picker.type='file';picker.accept='image/*';picker.setAttribute('aria-label','Choose Doctor profile photo');
+ picker.style.cssText='position:fixed;left:0;top:0;width:1px;height:1px;opacity:0.01;z-index:2147483647';
+ document.body.append(picker);
+ let finished=false;
+ const cleanup=()=>{picker.removeEventListener('change',onChange);picker.removeEventListener('cancel',onCancel);picker.remove();};
+ const onCancel=()=>{if(finished)return;finished=true;cleanup();status.textContent='Photo selection cancelled.';};
+ const onChange=async()=>{
+  if(finished)return;finished=true;
+  const file=picker.files&&picker.files[0];cleanup();
+  if(!file){status.textContent='No photo was selected.';return;}
+  status.textContent='Opening photo editor…';
+  try{
+   const profilePhotoData=await cropDoctorWorkspacePhoto(file);
+   if(!profilePhotoData){status.textContent='Photo editing cancelled.';return;}
+   button.disabled=true;status.textContent='Saving cropped photo…';
+   await request('/api/v1/account/provider/profile-photo',{method:'PATCH',body:JSON.stringify({profilePhotoData})});
+   await loadOperationalData();
+   const next=$('#doctorProfilePhotoControl [data-doctor-profile-photo-status]');
+   if(next)next.textContent='Profile photo saved successfully.';
+  }catch(error){status.textContent=error.message||'The selected photo could not be prepared or saved.';button.disabled=false;}
+ };
+ picker.addEventListener('change',onChange,{once:true});
+ picker.addEventListener('cancel',onCancel,{once:true});
+ try{
+  if(typeof picker.showPicker==='function')picker.showPicker();
+  else picker.click();
+ }catch(error){
+  try{picker.click();}
+  catch(_){cleanup();status.textContent='Your browser could not open the photo picker. Please use Chrome and try again.';}
+ }
 }
 async function refresh(){if(refreshing)return;refreshing=true;const statusLine=$('#doctorWorkspaceRefreshStatus');try{await loadOperationalData();message('Your Doctor workspace is up to date.',true);if(statusLine)statusLine.textContent='Updated just now · operational data refreshed'}catch(e){message('Workspace data refresh failed: '+e.message);if(statusLine)statusLine.textContent='Appointments could not be refreshed: '+e.message}finally{refreshing=false}}
 window.sahaysetuDoctorRefresh=refresh;
