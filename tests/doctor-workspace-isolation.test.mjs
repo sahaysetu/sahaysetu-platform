@@ -87,7 +87,7 @@ test('Doctor workspace section panels are reparented as full-width direct childr
   assert.match(workspace, /node\.parentNode\.insertBefore\(panel,node\);panel\.append\(node\);\s*content\.append\(panel\)/);
   assert.match(workspace, /#dwWorkspaceContent>\.dw-panel\[data-dw-section\]\{display:block!important;position:relative!important;float:none!important;box-sizing:border-box!important;width:100%!important;max-width:none!important;min-width:0!important;flex:none!important;grid-column:1\/-1!important/);
   const html = await read('../public/doctor-dashboard.html');
-  assert.match(html, /doctor-dashboard\.js\?v=doctor-dashboard-photo-direct-crop-20261229-9/);
+  assert.match(html, /doctor-dashboard\.js\?v=doctor-dashboard-shared-cropper-20261229-10/);
 });
 
 test('Doctor workspace keeps its header compact and profile photo editor full width in landscape', async () => {
@@ -123,14 +123,14 @@ test('the canonical Doctor dashboard loads the shared availability engine before
   assert.equal((html.match(/<script[^>]+src=/g)||[]).length,3,'Doctor page loads shared availability, photo cropper and integrated dashboard controller');
   assert.ok(html.indexOf('src="/profile-photo-upload.js')<html.indexOf('src="/doctor-dashboard.js'), 'shared photo cropper must load before dashboard controller');
   assert.ok(html.indexOf('src="/doctor-clinic-workspace.js')<html.indexOf('src="/doctor-dashboard.js'), 'availability engine must load before dashboard controller');
-  assert.ok(html.includes('src="/doctor-dashboard.js?v=doctor-dashboard-photo-direct-crop-20261229-9"'));
-  for (const marker of ['profile-photo-upload.js','doctor-api.js','doctor-workspace.js','telemedicine.js','doctor-dashboard-bootstrap.js']) {
+  assert.ok(html.includes('src="/doctor-dashboard.js?v=doctor-dashboard-shared-cropper-20261229-10"'));
+  for (const marker of ['doctor-api.js','doctor-workspace.js','telemedicine.js','doctor-dashboard-bootstrap.js']) {
     assert.ok(bundle.includes('Integrated Doctor Dashboard module: public/'+marker), marker+' must be integrated into the bundle');
   }
   assert.equal(bundle.includes('Integrated Doctor Dashboard module: public/doctor-clinic-workspace.js'), false);
   const clinic = await read('../public/doctor-clinic-workspace.js');
   assert.ok(clinic.includes('window.loadDoctorClinicWorkspace=async function'));
-  assert.ok(bundle.indexOf('public/profile-photo-upload.js')<bundle.indexOf('public/doctor-dashboard-bootstrap.js'));
+  assert.ok(html.indexOf('src="/profile-photo-upload.js')<html.indexOf('src="/doctor-dashboard.js'));
   assert.ok(bundle.indexOf('public/doctor-api.js')<bundle.indexOf('public/doctor-workspace.js'));
   assert.ok(bundle.indexOf('public/doctor-workspace.js')<bundle.indexOf('public/doctor-dashboard-bootstrap.js'));
 });
