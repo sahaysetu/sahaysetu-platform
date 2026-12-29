@@ -1074,11 +1074,15 @@ if(p==="/api/v1/account/provider/appointment-journey"&&m==="POST"){
  if(booking.provider_id!==provider.id||booking.care_type==="diagnostic")return json({ok:false,message:"This appointment does not belong to your Doctor workspace."},403);
  if(!["accepted","confirmed"].includes(booking.status))return json({ok:false,message:"Only an accepted or confirmed appointment can be updated."},409);
  if(action==="done"){
-  if(exists)return json({ok:false,message:"Appointment Done has already been recorded."},409);
-  await env.DB.batch([
-   env.DB.prepare("INSERT INTO audit_logs(actor,action,entity_ref,details) VALUES(?,?,?,?)").bind(actor.id,"doctor_appointment_done",rr,JSON.stringify({careType:booking.care_type}))
+  const isClinic=booking.care_type==="in_person";
+  const eventKey=isClinic?"consultation_completed":"appointment_done";
+  const journeyLabel=isClinic?"Consultation Completed":"Appointment Done";
+  const note=isClinic?"Your Clinic Consultation has been completed.":"Your Doctor appointment has been completed.";
+  const saved=await env.DB.batch([
+   env.DB.prepare("INSERT INTO service_lifecycle_events(id,request_ref,event_key,journey_label,actor_id,actor_role,note,event_data_json) SELECT ?,?,?,?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM service_lifecycle_events WHERE request_ref=? AND event_key=?)").bind("SLE-"+crypto.randomUUID(),rr,eventKey,journeyLabel,actor.id,"doctor",note,JSON.stringify({careType:booking.care_type}),rr,eventKey),
+   env.DB.prepare("INSERT INTO audit_logs(actor,action,entity_ref,details) SELECT ?,?,?,? WHERE changes()=1").bind(actor.id,isClinic?"clinic_consultation_completed":"doctor_appointment_done",rr,JSON.stringify({careType:booking.care_type}))
   ]);
-  return json({ok:true,reference:rr,journeyLabel:"Appointment Done"});
+  return json({ok:true,reference:rr,completed:true,alreadyCompleted:!(saved[0]?.meta?.changes>0),journeyLabel});
  }
  if(action==="reschedule")return json({ok:false,message:"Appointment rescheduling is handled only by SAHAYSETU Admin. Contact Admin to request a new date or time."},403);
  if(action==="reschedule"){
