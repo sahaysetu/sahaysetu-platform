@@ -50,14 +50,13 @@ test('Doctor photo endpoint resolves linked ID or matching account email without
 test('Admin provider directory retains Doctor photo upload, removal and saved-photo preview', async () => {
   const admin = await read('../public/admin-centre.js');
   const html = await read('../public/admin.html');
-  const cropper = await read('../public/profile-photo-upload.js');
   assert.match(html, /profile-photo-upload\.js/);
   assert.match(admin, /data-doctor-photo-edit/);
   assert.match(admin, /data-doctor-photo-remove/);
   assert.match(admin, /SahaysetuProfilePhoto\.crop\(file\)/);
   assert.match(admin, /\/api\/v1\/admin\/providers\/profile/);
   assert.match(admin, /admin-doctor-photo-current/);
-  assert.match(cropper, /blob\.size<=40000/);
+  assert.match(bootstrap, /blob\.size<=40000/);
 });
 
 test('Doctor discovery contains only one clinic filter panel and keeps the direct-search layout compact', async () => {
@@ -87,7 +86,7 @@ test('Doctor workspace section panels are reparented as full-width direct childr
   assert.match(workspace, /node\.parentNode\.insertBefore\(panel,node\);panel\.append\(node\);\s*content\.append\(panel\)/);
   assert.match(workspace, /#dwWorkspaceContent>\.dw-panel\[data-dw-section\]\{display:block!important;position:relative!important;float:none!important;box-sizing:border-box!important;width:100%!important;max-width:none!important;min-width:0!important;flex:none!important;grid-column:1\/-1!important/);
   const html = await read('../public/doctor-dashboard.html');
-  assert.match(html, /doctor-dashboard\.js\?v=doctor-dashboard-image-decode-fix-20261229-11/);
+  assert.match(html, /doctor-dashboard\.js\?v=doctor-dashboard-own-photo-cropper-20261229-12/);
 });
 
 test('Doctor workspace keeps its header compact and profile photo editor full width in landscape', async () => {
@@ -99,20 +98,20 @@ test('Doctor workspace keeps its header compact and profile photo editor full wi
   assert.match(workspace, /#doctorWorkspaceShell \.doctor-profile-photo-copy\{grid-column:2!important;grid-row:1!important;display:block!important/);
 });
 
-test('Doctor profile photo upload uses the shared cropper and existing authenticated photo API', async () => {
+test('Doctor profile photo upload uses its own cropper and existing authenticated photo API', async () => {
   const html = await read('../public/doctor-dashboard.html');
   const bootstrap = await read('../public/doctor-dashboard.js');
   const cropper = await read('../public/profile-photo-upload.js');
   assert.match(html, /id="doctorProfilePhotoControl"/);
   assert.match(html, /src="\/doctor-dashboard\.js/);
   assert.equal((html.match(/<script[^>]+src=["']\/doctor-dashboard\.js/g)||[]).length,1);
-  assert.match(bootstrap, /window\.SahaysetuProfilePhoto\?\.crop|window\.SahaysetuProfilePhoto\.crop/);
+  assert.match(bootstrap, /async function cropDoctorWorkspacePhoto\(file\)/);
   assert.match(bootstrap, /\/api\/v1\/account\/provider\/profile-photo/);
   assert.match(bootstrap, /profile_photo_data\|\|provider\?\.profile_photo_url/);
   assert.match(bootstrap, /const picker=document\.createElement\('input'\);[\s\S]*?picker\.style\.cssText=/);
   assert.match(bootstrap, /picker\.addEventListener\('change',onChange,\{once:true\}\)/);
   assert.match(bootstrap, /picker\.addEventListener\('cancel',onCancel,\{once:true\}\)/);
-  assert.match(bootstrap, /const onChange=async\(\)=>\{[\s\S]*?window\.SahaysetuProfilePhoto\.crop\(file\)/);
+  assert.match(bootstrap, /const onChange=async\(\)=>\{[\s\S]*?cropDoctorWorkspacePhoto\(file\)/);
   assert.match(bootstrap, /await loadOperationalData\(\)/);
   assert.match(cropper, /blob\.size<=40000/);
 });
@@ -120,8 +119,7 @@ test('Doctor profile photo upload uses the shared cropper and existing authentic
 test('the canonical Doctor dashboard loads the shared availability engine before its integrated controller', async () => {
   const html = await read('../public/doctor-dashboard.html');
   const bundle = await read('../public/doctor-dashboard.js');
-  assert.equal((html.match(/<script[^>]+src=/g)||[]).length,3,'Doctor page loads shared availability, photo cropper and integrated dashboard controller');
-  assert.ok(html.indexOf('src="/profile-photo-upload.js')<html.indexOf('src="/doctor-dashboard.js'), 'shared photo cropper must load before dashboard controller');
+  assert.equal((html.match(/<script[^>]+src=/g)||[]).length,2,'Doctor page loads shared availability and integrated dashboard controller');
   assert.ok(html.indexOf('src="/doctor-clinic-workspace.js')<html.indexOf('src="/doctor-dashboard.js'), 'availability engine must load before dashboard controller');
   assert.ok(html.includes('src="/doctor-dashboard.js?v=doctor-dashboard-image-decode-fix-20261229-11"'));
   for (const marker of ['doctor-api.js','doctor-workspace.js','telemedicine.js','doctor-dashboard-bootstrap.js']) {
@@ -130,7 +128,6 @@ test('the canonical Doctor dashboard loads the shared availability engine before
   assert.equal(bundle.includes('Integrated Doctor Dashboard module: public/doctor-clinic-workspace.js'), false);
   const clinic = await read('../public/doctor-clinic-workspace.js');
   assert.ok(clinic.includes('window.loadDoctorClinicWorkspace=async function'));
-  assert.ok(html.indexOf('src="/profile-photo-upload.js')<html.indexOf('src="/doctor-dashboard.js'));
   assert.ok(bundle.indexOf('public/doctor-api.js')<bundle.indexOf('public/doctor-workspace.js'));
   assert.ok(bundle.indexOf('public/doctor-workspace.js')<bundle.indexOf('public/doctor-dashboard-bootstrap.js'));
 });
