@@ -86,6 +86,7 @@ function buildWorkspace(ops){
   shell.querySelectorAll('[data-dw-tab]').forEach(button=>{const selected=button.dataset.dwTab===active;button.classList.toggle('active',selected);button.setAttribute('aria-current',selected?'page':'false');});
   content.querySelectorAll('[data-dw-section]').forEach(panel=>panel.hidden=panel.dataset.dwSection!==active);
   if(active==='availability')ensureAvailability();
+  if(active==='appointments')window.sahaysetuDoctorRefresh?.();
   shell.querySelector('.dw-main').scrollTop=0;
  };
  function ensureAvailability(){
