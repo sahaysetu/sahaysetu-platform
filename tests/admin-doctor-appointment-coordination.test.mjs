@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const worker = readFileSync(new URL("../src/worker.js", import.meta.url), "utf8");
-const doctor = readFileSync(new URL("../public/doctor-workspace.js", import.meta.url), "utf8");
-const telemedicine = readFileSync(new URL("../public/telemedicine.js", import.meta.url), "utf8");
+const doctor = readFileSync(new URL("../public/doctor-dashboard.js", import.meta.url), "utf8");
+const telemedicine = readFileSync(new URL("../public/doctor-dashboard.js", import.meta.url), "utf8");
 const admin = readFileSync(new URL("../public/admin-centre.js", import.meta.url), "utf8");
 const patient = readFileSync(new URL("../public/app.js", import.meta.url), "utf8");
 
