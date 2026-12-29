@@ -17,13 +17,15 @@ test("doctor directory exposes the active Admin-managed teleconsultation fee and
   assert.ok(route.includes("pc.consultation_fee"));
 });
 
-test("Doctor discovery cards show consultation fees and special-interest details", () => {
+test("Doctor discovery cards defer all consultation options and fees until Book appointment", () => {
   const start = app.indexOf("function renderDoctorCard(x,index){");
   const end = app.indexOf("function openDoctorBooking(", start);
   assert.ok(start >= 0 && end > start, "Doctor card renderer must exist");
   const card = app.slice(start, end);
-  assert.ok(card.includes("telemedicine_fee_paise"));
-  assert.ok(card.includes("Clinic Consultation"));
+  assert.ok(!card.includes("telemedicine_fee_paise"));
+  assert.ok(!card.includes("Clinic Consultation"));
+  assert.ok(!card.includes("doctor-card-fees"));
+  assert.ok(card.includes("Book appointment"));
   assert.ok(card.includes("Special interest:"));
 });
 
