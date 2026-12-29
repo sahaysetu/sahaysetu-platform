@@ -595,15 +595,17 @@ $('#trackForm').addEventListener('submit',async e=>{
     const timeline=diagnosticHistoryMarkup(events,item.reference,diagnosticCentreName(item),home?'home':'visit',item.status);
     return '<article class="diagnostic-fulfilment-card"><h5>'+(home?'Home Collection':'Centre Visit')+'</h5>'+(groupTests.length?'<p><strong>Services:</strong> '+esc(groupTests.join(', '))+'</p>':'')+(g.branch_name?'<p><strong>Branch:</strong> '+esc(g.branch_name)+'</p>':'')+'<p><strong>Scheduled:</strong> '+esc(g.preferred_date||'—')+(g.preferred_time?' · '+esc(g.preferred_time):'')+'</p>'+(home&&g.collection_address?'<p><strong>Collection address:</strong> '+esc(g.collection_address)+'</p>':'')+agent+timeline+'</article>';
    }).join('')+'</section>';
-  }else{
+  }else if(item.care_type==='diagnostic'){
    if(item.collection_method)html+='<p>Collection: <b>'+(item.collection_method==='home'?'Home collection':'Centre Visit')+'</b></p>';
    if(item.collection_method==='home'){if(item.collection_agent_name)html+='<p class="report-ready"><b>Agent Assignment</b>: '+esc(item.collection_agent_name)+' · '+esc(item.collection_agent_assignment==='accepted'?'Accepted assignment':'Awaiting assignment acceptance')+'</p>';else html+='<p>Collection agent assignment is being arranged.</p>';}
    const history=item.tracking_history||[];
    html+=diagnosticHistoryMarkup(history,item.reference,diagnosticCentreName(item),item.collection_method||'visit',item.status);
+  }else{
+   html+=doctorAppointmentJourneyMarkup(item);
   }
   if(item.receipt)html+='<p><b>Payment received by SAHAYSETU Admin</b> · '+esc(item.receipt.paidAt||'')+'</p>';else if(item.cash_payment_status==='paid')html+='<p><b>Historical payment record</b> · '+esc(item.cash_paid_at||'')+'</p>';
   if(item.report_complete)html+='<p class="report-ready"><b>Report prepared.</b> '+esc(item.report_delivery_message||'Your Diagnostic Centre has marked the report prepared. The centre will deliver the physical report directly to you.')+'</p>';
-  if(item.service_journey?.length){html+='<section class="diagnostic-history"><h4>Service Journey</h4><ol>'+item.service_journey.map(e=>'<li><b>'+esc(e.journey_label||e.event_key)+'</b>'+(e.note?'<p>'+esc(e.note)+'</p>':'')+'<small>'+esc(e.created_at||'')+'</small></li>').join('')+'</ol></section>'}
+  if(item.care_type==='diagnostic'&&item.service_journey?.length){html+='<section class="diagnostic-history"><h4>Service Journey</h4><ol>'+item.service_journey.map(e=>'<li><b>'+esc(e.journey_label||e.event_key)+'</b>'+(e.note?'<p>'+esc(e.note)+'</p>':'')+'<small>'+esc(e.created_at||'')+'</small></li>').join('')+'</ol></section>'}
   if(item.refund){const f=item.refund;html+='<section class="report-ready"><b>'+(f.status==='completed'?'Refund Completed':'Refund Initiated')+'</b><p>Amount: ₹'+(Number(f.refund_amount_paise||0)/100).toFixed(2)+'</p><p>Reason: '+esc(f.reason||'')+'</p>'+(f.status==='completed'?'<p>Refund reference: '+esc(f.refund_reference||'')+'</p>':'<p>Admin is processing the refund.</p>')+'</section>'}
 
   html+='<small>Submitted: '+esc(item.created_at)+'</small>';
@@ -796,6 +798,28 @@ function accountMsg(id,text,ok=false){msg($(id),text,ok)}
 function setAccountAuth(show){$('#accountAuth').hidden=!show;$('#accountPanel').hidden=show}
 function showAccountView(name){const overview=$('#accountOverviewPanel'),requests=$('#patientDashboard'),addresses=$('#patientAddressesPanel'),profile=$('#profileForm')?.closest('details'),privacy=$('#downloadMyData')?.closest('details'),security=$('#changePasswordForm')?.closest('details');[overview,requests,addresses,profile,privacy,security].forEach(x=>{if(x)x.hidden=true});const titles={overview:['Overview','Your healthcare activity and account settings.'],requests:['My Bookings','Track your appointments, diagnostic bookings and progress.'],addresses:['Saved addresses','Manage addresses for home collection and service coordination.'],profile:['Personal details','Keep your contact information up to date.'],privacy:['Privacy & Data Control','Access and manage the personal information associated with your account.'],security:['Security','Manage your password and protect access to your account.']};const t=titles[name]||titles.overview;$('#accountPageTitle').textContent=t[0];$('#accountPageSubtitle').textContent=t[1];if(name==='overview')overview.hidden=false;if(name==='requests'){requests.hidden=false;const activity=requests.querySelector('details');if(activity)activity.open=true;}if(name==='addresses'){addresses.hidden=false;if(addresses.tagName==='DETAILS')addresses.open=true;}if(name==='profile'&&profile){profile.hidden=false;profile.open=true}if(name==='privacy'&&privacy){privacy.hidden=false;privacy.open=true}if(name==='security'&&security){security.hidden=false;security.open=true}document.querySelectorAll('[data-account-nav]').forEach(b=>b.classList.toggle('active',b.dataset.accountNav===name));}
 document.addEventListener('click',e=>{const nav=e.target.closest('[data-account-nav]');if(nav){e.preventDefault();showAccountView(nav.dataset.accountNav)}});
+function doctorAppointmentJourneyMarkup(item){
+ const events=Array.isArray(item.service_journey)?item.service_journey:[];
+ const appointmentEvents=events.filter(e=>String(e.event_key||'').startsWith('admin_status:')||String(e.event_key||'').startsWith('appointment_rescheduled:')||e.event_key==='appointment_done');
+ const latest=appointmentEvents[appointmentEvents.length-1]||null;
+ const rescheduled=appointmentEvents.filter(e=>String(e.event_key||'').startsWith('appointment_rescheduled:')).at(-1)||null;
+ const rejected=item.status==='rejected';
+ const done=item.status==='completed'||appointmentEvents.some(e=>e.event_key==='appointment_done');
+ const confirmed=['accepted','confirmed','completed'].includes(item.status);
+ let decisionLabel=rejected?'Rejected':rescheduled&&(!latest||latest===rescheduled)?'Rescheduled':confirmed?'Confirmed':'Awaiting decision';
+ let decisionNote=rejected?(latest?.note||'Your appointment request was not accepted.'):rescheduled?(rescheduled.note||'Your appointment has been rescheduled by Admin.'):confirmed?'Your appointment has been confirmed by SAHAYSETU Admin.':'Admin is coordinating with you and the doctor.';
+ const coordinationComplete=confirmed||rejected||!!rescheduled;
+ const stages=[
+  {label:'Appointment Requested',state:'complete',time:item.created_at||'Request received',detail:'Your appointment request has been received.'},
+  {label:'Admin Coordination',state:coordinationComplete?'complete':'current',time:coordinationComplete?'Coordination completed':'In progress',detail:'Admin coordinates with you and the doctor to verify availability.'},
+  {label:decisionLabel,state:confirmed||rejected?'current':'upcoming',time:latest?.created_at||(confirmed||rejected?'Decision recorded':'Awaiting Admin update'),detail:decisionNote},
+  {label:'Appointment Completed',state:done?'current':'upcoming',time:done?(appointmentEvents.find(e=>e.event_key==='appointment_done')?.created_at||'Completed'):'Upcoming',detail:done?'Your consultation has been completed.':'This stage will update after your consultation.'}
+ ];
+ if(done){stages[2].state='complete';stages[3].state='current'}
+ if(rejected){stages[2].state='current';stages[3].state='upcoming'}
+ const markup=stages.map((stage,i)=>'<li class="doctor-journey-stage '+stage.state+'"><span class="doctor-journey-marker" aria-hidden="true">'+(stage.state==='complete'?'✓':stage.state==='current'?'●':'')+'</span><span class="doctor-journey-copy"><b>'+esc(stage.label)+'</b><small>'+esc(stage.time)+'</small><p>'+esc(stage.detail)+'</p></span><span class="doctor-journey-state">'+(stage.state==='complete'?'Completed':stage.state==='current'?'Current':'Upcoming')+'</span></li>').join('');
+ return '<section class="doctor-appointment-journey" aria-live="polite"><div class="doctor-journey-heading"><b>Appointment Journey</b><span>'+stages.filter(x=>x.state==='complete'||x.state==='current').length+' / 4 stages</span></div><ol>'+markup+'</ol>'+(rescheduled?'<p class="doctor-journey-note"><strong>Rescheduling note:</strong> '+esc(rescheduled.note||'Please check your updated appointment date and time above.')+'</p>':'')+'</section>';
+}
 function diagnosticProgressLabel(status){
  const labels={requested:'Awaiting confirmation',accepted:'Service Confirmed',confirmed:'Service Confirmed',agent_assigned:'Agent Assignment',en_route:'On the way',arrived:'Arrived',sample_collected:'Procedure done',sample_received:'Test going on at Diagnostic centre',sampling_done:'Procedure done',processing:'Test going on at Diagnostic centre',test_done:'Test going on at Diagnostic centre',report_ready:'Report Ready',completed:'Service complete',rejected:'Rejected',cancelled:'Cancelled'};
  return labels[status]||String(status||'').replaceAll('_',' ');
@@ -881,11 +905,13 @@ function renderAccountRequests(items,target,provider=false){
   const report=!provider&&r.care_type==='diagnostic'&&(r.report_completed_at||r.tracking_status==='report_ready')?'<p class="report-ready"><b>Report prepared.</b> '+esc(r.report_delivery_message||'Your Diagnostic Centre has marked the report prepared. The centre will deliver the physical report directly to you.')+'</p>':'';
   const encounter=!provider&&['video','audio','in_person'].includes(r.care_type)&&r.status==='confirmed'?'<button class="btn light small" data-view-encounter="'+esc(r.reference)+'">View consultation summary</button><p class="form-message" id="encounter-'+esc(r.reference)+'"></p>':'';
   const prescription=!provider&&Number(r.prescription_version||0)>0?'<a class="btn light small" href="/prescription.html?reference='+encodeURIComponent(r.reference)+'" target="_blank" rel="noopener noreferrer">View / Print Prescription</a>':'';
-  const serviceJourney=!provider&&r.service_journey?.length?'<section class="diagnostic-history" aria-live="polite" aria-relevant="additions text"><b>Service Journey</b><ol>'+r.service_journey.map(e=>'<li><b>'+esc(e.journey_label||e.event_key)+'</b>'+(e.note?'<p>'+esc(e.note)+'</p>':'')+'<small> · '+esc(e.created_at||'')+'</small></li>').join('')+'</ol></section>':'';
+  const doctorAppointment=!provider&&['video','audio','in_person'].includes(r.care_type);
+  const appointmentJourney=doctorAppointment?doctorAppointmentJourneyMarkup(r):'';
+  const serviceJourney=!provider&&!doctorAppointment&&r.service_journey?.length?'<section class="diagnostic-history" aria-live="polite" aria-relevant="additions text"><b>Service Journey</b><ol>'+r.service_journey.map(e=>'<li><b>'+esc(e.journey_label||e.event_key)+'</b>'+(e.note?'<p>'+esc(e.note)+'</p>':'')+'<small> · '+esc(e.created_at||'')+'</small></li>').join('')+'</ol></section>':'';
   const refundInfo=!provider&&r.refund?'<section class="report-ready"><b>'+(r.refund.status==='completed'?'Refund Completed':'Refund Initiated')+'</b><p>Amount: ₹'+(Number(r.refund.refund_amount_paise||0)/100).toFixed(2)+'</p><p>Reason: '+esc(r.refund.reason||'')+'</p>'+(r.refund.status==='completed'?'<p>Refund reference: '+esc(r.refund.refund_reference||'')+'</p>':'<p>Admin is processing the refund.</p>')+'</section>':'';
 
   const providerActions=provider&&accountUser?.role==='laboratory'&&['pending','accepted','confirmed'].includes(r.status)?'<div class="inline-actions"><button class="btn light small" data-provider-status="accepted" data-request-ref="'+esc(r.reference)+'">Accept</button><button class="btn primary small" data-provider-status="confirmed" data-request-ref="'+esc(r.reference)+'">Confirm</button><button class="btn danger small" data-provider-status="rejected" data-request-ref="'+esc(r.reference)+'">Reject</button><button class="btn light small" data-provider-status="completed" data-request-ref="'+esc(r.reference)+'">Complete</button></div>':'';
-  return common+centre+demographics+diagnosticGroups+otherDetails+cancelled+report+serviceJourney+refundInfo+encounter+prescription+providerActions+'</article>';
+  return common+centre+demographics+diagnosticGroups+otherDetails+cancelled+report+serviceJourney+appointmentJourney+refundInfo+encounter+prescription+providerActions+'</article>';
  }).join('');
  for(const card of el.querySelectorAll('[data-patient-request]')){const item=items.find(x=>x.reference===card.dataset.patientRequestRef);if(item)card._trackingEvents=item.tracking_history||[]}
  if(target==='#patientRequests')applyPatientRequestFilter(patientRequestFilter);
