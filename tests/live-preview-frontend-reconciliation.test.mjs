@@ -324,6 +324,18 @@ test("Doctor-only runtime modules are isolated from the patient homepage", () =>
   assert.match(doctorPage, /doctor-workspace\.js/);
 });
 
+test("Doctor sidebar sections isolate their own content across all Doctor runtime modules", () => {
+  assert.match(doctorWorkspace, /\['profile','#doctorProviderApplication'\]/);
+  assert.match(doctorWorkspace, /const target=key==='account'\?document\.querySelector\(selector\):ops\.querySelector\(selector\)/);
+  assert.match(doctorWorkspace, /if\(key==='profile'\)[\s\S]*?ops\.querySelector\('#providerStatus'\)/);
+  assert.match(doctorWorkspace, /\[data-dw-section\]\[hidden\]\{display:none!important/);
+  assert.match(doctorWorkspace, /content\.querySelectorAll\('\[data-dw-section\]'\)\.forEach\(panel=>panel\.hidden=panel\.dataset\.dwSection!==active\)/);
+  assert.match(doctorPageBootstrap, /window\.activateDoctorPortal\?\.\(\)/);
+  assert.match(doctorPage, /doctor-workspace\.js/);
+  assert.match(doctorPage, /doctor-clinic-workspace\.js/);
+  assert.match(doctorPage, /telemedicine\.js/);
+});
+
 test("Doctor workspace is a standalone application with a single isolated authentication controller", () => {
   assert.ok(doctorPage.includes('id="doctorWorkspaceRoot"'));
   assert.ok(doctorPage.includes('id="doctorOperations"'));
