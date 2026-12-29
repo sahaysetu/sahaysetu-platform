@@ -79,6 +79,10 @@ test('Doctor profile photo upload uses the shared cropper and existing authentic
   assert.match(bootstrap, /window\.SahaysetuProfilePhoto\?\.crop|window\.SahaysetuProfilePhoto\.crop/);
   assert.match(bootstrap, /\/api\/v1\/account\/provider\/profile-photo/);
   assert.match(bootstrap, /profile_photo_data\|\|provider\?\.profile_photo_url/);
+  assert.match(bootstrap, /visually off-screen until the user chooses a file/);
+  assert.match(bootstrap, /picker\.style\.cssText='position:fixed;left:-10000px/);
+  assert.doesNotMatch(bootstrap, /picker\.hidden=true/);
+  assert.match(bootstrap, /await loadOperationalData\(\)/);
   assert.match(cropper, /blob\.size<=40000/);
 });
 
