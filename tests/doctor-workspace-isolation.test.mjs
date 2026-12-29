@@ -87,7 +87,7 @@ test('Doctor workspace section panels are reparented as full-width direct childr
   assert.match(workspace, /node\.parentNode\.insertBefore\(panel,node\);panel\.append\(node\);\s*content\.append\(panel\)/);
   assert.match(workspace, /#dwWorkspaceContent>\.dw-panel\[data-dw-section\]\{display:block!important;position:relative!important;float:none!important;box-sizing:border-box!important;width:100%!important;max-width:none!important;min-width:0!important;flex:none!important;grid-column:1\/-1!important/);
   const html = await read('../public/doctor-dashboard.html');
-  assert.match(html, /doctor-dashboard\.js\?v=doctor-dashboard-shared-cropper-20261229-10/);
+  assert.match(html, /doctor-dashboard\.js\?v=doctor-dashboard-image-decode-fix-20261229-11/);
 });
 
 test('Doctor workspace keeps its header compact and profile photo editor full width in landscape', async () => {
@@ -123,7 +123,7 @@ test('the canonical Doctor dashboard loads the shared availability engine before
   assert.equal((html.match(/<script[^>]+src=/g)||[]).length,3,'Doctor page loads shared availability, photo cropper and integrated dashboard controller');
   assert.ok(html.indexOf('src="/profile-photo-upload.js')<html.indexOf('src="/doctor-dashboard.js'), 'shared photo cropper must load before dashboard controller');
   assert.ok(html.indexOf('src="/doctor-clinic-workspace.js')<html.indexOf('src="/doctor-dashboard.js'), 'availability engine must load before dashboard controller');
-  assert.ok(html.includes('src="/doctor-dashboard.js?v=doctor-dashboard-shared-cropper-20261229-10"'));
+  assert.ok(html.includes('src="/doctor-dashboard.js?v=doctor-dashboard-image-decode-fix-20261229-11"'));
   for (const marker of ['doctor-api.js','doctor-workspace.js','telemedicine.js','doctor-dashboard-bootstrap.js']) {
     assert.ok(bundle.includes('Integrated Doctor Dashboard module: public/'+marker), marker+' must be integrated into the bundle');
   }
