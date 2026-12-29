@@ -80,13 +80,17 @@ test('Doctor profile photo upload uses the shared cropper and existing authentic
 test('the canonical Doctor dashboard loads the shared availability engine before its integrated controller', async () => {
   const html = await read('../public/doctor-dashboard.html');
   const bundle = await read('../public/doctor-dashboard.js');
-  assert.equal((html.match(/<script[^>]+src=/g)||[]).length,1,'Doctor dashboard must have one JavaScript entry point');
-  assert.match(html, /src="\/doctor-dashboard\.js\?v=integrated-doctor-dashboard-20261230-1"/);
-  for (const marker of ['profile-photo-upload.js','doctor-api.js','doctor-clinic-workspace.js','doctor-workspace.js','telemedicine.js','doctor-dashboard-bootstrap.js']) {
+  assert.equal((html.match(/<script[^>]+src=/g)||[]).length,2,'Doctor page loads one shared availability module and one integrated dashboard controller');
+  assert.ok(html.indexOf('src="/doctor-clinic-workspace.js')<html.indexOf('src="/doctor-dashboard.js'), 'availability engine must load before dashboard controller');
+  assert.match(html, /src="\\/doctor-dashboard\\.js\\?v=integrated-doctor-dashboard-20261230-2"/);
+  for (const marker of ['profile-photo-upload.js','doctor-api.js','doctor-workspace.js','telemedicine.js','doctor-dashboard-bootstrap.js']) {
     assert.ok(bundle.includes('Integrated Doctor Dashboard module: public/'+marker), marker+' must be integrated into the bundle');
   }
+  assert.doesNotMatch(bundle, /Integrated Doctor Dashboard module: public\\/doctor-clinic-workspace\\.js/);
+  const clinic = await read('../public/doctor-clinic-workspace.js');
+  assert.match(clinic, /window\\.loadDoctorClinicWorkspace=async function/);
   assert.ok(bundle.indexOf('public/profile-photo-upload.js')<bundle.indexOf('public/doctor-dashboard-bootstrap.js'));
-  assert.ok(bundle.indexOf('public/doctor-api.js')<bundle.indexOf('public/doctor-clinic-workspace.js'));
+  assert.ok(bundle.indexOf('public/doctor-api.js')<bundle.indexOf('public/doctor-workspace.js'));
   assert.ok(bundle.indexOf('public/doctor-workspace.js')<bundle.indexOf('public/doctor-dashboard-bootstrap.js'));
 });
 
