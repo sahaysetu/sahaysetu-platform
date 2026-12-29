@@ -101,17 +101,15 @@
   const existing=$('#doctorWorkspaceShell');
   if(existing){const content=existing.querySelector('#dwWorkspaceContent');const root=$('#doctorWorkspaceRoot');if(content&&root&&!content.contains(root))content.append(root);return;}
   const shell=document.createElement('div');shell.id='doctorWorkspaceShell';
-  const nav=[['overview','Overview'],['profile','Profile & verification'],['appointments','Appointments'],['availability','Availability'],['video','Video consultations'],['notes','Clinical notes'],['security','Safety & security']];
-  shell.innerHTML='<aside class="dw-sidebar"><div class="dw-brand"><img src="/sahaysetu-logo.png" alt=""><span>SAHAYSETU<small>DOCTOR PORTAL</small></span></div>'+nav.map(([id,label])=>'<button type="button" class="dw-nav" data-dw-tab="'+id+'"><span>'+label+'</span></button>').join('')+'<button type="button" class="dw-nav" id="doctorWorkspaceLogout" aria-label="Sign out of Doctor workspace">↪ <span>Sign out</span></button><div class="dw-sidefoot">Secure clinical workspace<br>Booking decisions by Admin</div></aside><main class="dw-main"><header class="dw-top"><div><span class="dw-tag">CLINICAL OPERATIONS</span><h1>Doctor workspace</h1><p>Appointments, availability, consultations and clinical records</p></div><div id="dwHeaderActions"></div></header><div id="dwWorkspaceContent"></div></main>';
+  const nav=[['overview','Overview'],['appointments','Appointments'],['availability','Availability'],['profile','Professional profile'],['account','Account & security']];
+  shell.innerHTML='<aside class="dw-sidebar"><div class="dw-brand"><img src="/sahaysetu-logo.png" alt=""><span>SAHAYSETU<small>DOCTOR PORTAL</small></span></div>'+nav.map(([id,label])=>'<button type="button" class="dw-nav" data-dw-tab="'+id+'"><span>'+label+'</span></button>').join('')+'<button type="button" class="dw-nav" id="doctorWorkspaceLogout" aria-label="Sign out of Doctor workspace">↪ <span>Sign out</span></button><div class="dw-sidefoot">Secure clinical workspace<br>Booking decisions by Admin</div></aside><main class="dw-main"><header class="dw-top"><div><span class="dw-tag">CLINICAL OPERATIONS</span><h1>Doctor workspace</h1><p id="doctorWelcome">Your clinical workspace</p></div><div id="dwHeaderActions"></div></header><div id="dwWorkspaceContent"></div></main>';
   document.body.append(shell);const content=shell.querySelector('#dwWorkspaceContent');const root=$('#doctorWorkspaceRoot');if(root)content.append(root);
   const head=ops.querySelector('.doctor-workspace-header');if(head){const refresh=head.querySelector('#refreshDoctorWorkspace');if(refresh)shell.querySelector('#dwHeaderActions').append(refresh);}
   const sections=[
    ['profile','#doctorProviderApplication'],
    ['appointments','#doctorAppointmentsList'],
    ['availability','#doctorAvailabilityPanel'],
-   ['video','#doctorTelemedicinePanel'],
-   ['notes','#doctorEncounterPanel'],
-   ['security','#doctorSecurityPanel']
+   ['account','#doctorSecurityPanel']
   ];
   for(const [key,selector] of sections){
    const target=ops.querySelector(selector);if(!target)continue;
@@ -120,11 +118,18 @@
    const panel=document.createElement('section');panel.className='dw-panel';panel.dataset.dwSection=key;
    node.parentNode.insertBefore(panel,node);panel.append(node);
   }
+  const appointmentPanel=content.querySelector('[data-dw-section="appointments"]');
+  if(appointmentPanel){
+   const video=ops.querySelector('#doctorTelemedicinePanel');
+   const records=ops.querySelector('#doctorEncounterPanel');
+   if(video)appointmentPanel.append(video);
+   if(records)appointmentPanel.append(records);
+  }
   const metrics=ops.querySelector('.doctor-workspace-metrics');
   if(metrics){const overview=document.createElement('section');overview.className='dw-panel';overview.dataset.dwSection='overview';overview.innerHTML='<h2>Today at a glance</h2><p>Review assigned requests and confirmed consultations. Booking decisions remain with SAHAYSETU Admin/Staff Admin.</p>';overview.append(metrics);content.insertBefore(overview,content.firstChild);}
   const status=ops.querySelector('#doctorWorkspaceRefreshStatus');if(status)status.style.display='block';
   const selectTab=id=>{
-   const allowed=['overview','profile','appointments','availability','video','notes','security'];
+   const allowed=['overview','profile','appointments','availability','account'];
    const activeId=allowed.includes(id)?id:'overview';
    shell.querySelectorAll('[data-dw-tab]').forEach(button=>{const active=button.dataset.dwTab===activeId;button.classList.toggle('active',active);button.setAttribute('aria-current',active?'page':'false');});
    content.querySelectorAll('[data-dw-section]').forEach(panel=>panel.hidden=panel.dataset.dwSection!==activeId);
@@ -170,15 +175,17 @@
  }
  function renderRequests(requests){
   const host=$('#doctorAppointmentsList');if(!host)return;
-  const clinicRequests=(requests||[]).filter(r=>r.care_type==='in_person');
-  if(!clinicRequests.length){host.innerHTML='<div class="doctor-empty-state"><b>No Clinic Consultation appointments</b><p class="muted">Confirmed Clinic Consultation appointments and their patient details will appear here after Admin coordination.</p></div>';return}
-  host.innerHTML='<section class="doctor-clinic-appointments"><h4>Clinic Consultation</h4>'+clinicRequests.map(r=>{
+  const clinicRequests=(requests||[]).filter(r=>['in_person','audio'].includes(r.care_type));
+  if(!clinicRequests.length){host.innerHTML='<div class="doctor-empty-state"><b>No in-clinic or audio appointments</b><p class="muted">Appointments coordinated by SAHAYSETU Admin will appear here.</p></div>';return}
+  host.innerHTML='<section class="doctor-clinic-appointments"><h4>In-clinic &amp; audio appointments</h4>'+clinicRequests.map(r=>{
    const demographics=[r.patient_age!=null?'Age: '+r.patient_age+' years':'',r.patient_sex?'Sex: '+String(r.patient_sex).replaceAll('_',' '):''].filter(Boolean).join(' · ');
    const measurements=[r.patient_weight_kg!=null?'Weight: '+r.patient_weight_kg+' kg':'',r.patient_height_cm!=null?'Height: '+r.patient_height_cm+' cm':''].filter(Boolean).join(' · ');
    const address=r.patient_address?'<p><b>Patient address:</b> '+esc(r.patient_address)+'</p>':'';
    const journey=Array.isArray(r.service_journey)&&r.service_journey.length?'<section class="doctor-service-journey"><h5>Appointment Journey</h5><ol class="lab-history">'+r.service_journey.map(e=>'<li><b>'+esc(e.journey_label||e.event_key||'Update')+'</b><small>'+esc(e.created_at||'')+'</small>'+(e.note?'<span>'+esc(e.note)+'</span>':'')+'</li>').join('')+'</ol></section>':'';
    const actions=['accepted','confirmed'].includes(r.status)?'<div class="action-row"><button type="button" class="btn primary small" data-doctor-appointment-done="'+esc(r.reference)+'">Appointment Done</button><button type="button" class="btn light small" data-doctor-service-not-completed="'+esc(r.reference)+'">Service Not Completed</button></div>':'';
-   return '<article class="doctor-appointment-card"><header><b>'+esc(r.patient_name||'Customer')+'</b><span class="status">'+esc(String(r.status||'pending').replaceAll('_',' '))+'</span></header><p><b>Booking ID:</b> '+esc(r.reference||'')+'</p><p><b>Clinic Consultation:</b> '+esc(r.clinic_name||'Clinic details unavailable')+(r.clinic_locality?' · '+esc(r.clinic_locality):'')+'</p><p><b>Appointment:</b> '+esc(r.preferred_date||'Date not set')+' · '+esc(r.preferred_time||'Time not set')+'</p>'+(demographics?'<p><b>Patient:</b> '+esc(demographics)+'</p>':'')+(measurements?'<p><b>Measurements:</b> '+esc(measurements)+'</p>':'')+'<p><b>Mobile:</b> '+(r.status==='confirmed'?esc(r.patient_phone||'Not available'):'Hidden until Admin confirms appointment')+'</p>'+address+'<p><b>Consultation fee:</b> '+(r.appointment_fee_paise_snapshot!=null?'₹'+(Number(r.appointment_fee_paise_snapshot)/100).toFixed(2):'Not published')+'</p><p><b>Payment:</b> '+(r.receipt_number?'Received':'Awaiting Admin confirmation')+'</p><p><b>Reason:</b> '+esc(r.patient_notes||'Not supplied')+'</p>'+journey+actions+'</article>';
+   const mode=r.care_type==='audio'?'Audio teleconsultation':'Clinic Consultation';
+   const venue=r.care_type==='in_person'?'<p><b>Clinic:</b> '+esc(r.clinic_name||'Clinic details unavailable')+(r.clinic_locality?' · '+esc(r.clinic_locality):'')+'</p>':'';
+   return '<article class="doctor-appointment-card"><header><b>'+esc(r.patient_name||'Customer')+'</b><span class="status">'+esc(String(r.status||'pending').replaceAll('_',' '))+'</span></header><p><b>Booking ID:</b> '+esc(r.reference||'')+'</p><p><b>Consultation:</b> '+mode+'</p>'+venue+'<p><b>Appointment:</b> '+esc(r.preferred_date||'Date not set')+' · '+esc(r.preferred_time||'Time not set')+'</p>'+(demographics?'<p><b>Patient:</b> '+esc(demographics)+'</p>':'')+(measurements?'<p><b>Measurements:</b> '+esc(measurements)+'</p>':'')+'<p><b>Mobile:</b> '+(r.status==='confirmed'?esc(r.patient_phone||'Not available'):'Hidden until Admin confirms appointment')+'</p>'+address+'<p><b>Consultation fee:</b> '+(r.appointment_fee_paise_snapshot!=null?'₹'+(Number(r.appointment_fee_paise_snapshot)/100).toFixed(2):'Not published')+'</p><p><b>Payment:</b> '+(r.receipt_number?'Received':'Awaiting Admin confirmation')+'</p><p><b>Reason:</b> '+esc(r.patient_notes||'Not supplied')+'</p>'+journey+actions+'</article>';
   }).join('')+'</section>';
  }
  function captureDrafts(ops){
@@ -241,7 +248,7 @@
   function shellLogout(){document.addEventListener('click',e=>{if(e.target.closest('#doctorWorkspaceLogout'))window.doctorSignOut?.();},{once:false});}
  }
  window.doctorWorkspaceSection=function(name){
-  const map={overview:'overview',profile:'profile',appointments:'appointments',availability:'availability',video:'video',notes:'notes',security:'security'};
+  const map={overview:'overview',profile:'profile',appointments:'appointments',availability:'availability',account:'account',security:'account'};
   const target=map[name]||'overview';
   document.querySelector('#doctorWorkspaceShell [data-dw-tab="'+target+'"]')?.click();
  };
