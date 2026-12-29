@@ -812,7 +812,7 @@ function doctorAppointmentJourneyMarkup(item){
   {label:item.receipt?'Payment Received':'Payment Pending',state:item.receipt?'complete':'upcoming',time:item.receipt?.paidAt||'Awaiting Admin confirmation',detail:item.receipt?'Payment confirmed by SAHAYSETU Admin. Your receipt is available below.':'Admin will confirm payment and issue your receipt.'},
   {label:'Appointment Scheduled',state:confirmed?'complete':'upcoming',time:confirmed?(item.preferred_date||'Schedule confirmed'):'Awaiting confirmation',detail:inClinic?'Clinic: '+(item.clinic_name||'Details will be shared after confirmation')+(item.clinic_locality?' · '+item.clinic_locality:''):'Your teleconsultation date and time are confirmed.'},
   ...(!inClinic?[{label:'Consultation in Progress',state:done?'complete':started?'current':'upcoming',time:started?(item.consultation_started_at||'Started'):'Upcoming',detail:'Your Doctor will connect with you for the video consultation.'}]:[]),
-  {label:'Consultation Completed',state:done?'current':'upcoming',time:done?(appointmentEvents.find(e=>['appointment_done','consultation_completed'].includes(e.event_key))?.created_at||'Completed'):'Upcoming',detail:done?'Your consultation has been completed.':'This stage updates after your Doctor completes the consultation.'}
+  {label:'Appointment Completed',state:done?'current':'upcoming',time:done?(appointmentEvents.find(e=>['appointment_done','consultation_completed'].includes(e.event_key))?.created_at||'Completed'):'Upcoming',detail:done?'Your consultation has been completed.':'This stage updates after your Doctor completes the consultation.'}
  ];
  if(done)stages[stages.length-1].state='current';
  if(rejected)for(const stage of stages.slice(2))stage.state='upcoming';
