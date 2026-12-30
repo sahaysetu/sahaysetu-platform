@@ -96,6 +96,28 @@ test("Doctor and Clinic panels each have independent horizontal optional filters
   assert.match(css, /doctor-clinic-search-filter-row/);
 });
  
+test("direct Doctor date filter is evaluated by the backend across teleconsultation OR any affiliated clinic", () => {
+  const start = worker.indexOf('if(p==="/api/v1/doctors"&&m==="GET"){');
+  const end = worker.indexOf('if(p==="/api/v1/featured-diagnostics"&&m==="GET"){', start);
+  assert.ok(start >= 0 && end > start);
+  const route = worker.slice(start, end);
+  assert.match(route, /date=clean\(u\.searchParams\.get\("date"\)/);
+  assert.match(route, /mode:"video"/);
+  assert.match(route, /doctorClinics\.map\(clinic=>checkSlots/);
+  assert.match(route, /availability\.some\(Boolean\)/);
+  assert.match(route, /lower\(COALESCE\(p\.locality,''\)\)/);
+  assert.match(route, /fc\.pincode LIKE \?/);
+  assert.match(app, /if\(filters\.date\)params\.set\('date',filters\.date\)/);
+  assert.doesNotMatch(app.slice(app.indexOf("async function loadDoctors()"), app.indexOf("loadClinicDirectory();")), /\/api\/v1\/doctors\/availability/);
+});
+
+test("date-filtered Doctor cards keep the original card renderer without consultation-mode labels", () => {
+  const start = app.indexOf("function renderDoctorCard(");
+  const end = app.indexOf("function openDoctorBooking(", start);
+  const card = app.slice(start, end);
+  assert.doesNotMatch(card, /Teleconsultation|In-clinic availability|available consultation type/);
+});
+
 test("Worker-served homepage JavaScript bundle matches the source app.js", () => {
   assert.ok(assets.includes('export const APP_JS = ' + JSON.stringify(app)));
 });
