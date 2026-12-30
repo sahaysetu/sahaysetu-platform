@@ -235,10 +235,10 @@ test('Doctor date-specific extra sessions accept independent slot, capacity and 
 test('Doctor workspace separates seven owned navigation destinations', async () => {
   const workspace = await read('../public/doctor-dashboard.js');
   const bootstrap = await read('../public/doctor-dashboard.js');
-  assert.match(workspace, /const nav=\[\['overview','Overview'\],\['appointments','Appointments'\],\['availability','Availability'\],\['video','Video appointments'\],\['clinical-notes','Clinical notes'\],\['profile','Professional profile'\],\['account','Account & security'\]\]/);
+  assert.match(workspace, /const nav=\[\['overview','Overview'\],\['appointments','Appointments'\],\['availability','Availability'\],\['video','Video appointments'\],\['profile','Professional profile'\],\['account','Account & security'\]\]/);
   assert.match(workspace, /\['video','#doctorTelemedicinePanel'\]/);
-  assert.match(workspace, /\['clinical-notes','#doctorEncounterPanel'\]/);
-  assert.match(workspace, /const allowed=\['overview','appointments','availability','video','clinical-notes','profile','account'\]/);
+  assert.doesNotMatch(workspace, /\['clinical-notes','#doctorEncounterPanel'\]/);
+  assert.match(workspace, /const allowed=\['overview','appointments','availability','video','profile','account'\]/);
   assert.doesNotMatch(workspace, /appointmentPanel\.append\(video\)/);
   assert.doesNotMatch(workspace, /appointmentPanel\.append\(records\)/);
   assert.match(workspace, /appointmentPanelNode\.querySelectorAll\('\.doctor-appointment-card, \[data-doctor-consultation-card\]'\)/);
@@ -253,4 +253,18 @@ test('Doctor-facing consultation labels use Customer terminology without changin
   assert.match(telemedicine, /Customer WhatsApp/);
   assert.match(telemedicine, /Customer age/);
   assert.match(telemedicine, /patient_age/);
+});
+
+test('In-clinic clinical notes are opened and saved independently from each confirmed appointment card', async () => {
+  const workspace = await read('../public/doctor-dashboard.js');
+  const html = await read('../public/doctor-dashboard.html');
+  assert.match(workspace, /data-doctor-clinical-note-toggle/);
+  assert.match(workspace, /class="doctor-clinical-note-form" data-encounter-ref=/);
+  assert.match(workspace, /name="summary" required/);
+  assert.match(workspace, /name="advice"/);
+  assert.match(workspace, /name="followUp"/);
+  assert.match(workspace, /window\.DoctorAPI\.post\('\/api\/v1\/account\/encounter'/);
+  assert.match(workspace, /data-encounter-ref/);
+  assert.doesNotMatch(html, /id="doctorEncounterPanel"/);
+  assert.doesNotMatch(workspace, /\['clinical-notes','Clinical notes'\]/);
 });
