@@ -38,7 +38,7 @@ export function calculateClinicOpdSlots({
       const occupied = bookings.filter(b => {
         if (b.provider_id !== doctor.id || b.clinic_id !== clinic.id || b.preferred_date !== date ||
           !["pending", "accepted", "confirmed"].includes(b.status) || b.care_type === "diagnostic" ||
-          typeof b.preferred_time !== "string" || !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(b.preferred_time)) return false;
+          typeof b.preferred_time !== "string" || !/^([01]\d|2[0-3]):[0-5]\d$/.test(b.preferred_time)) return false;
         const bookedStart = minutes(b.preferred_time);
         return bookedStart < end && bookedStart + slotLength > start;
       });
