@@ -50,9 +50,15 @@ export function calculateClinicOpdSlots({
     }
   };
 
-  // A doctor can only offer slots while both the doctor and clinic have an active session.
-  // Intersect the two windows and apply the lower of their capacities.
+  // A published doctor-clinic schedule is sufficient to offer OPD slots.
+  // If the clinic has operating sessions for this weekday, intersect both schedules
+  // and apply the lower capacity. If it has none, do not require a duplicate clinic
+  // session: use the doctor's published clinic-specific window and capacity directly.
   for (const schedule of doctorSchedules) {
+    if (!clinicSessions.length) {
+      addWindow(minutes(schedule.start_time), minutes(schedule.end_time), schedule);
+      continue;
+    }
     for (const clinicSession of clinicSessions) {
       const start = Math.max(minutes(schedule.start_time), minutes(clinicSession.start_time));
       const end = Math.min(minutes(schedule.end_time), minutes(clinicSession.end_time));
@@ -68,6 +74,10 @@ export function calculateClinicOpdSlots({
       slot_minutes: Number(extra.slot_minutes || slotTemplates[0]?.slot_minutes || 20),
       slot_capacity: Number(extra.slot_capacity || slotTemplates[0]?.slot_capacity || 1),
     };
+    if (!clinicSessions.length) {
+      addWindow(minutes(extra.start_time), minutes(extra.end_time), template);
+      continue;
+    }
     for (const clinicSession of clinicSessions) {
       const start = Math.max(minutes(extra.start_time), minutes(clinicSession.start_time));
       const end = Math.min(minutes(extra.end_time), minutes(clinicSession.end_time));
