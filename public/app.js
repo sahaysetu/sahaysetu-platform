@@ -7,7 +7,7 @@ function accountHeaders(){return {'Authorization':'Bearer '+accountToken};}
 // Patient authentication is a separate, keyboard-accessible modal rather than a permanent homepage section.
 let patientAccountOpener=null;
 function closePatientAccount(){const panel=$('#account');if(!panel)return;panel.hidden=true;panel.classList.remove('patient-account-open');document.body.classList.remove('patient-account-active');history.replaceState({},document.title,location.pathname);if(patientAccountOpener?.isConnected)patientAccountOpener.focus({preventScroll:true});patientAccountOpener=null;}
-document.addEventListener('click',e=>{const link=e.target.closest('a[href="#account"]');if(link){e.preventDefault();const panel=$('#account');if(panel){patientAccountOpener=link;panel.hidden=false;panel.classList.add('patient-account-open');document.body.classList.add('patient-account-active');history.replaceState({},document.title,location.pathname+'#account');panel.querySelector('input:not([type=hidden])')?.focus({preventScroll:true});return;}}if(e.target.closest('#closePatientAccount')||e.target===$('#account'))closePatientAccount();});
+document.addEventListener('click',e=>{const link=e.target.closest('a[href="#account"]');if(link){e.preventDefault();if(accountUser?.role==='patient'){openPatientDashboard();return;}const panel=$('#account');if(panel){patientAccountOpener=link;panel.hidden=false;panel.classList.add('patient-account-open');document.body.classList.add('patient-account-active');history.replaceState({},document.title,location.pathname+'#account');panel.querySelector('input:not([type=hidden])')?.focus({preventScroll:true});return;}}if(e.target.closest('#closePatientAccount')||e.target===$('#account'))closePatientAccount();});
 document.addEventListener('keydown',e=>{const panel=$('#account');if(!panel||panel.hidden||!panel.classList.contains('patient-account-open'))return;if(e.key==='Escape'){e.preventDefault();closePatientAccount();return;}if(e.key!=='Tab')return;const controls=[...panel.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')].filter(el=>!el.closest('[hidden]')&&el.getAttribute('aria-hidden')!=='true');if(!controls.length){e.preventDefault();panel.focus();return;}const first=controls[0],last=controls[controls.length-1];if(e.shiftKey&&(document.activeElement===first||!panel.contains(document.activeElement))){e.preventDefault();last.focus();}else if(!e.shiftKey&&(document.activeElement===last||!panel.contains(document.activeElement))){e.preventDefault();first.focus();}});
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const diagnosticCentreName=x=>String(x?.diagnostic_centre_name||x?.diagnostic_centre?.name||x?.diagnostic_lab_name||x?.lab_name||x?.labName||'').trim();
@@ -1040,7 +1040,7 @@ function openPatientDashboard(){
  $('#patientTopName').textContent=accountUser.display_name||'Patient';
  $('#patientSidebarName').textContent=accountUser.display_name||'Patient';
  $('#patientWorkspaceAvatar').textContent=(accountUser.display_name||'P').trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase();
- account.hidden=true;shell.hidden=false;document.body.classList.add('patient-dashboard-mode');
+ account.hidden=true;shell.hidden=false;closePatientAccount();document.body.classList.add('patient-dashboard-mode');
  renderDiagnosticCart();
  showPatientDashboardView('overview');
  if(patientWorkspaceTimer)clearInterval(patientWorkspaceTimer);
