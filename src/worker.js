@@ -538,15 +538,14 @@ if(p==="/api/v1/doctors"&&m==="GET"){
   const clinics=await env.DB.prepare("SELECT c.id,c.name,c.address,c.pincode,c.locality,c.maps_url,pc.consultation_fee FROM provider_clinics pc JOIN clinics c ON c.id=pc.clinic_id WHERE pc.provider_id=? AND pc.is_active=1 AND c.is_active=1 AND c.is_verified=1 AND (pc.effective_from IS NULL OR pc.effective_from<=date('now')) AND (pc.effective_to IS NULL OR pc.effective_to>=date('now')) ORDER BY c.name").bind(doctor.id).all();
   const doctorClinics=clinics.results||[];
   if(date){
-   // A valid teleconsultation session is sufficient; clinic checks are fallback only.
-   let dateAvailable=await checkSlots(new URLSearchParams({providerId:String(doctor.id),date,mode:"video"})).catch(()=>false);
-   if(!dateAvailable){
-    for(const clinic of doctorClinics){
-     const clinicAvailable=await checkSlots(new URLSearchParams({providerId:String(doctor.id),clinicId:String(clinic.id),date})).catch(()=>false);
-     if(clinicAvailable){dateAvailable=true;break;}
-    }
-   }
-   if(!dateAvailable)continue;
+   // Consultation types are independent. Evaluate video and every clinic concurrently.
+   // A failure in one source is treated as false only for that source.
+   const availabilityChecks=[
+    checkSlots(new URLSearchParams({providerId:String(doctor.id),date,mode:"video"})),
+    ...doctorClinics.map(clinic=>checkSlots(new URLSearchParams({providerId:String(doctor.id),clinicId:String(clinic.id),date})))
+   ];
+   const availabilityResults=await Promise.all(availabilityChecks.map(check=>check.catch(()=>false)));
+   if(!availabilityResults.some(Boolean))continue;
   }
   items.push({...doctor,clinics:doctorClinics});
  }
