@@ -2577,3 +2577,44 @@ body.patient-account-active{overflow:hidden}
 @media(orientation:landscape) and (max-height:560px){
  .patient-booking-disclosure>summary{min-height:60px;padding:10px 14px}
 }
+
+
+/* SAHAYSETU responsive header hardening — override legacy .top nav rules. */
+.site-header.site-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:nowrap;gap:clamp(10px,2vw,24px);width:100%;min-width:0}
+.site-header.site-header>.brand{flex:0 1 auto;min-width:0}
+.site-header.site-header>.brand .brand-logo{width:clamp(116px,14vw,190px);max-width:100%;height:auto}
+.site-header.site-header>nav.site-navigation{display:flex;flex:1 1 auto;align-items:center;justify-content:flex-end;gap:clamp(10px,1.4vw,20px);width:auto;min-width:0;margin:0;padding:0;border:0;white-space:normal}
+.site-header.site-header>nav.site-navigation>.patient-nav-group{display:flex;flex:0 1 auto;flex-direction:row;align-items:center;justify-content:flex-end;gap:clamp(9px,1.2vw,18px);width:auto;min-width:0}
+.site-header.site-header>nav.site-navigation>.patient-nav-group>a{display:inline-flex;align-items:center;min-height:42px;padding:7px 0;white-space:nowrap}
+.site-header.site-header>nav.site-navigation>.professional-nav-group{display:flex;flex:0 1 auto;align-items:center;justify-content:center;gap:8px;margin:0;padding:7px 10px;border:1px solid var(--line);border-radius:12px;background:#f5f9f8}
+.site-header.site-header>nav.site-navigation>.professional-nav-group>a{display:inline-flex;align-items:center;min-height:34px;white-space:nowrap}
+.site-header.site-header>.mobile-nav-toggle{display:none}
+@media(max-width:1050px){
+ .site-header.site-header{position:sticky;top:0;z-index:1000;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px;padding:9px clamp(12px,2.5vw,22px)}
+ .site-header.site-header>.brand{order:0}
+ .site-header.site-header>.mobile-nav-toggle{display:flex;order:1;flex:0 0 46px}
+ .site-header.site-header>nav.site-navigation{display:none!important;order:2;flex:0 0 100%;width:100%;min-width:0;align-items:stretch;justify-content:flex-start;flex-direction:column;gap:8px;margin:0;padding:10px 0 2px;border-top:1px solid var(--line)}
+ .site-header.site-header>nav.site-navigation.is-open{display:flex!important}
+ .site-header.site-header>nav.site-navigation>.patient-nav-group{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;justify-content:stretch;gap:3px 10px;width:100%}
+ .site-header.site-header>nav.site-navigation>.patient-nav-group>a{display:flex;min-width:0;min-height:42px;padding:8px 10px;white-space:normal;overflow-wrap:anywhere}
+ .site-header.site-header>nav.site-navigation>.header-cart{align-self:flex-start;margin:0}
+ .site-header.site-header>nav.site-navigation>.professional-nav-group{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;justify-content:stretch;gap:4px 12px;width:100%;margin:0;padding:10px 12px;border:1px solid var(--line);border-radius:12px}
+ .site-header.site-header>nav.site-navigation>.professional-nav-group>span{grid-column:1/-1}
+ .site-header.site-header>nav.site-navigation>.professional-nav-group>a{display:flex;min-width:0;min-height:40px;white-space:normal;overflow-wrap:anywhere}
+}
+@media(max-width:600px){
+ .site-header.site-header{gap:7px 10px;padding:8px 12px}
+ .site-header.site-header>.brand .brand-logo{width:clamp(112px,34vw,142px);max-height:46px}
+ .site-header.site-header>nav.site-navigation>.patient-nav-group{grid-template-columns:1fr;gap:1px}
+ .site-header.site-header>nav.site-navigation>.patient-nav-group>a{min-height:40px}
+ .site-header.site-header>nav.site-navigation>.professional-nav-group{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:360px){
+ .site-header.site-header>nav.site-navigation>.professional-nav-group{grid-template-columns:1fr}
+}
+@media (orientation:landscape) and (max-height:520px) and (max-width:1050px){
+ .site-header.site-header{padding-top:6px;padding-bottom:6px}
+ .site-header.site-header>nav.site-navigation.is-open{max-height:calc(100dvh - 58px);overflow-y:auto;overscroll-behavior:contain}
+ .site-header.site-header>nav.site-navigation>.patient-nav-group{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .site-header.site-header>nav.site-navigation>.professional-nav-group{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
