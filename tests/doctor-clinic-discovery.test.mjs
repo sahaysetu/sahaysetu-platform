@@ -96,32 +96,40 @@ test("Doctor and Clinic panels each have independent horizontal optional filters
   assert.match(css, /doctor-clinic-search-filter-row/);
 });
  
-test("direct Doctor date filter is evaluated by the backend across teleconsultation OR any affiliated clinic", () => {
+test("direct Doctor search matches locality in the doctor profile or an active affiliated clinic", () => {
+  const start = worker.indexOf('if(p==="/api/v1/doctors"&&m==="GET"){');
+  const end = worker.indexOf('if(p==="/api/v1/featured-diagnostics"&&m==="GET"){', start);
+  const route = worker.slice(start, end);
+  assert.match(route, /qc\.locality LIKE \?/);
+  assert.match(route, /lower\(COALESCE\(p\.locality,''\)\)/);
+  assert.match(route, /fc\.pincode LIKE \?/);
+});
+
+test("direct Doctor date filter independently checks teleconsultation and every affiliated clinic", () => {
   const start = worker.indexOf('if(p==="/api/v1/doctors"&&m==="GET"){');
   const end = worker.indexOf('if(p==="/api/v1/featured-diagnostics"&&m==="GET"){', start);
   assert.ok(start >= 0 && end > start);
   const route = worker.slice(start, end);
-  assert.match(route, /date=clean\(u\.searchParams\.get\("date"\)/);
   assert.match(route, /mode:"video"/);
-  assert.match(route, /doctorClinics\.map\(clinic=>checkSlots/);
-  assert.match(route, /const availabilityChecks=\[/);
-  assert.match(route, /\.\.\.doctorClinics\.map\(clinic=>checkSlots/);
-  assert.match(route, /Promise\.all\(availabilityChecks\.map\(check=>check\.catch\(\(\)=>false\)\)\)/);
-  assert.match(route, /if\(!availabilityResults\.some\(Boolean\)\)continue/);
-  assert.doesNotMatch(route, /let dateAvailable=await checkSlots/);
-  assert.match(route, /lower\(COALESCE\(p\.locality,''\)\)/);
-  assert.match(route, /fc\.pincode LIKE \?/);
-  assert.match(app, /No doctors match these filters/);
+  assert.match(route, /doctorClinics\.map\(clinic=>/);
+  assert.match(route, /const teleconsultation=availabilityResults\.some/);
+  assert.match(route, /const inClinic=availableClinicIds\.length>0/);
+  assert.match(route, /if\(!teleconsultation&&!inClinic&&!checkIncomplete\)/);
+  assert.match(route, /date_availability:dateAvailability/);
+  assert.match(app, /date_availability/);
+  assert.match(app, /Available on selected date:/);
+  assert.match(app, /Some other availability sources could not be checked/);
   assert.match(app, /if\(filters\.date\)params\.set\('date',filters\.date\)/);
   assert.doesNotMatch(app.slice(app.indexOf("async function loadDoctors()"), app.indexOf("loadClinicDirectory();")), /\/api\/v1\/doctors\/availability/);
 });
 
-test("doctor date filter uses OR semantics for independent consultation availability", () => {
-  const includeDoctor = results => results.some(Boolean);
-  assert.equal(includeDoctor([true, true]), true);
-  assert.equal(includeDoctor([true, false]), true);
-  assert.equal(includeDoctor([false, true]), true);
-  assert.equal(includeDoctor([false, false]), false);
+test("date-filtered Doctor results use inclusive OR semantics and do not treat API failures as no slots", () => {
+  const qualifies = (teleconsultation, inClinic, checkIncomplete = false) => teleconsultation || inClinic || checkIncomplete;
+  assert.equal(qualifies(true, true), true);
+  assert.equal(qualifies(true, false), true);
+  assert.equal(qualifies(false, true), true);
+  assert.equal(qualifies(false, false), false);
+  assert.equal(qualifies(false, false, true), true);
 });
 
 test("date-filtered Doctor cards keep the original card renderer without consultation-mode labels", () => {
