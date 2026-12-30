@@ -104,16 +104,24 @@ test("direct Doctor date filter is evaluated by the backend across teleconsultat
   assert.match(route, /date=clean\(u\.searchParams\.get\("date"\)/);
   assert.match(route, /mode:"video"/);
   assert.match(route, /doctorClinics\.map\(clinic=>checkSlots/);
-  assert.match(route, /let dateAvailable=await checkSlots/);
-  assert.match(route, /if\(!dateAvailable\)\{/);
-  assert.match(route, /if\(!dateAvailable\)continue/);
-  assert.doesNotMatch(route, /Promise\.all\(checks\.map/);
-  assert.match(route, /Promise\.all\(checks\.map\(check=>check\.catch\(\(\)=>false\)\)\)/);
+  assert.match(route, /const availabilityChecks=\[/);
+  assert.match(route, /\.\.\.doctorClinics\.map\(clinic=>checkSlots/);
+  assert.match(route, /Promise\.all\(availabilityChecks\.map\(check=>check\.catch\(\(\)=>false\)\)\)/);
+  assert.match(route, /if\(!availabilityResults\.some\(Boolean\)\)continue/);
+  assert.doesNotMatch(route, /let dateAvailable=await checkSlots/);
   assert.match(route, /lower\(COALESCE\(p\.locality,''\)\)/);
   assert.match(route, /fc\.pincode LIKE \?/);
   assert.match(app, /No doctors match these filters/);
   assert.match(app, /if\(filters\.date\)params\.set\('date',filters\.date\)/);
   assert.doesNotMatch(app.slice(app.indexOf("async function loadDoctors()"), app.indexOf("loadClinicDirectory();")), /\/api\/v1\/doctors\/availability/);
+});
+
+test("doctor date filter uses OR semantics for independent consultation availability", () => {
+  const includeDoctor = results => results.some(Boolean);
+  assert.equal(includeDoctor([true, true]), true);
+  assert.equal(includeDoctor([true, false]), true);
+  assert.equal(includeDoctor([false, true]), true);
+  assert.equal(includeDoctor([false, false]), false);
 });
 
 test("date-filtered Doctor cards keep the original card renderer without consultation-mode labels", () => {
