@@ -185,7 +185,7 @@ document.addEventListener('input',e=>{
 function renderCards(target,items,type){
  const node=$(target);if(!node)return;
  if(type!=='doctor'){node.innerHTML='<p class="muted">Diagnostic discovery is provided by the Diagnostic Centre Platform.</p>';return;}
- if(!items.length){node.innerHTML='<p class="muted">No verified doctors are listed yet. Please check again later.</p>';return;}
+ if(!items.length){node.innerHTML='<p class="muted">No doctors match these filters. Try changing or clearing a filter.</p>';return;}
  doctorDirectoryItems=items;
  node.innerHTML=items.map((x,i)=>renderDoctorCard(x,i)).join('');
 }
