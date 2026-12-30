@@ -124,6 +124,7 @@ async function clinicDoctorAvailable(doctorId,clinicId,date){
 async function applyClinicDirectoryFilters(){
  const root=$('#doctorClinicDirectory');if(!root)return;
  const filters=clinicFilterValues(),run=++clinicDirectoryFilterRun;
+ if(filters.date)clinicDirectoryDateResults={};
  const applyLocal=()=>{
   let visible=0;
   document.querySelectorAll('.doctor-clinic-card').forEach(card=>{
