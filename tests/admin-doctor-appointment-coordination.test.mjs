@@ -131,7 +131,10 @@ test("Doctor Clinic Consultation completion records a durable lifecycle event id
   const start = worker.indexOf('if(p==="/api/v1/account/provider/appointment-journey"&&m==="POST"){');
   const end = worker.indexOf("// Admin controls refunds", start);
   const route = worker.slice(start, end);
+  assert.ok(route.includes('if(action==="arrived")'));
+  assert.ok(route.includes("patient_arrived_at_clinic"));
   assert.ok(route.includes('if(action==="done")'));
+  assert.ok(route.includes("Mark Patient Arrived at Clinic before completing this in-clinic consultation."));
   assert.ok(route.includes('const isClinic=booking.care_type==="in_person"'));
   assert.ok(route.includes('isClinic?"consultation_completed":"appointment_done"'));
   assert.ok(route.includes("INSERT INTO service_lifecycle_events"));
@@ -147,6 +150,9 @@ test("Doctor Clinic Consultation completion is shown after workspace refresh", (
   assert.ok(doctor.includes("await window.sahaysetuDoctorRefresh?.()"));
   assert.ok(doctor.includes("data-doctor-open-details"));
   assert.ok(doctor.includes("Mark Consultation Completed"));
+  assert.ok(doctor.includes("Mark Patient Arrived at Clinic"));
+  assert.ok(doctor.includes("data-doctor-appointment-arrived"));
+  assert.ok(doctor.includes("patient_arrived_at_clinic"));
 });
 
 test("Teleconsultation prescription issuance remains separate from consultation completion", () => {
