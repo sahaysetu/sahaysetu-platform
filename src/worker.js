@@ -312,12 +312,11 @@ if(p==="/api/v1/doctors/availability"&&m==="GET"){
   env.DB.prepare("SELECT id,is_active,is_verified FROM clinics WHERE id=?").bind(clinicId).first(),
   env.DB.prepare("SELECT provider_id,clinic_id,is_active,effective_from,effective_to FROM provider_clinics WHERE provider_id=? AND clinic_id=? AND is_active=1").bind(provider,clinicId).first(),
   env.DB.prepare("SELECT provider_id,clinic_id,weekday,start_time,end_time,slot_minutes,slot_capacity,is_active FROM provider_availability WHERE provider_id=? AND weekday=? AND is_active=1 AND clinic_id=? ORDER BY start_time").bind(provider,weekday,clinicId).all(),
-  env.DB.prepare("SELECT clinic_id,weekday,start_time,end_time,slot_capacity,is_active FROM clinic_sessions WHERE clinic_id=? AND weekday=? AND is_active=1").bind(clinicId,weekday).all(),
   env.DB.prepare("SELECT clinic_id,closure_date,start_time,end_time FROM clinic_closures WHERE clinic_id=? AND closure_date=?").bind(clinicId,date).all(),
   env.DB.prepare("SELECT provider_id,clinic_id,exception_date,exception_type,start_time,end_time FROM doctor_schedule_exceptions WHERE provider_id=? AND exception_date=? AND (clinic_id=? OR clinic_id IS NULL)").bind(provider,date,clinicId).all(),
   env.DB.prepare("SELECT provider_id,clinic_id,preferred_date,preferred_time,status,care_type FROM service_requests WHERE provider_id=? AND clinic_id=? AND preferred_date=? AND status IN ('pending','accepted','confirmed') AND preferred_time IS NOT NULL").bind(provider,clinicId,date).all()
  ]);
- const includeBooked=u.searchParams.get("includeBooked")==="1";const slots=calculateClinicOpdSlots({date,weekday,clinic,doctor,affiliation,schedules:schedules.results||[],sessions:sessions.results||[],closures:closures.results||[],exceptions:exceptions.results||[],bookings:bookings.results||[],validIndiaDateTime,includeBooked});
+ const includeBooked=u.searchParams.get("includeBooked")==="1";const slots=calculateClinicOpdSlots({date,weekday,clinic,doctor,affiliation,schedules:schedules.results||[],closures:closures.results||[],exceptions:exceptions.results||[],bookings:bookings.results||[],validIndiaDateTime,includeBooked});
  return json({date,clinicId,slots,slotInventory:includeBooked?slots:undefined,message:slots.length?undefined:"No published clinic OPD slots are available for this date."});
 }
 if(p==="/api/v1/account/provider/telemedicine-link"&&m==="POST"){return json({ok:false,message:"Meeting links are retired. SAHAYSETU telemedicine uses the patient's WhatsApp number."},410)}
@@ -713,12 +712,11 @@ if(providerId&&care!=="diagnostic"){
    env.DB.prepare("SELECT id,is_active,is_verified FROM clinics WHERE id=?").bind(clinicId).first(),
    env.DB.prepare("SELECT provider_id,clinic_id,is_active,effective_from,effective_to FROM provider_clinics WHERE provider_id=? AND clinic_id=? AND is_active=1").bind(providerId,clinicId).first(),
    env.DB.prepare("SELECT provider_id,clinic_id,weekday,start_time,end_time,slot_minutes,slot_capacity,is_active FROM provider_availability WHERE provider_id=? AND weekday=? AND is_active=1 AND clinic_id=?").bind(providerId,weekday,clinicId).all(),
-   env.DB.prepare("SELECT clinic_id,weekday,start_time,end_time,slot_capacity,is_active FROM clinic_sessions WHERE clinic_id=? AND weekday=? AND is_active=1").bind(clinicId,weekday).all(),
    env.DB.prepare("SELECT clinic_id,closure_date,start_time,end_time FROM clinic_closures WHERE clinic_id=? AND closure_date=?").bind(clinicId,date).all(),
    env.DB.prepare("SELECT provider_id,clinic_id,exception_date,exception_type,start_time,end_time FROM doctor_schedule_exceptions WHERE provider_id=? AND exception_date=? AND (clinic_id=? OR clinic_id IS NULL)").bind(providerId,date,clinicId).all(),
    env.DB.prepare("SELECT provider_id,clinic_id,preferred_date,preferred_time,status,care_type FROM service_requests WHERE provider_id=? AND clinic_id=? AND preferred_date=? AND status IN ('pending','accepted','confirmed') AND preferred_time IS NOT NULL").bind(providerId,clinicId,date).all()
   ]);
-  const inventory=calculateClinicOpdSlots({date,weekday,clinic,doctor,affiliation,schedules:schedules.results||[],sessions:sessions.results||[],closures:closures.results||[],exceptions:exceptions.results||[],bookings:bookings.results||[],validIndiaDateTime,includeBooked:true});
+  const inventory=calculateClinicOpdSlots({date,weekday,clinic,doctor,affiliation,schedules:schedules.results||[],closures:closures.results||[],exceptions:exceptions.results||[],bookings:bookings.results||[],validIndiaDateTime,includeBooked:true});
   const selected=inventory.find(x=>x.time===time);
   if(!selected||selected.remaining<=0)return json({ok:false,message:"That clinic OPD slot is no longer available. Choose another published slot."},409);
   appointmentSlotCapacity=selected.capacity;
