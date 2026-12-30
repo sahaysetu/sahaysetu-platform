@@ -828,13 +828,14 @@ function doctorAppointmentJourneyMarkup(item){
  const latest=appointmentEvents[appointmentEvents.length-1]||null;
  const rescheduleEvents=appointmentEvents.filter(e=>String(e.event_key||'').startsWith('appointment_rescheduled:'));
  const latestIsReschedule=!!latest&&String(latest.event_key||'').startsWith('appointment_rescheduled:');
- const rescheduled=latestIsReschedule?latest:null;
+ const rescheduledAfterCompletion=done&&rescheduleEvents.length>0;
+ const rescheduled=done?null:(latestIsReschedule?latest:null);
  const rejected=item.status==='rejected';
  const confirmed=['accepted','confirmed','completed'].includes(item.status)||done;
  const inClinic=item.care_type==='in_person',started=!!item.consultation_started_at;
  const paid=!!item.receiptAvailable;
  const decisionLabel=rejected?'Rejected':rescheduled?'Rescheduled':confirmed?'Confirmed':'Awaiting decision';
- const decisionNote=rejected?(latest?.note||'Your appointment request was not accepted.'):rescheduled?(rescheduled.note||'Your appointment has been rescheduled by SAHAYSETU Admin.'):confirmed?(rescheduleEvents.length?'SAHAYSETU Admin confirmed the updated appointment.':'Your appointment has been confirmed by SAHAYSETU Admin.'):'Awaiting SAHAYSETU Admin coordination and decision.';
+ const decisionNote=rejected?(latest?.note||'Your appointment request was not accepted.'):rescheduled?(rescheduled.note||'Your appointment has been rescheduled by SAHAYSETU Admin.'):rescheduledAfterCompletion?'The consultation was already completed. Later rescheduling history does not change its completed status.':confirmed?(rescheduleEvents.length?'SAHAYSETU Admin confirmed the updated appointment.':'Your appointment has been confirmed by SAHAYSETU Admin.'):'Awaiting SAHAYSETU Admin coordination and decision.';
  const scheduledAt=[item.preferred_date,item.preferred_time].filter(Boolean).join(' · ')||'Schedule details pending';
  const stages=[
   {label:'Appointment Requested',state:'complete',time:item.created_at||'Request received',detail:'Your appointment request has been received.'},
