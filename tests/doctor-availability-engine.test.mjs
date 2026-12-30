@@ -22,6 +22,41 @@ test("clinic availability includes date-specific extra sessions inside clinic ho
   assert.deepEqual(slots, ["09:00", "09:30", "10:00", "10:30", "11:00", "11:30"]);
 });
 
+test("published doctor clinic schedule is bookable without a duplicate clinic operating session", () => {
+  const saturday = {
+    ...base,
+    date: "2027-01-02",
+    weekday: 6,
+    schedules: [{ provider_id: "doctor-1", clinic_id: "clinic-1", weekday: 6, start_time: "09:00", end_time: "12:00", slot_minutes: 20, slot_capacity: 3, is_active: 1 }],
+    sessions: [],
+  };
+  assert.deepEqual(calculateClinicOpdSlots(saturday), [
+    "09:00", "09:20", "09:40", "10:00", "10:20", "10:40",
+    "11:00", "11:20", "11:40",
+  ]);
+});
+
+test("clinic sessions still restrict doctor slots when configured for the weekday", () => {
+  const slots = calculateClinicOpdSlots({
+    ...base,
+    sessions: [{ clinic_id: "clinic-1", weekday: 1, start_time: "10:00", end_time: "11:00", slot_capacity: 2, is_active: 1 }],
+  });
+  assert.deepEqual(slots, ["10:00", "10:30"]);
+});
+
+test("doctor schedule fallback still respects clinic closures and doctor blocked periods", () => {
+  const saturday = {
+    ...base,
+    date: "2027-01-02",
+    weekday: 6,
+    schedules: [{ provider_id: "doctor-1", clinic_id: "clinic-1", weekday: 6, start_time: "09:00", end_time: "10:00", slot_minutes: 20, slot_capacity: 3, is_active: 1 }],
+    sessions: [],
+    closures: [{ clinic_id: "clinic-1", closure_date: "2027-01-02", start_time: "09:20", end_time: "09:40" }],
+    exceptions: [{ provider_id: "doctor-1", clinic_id: "clinic-1", exception_date: "2027-01-02", exception_type: "blocked", start_time: "09:40", end_time: "10:00" }],
+  };
+  assert.deepEqual(calculateClinicOpdSlots(saturday), ["09:00"]);
+});
+
 test("date-specific blocked periods remove overlapping slots from both weekly and extra sessions", () => {
   const slots = calculateClinicOpdSlots({
     ...base,
