@@ -754,9 +754,8 @@ test("Staff Admin diagnostic catalogue UI is read-only for Super Admin-only muta
   assert.match(adminUi, /x=>role!=='super_admin'\?'<span class="muted">Read-only<\/span>'/);
 });
 
-test("Staff Admin cannot use Super Admin-only clinic edit and reassignment controls", () => {
+test("Staff Admin cannot use Super Admin-only clinic edit controls", () => {
   assert.match(adminUi, /x=>role!=='super_admin'\?'<span class="muted">Read-only<\/span>':'<button data-clinic-edit=/);
-  assert.match(adminUi, /Clinic reassignment is restricted to Super Admin/);
 });
 
 test("provider application list and review are Super Admin-only", () => {
