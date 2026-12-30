@@ -27,6 +27,7 @@ test("candidate Worker retains every explicit v112 route/method condition", () =
     "POST /api/v1/admin/clinic-sessions",
     "PATCH /api/v1/admin/clinic-sessions",
     "POST /api/v1/admin/clinic-sessions/deactivate",
+    "PATCH /api/v1/admin/appointment-operations/clinic",
   ]);
   const missing = [...baselineRoutes].filter((route) => !candidateRoutes.has(route) && !intentionallyRetired.has(route));
   assert.deepEqual(missing, [], "Only the explicitly retired Clinic OPD session routes may disappear.");
@@ -55,7 +56,6 @@ test("candidate-only route conditions are limited to the documented V2 lifecycle
     "GET /api/v1/doctor-clinic-directory",
     "GET /api/v1/doctor-specialties",
     "PATCH /api/v1/admin/diagnostic-centre-foundation/service-definitions",
-    "PATCH /api/v1/admin/appointment-operations/clinic",
     "PATCH /api/v1/admin/doctor-specialties",
     "POST /api/v1/account/provider/appointment-journey",
     "POST /api/v1/account/provider/config",
