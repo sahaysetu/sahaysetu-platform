@@ -211,3 +211,32 @@ test("Admin appointment rescheduling converts slot-capacity and overlap trigger 
   assert.match(route, /code:"APPOINTMENT_SLOT_CONFLICT"/);
   assert.match(route, /No appointment changes were saved/);
 });
+
+
+test("Doctor consultation completion is terminal and requires an Admin-confirmed appointment", () => {
+  const start = worker.indexOf('if(p==="/api/v1/account/provider/appointment-journey"&&m==="POST"){');
+  const end = worker.indexOf('// Admin controls refunds', start);
+  const route = worker.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(route, /booking\.status!=="confirmed"/);
+  assert.match(route, /UPDATE service_requests SET status='completed'/);
+  assert.match(route, /event_key IN \('appointment_done','consultation_completed'\)/);
+  assert.match(route, /Completed appointments cannot be reopened or rescheduled/);
+});
+
+test("Admin rescheduling rejects completed consultation events, including stale request statuses", () => {
+  const start = worker.indexOf('if(p==="/api/v1/admin/appointment-coordination/reschedule"&&m==="POST"){');
+  const end = worker.indexOf('if(p==="/api/v1/admin/requests"&&m==="GET"){', start);
+  const route = worker.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(route, /const completedEvent=await env\.DB\.prepare/);
+  assert.match(route, /event_key IN \('appointment_done','consultation_completed'\)/);
+  assert.match(route, /AND NOT EXISTS\(SELECT 1 FROM service_lifecycle_events/);
+});
+
+test("Customer appointment timeline does not let a later reschedule override consultation completion", () => {
+  const app = readFileSync(new URL("../public/app.js", import.meta.url), "utf8");
+  assert.match(app, /rescheduledAfterCompletion/);
+  assert.match(app, /const rescheduled=done\?null/);
+  assert.match(app, /The consultation was already completed/);
+});
