@@ -71,6 +71,9 @@ test("Clinic discovery filters are optional and date filtering checks actual boo
   assert.match(app, /\/api\/v1\/doctors\/availability\?/);
   assert.match(app, /clinicDirectoryDateResults/);
   assert.match(app, /No affiliated doctors have bookable slots/);
+  assert.match(app, /doctor-clinic-availability-status/);
+  assert.match(app, /unknownIds/);
+  assert.match(app, /Availability could not be verified/);
   assert.match(css, /doctor-clinic-filter-fields/);
 });
 
