@@ -129,5 +129,6 @@ test("clinic closure handling is scoped to OPD calculation and telemedicine uses
   const videoRoute = route.slice(videoStart, clinicStart);
   assert.ok(videoStart >= 0 && clinicStart > videoStart);
   assert.doesNotMatch(videoRoute, /clinic_closures|calculateClinicOpdSlots/);
+  assert.match(videoRoute, /if\(!feeValidity\|\|feeValidity\.effective_from/);
   assert.match(route.slice(clinicStart), /clinic_closures/);
 });
