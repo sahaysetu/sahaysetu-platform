@@ -240,3 +240,19 @@ test("Customer appointment timeline does not let a later reschedule override con
   assert.match(app, /const rescheduled=done\?null/);
   assert.match(app, /The consultation was already completed/);
 });
+
+
+test("Video consultation end is not treated as final completion until the clinical record is issued", () => {
+  const endStart = worker.indexOf('if(p==="/api/v1/account/provider/consultation/end"&&m==="POST"){');
+  const completeStart = worker.indexOf('if(p==="/api/v1/account/provider/consultation/complete"&&m==="POST"){');
+  const endRoute = worker.slice(endStart, completeStart);
+  const completeEnd = worker.indexOf('if(p==="/api/v1/account/provider/request-status"&&m==="POST"){', completeStart);
+  const completeRoute = worker.slice(completeStart, completeEnd);
+  assert.ok(endStart >= 0 && completeStart > endStart && completeEnd > completeStart);
+  assert.match(endRoute, /"consultation_ended","Consultation Ended"/);
+  assert.doesNotMatch(endRoute, /"consultation_completed","Consultation Completed"/);
+  assert.match(completeRoute, /consultation_ended_at/);
+  assert.match(completeRoute, /UPDATE service_requests SET status='completed'/);
+  assert.match(completeRoute, /"consultation_completed","Consultation Completed"/);
+  assert.match(completeRoute, /results\[7\].*meta\?\.changes/);
+});
