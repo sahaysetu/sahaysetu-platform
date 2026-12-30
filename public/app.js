@@ -19,8 +19,11 @@ function renderDoctorCard(x,index){
  const credentials=[x.qualification,String(x.experience_years??'').trim()!==''?Number(x.experience_years)+' years experience':''].filter(Boolean).join(' · ');
  const locality=String(x.locality||'').trim();
  const specialInterest=String(x.description||'').trim();
+ const availability=x.date_availability||null;
+ const availableModes=availability?[...(availability.teleconsultation?['Teleconsultation']:[]),...(availability.in_clinic?['In-clinic']:[])]:[];
+ const availabilityMarkup=availability?'<span class="doctor-card-availability">'+(availableModes.length?'Available on selected date: '+esc(availableModes.join(' · ')):'Availability check incomplete — please retry')+'</span>'+(availability.check_incomplete&&availableModes.length?'<span class="doctor-card-availability-note">Some other availability sources could not be checked.</span>':''):'';
  const initials=String(x.name||'Doctor').split(/\s+/).map(n=>n[0]).slice(0,2).join('').toUpperCase();
- return '<article class="doctor-carousel-card"><button type="button" class="doctor-card-profile" data-doctor-book-index="'+index+'" aria-label="View profile for '+esc(x.name)+'"><span class="doctor-card-photo">'+(photo?'<img src="'+esc(photo)+'" alt="" loading="lazy">':'<span class="doctor-avatar-fallback" aria-hidden="true">'+esc(initials)+'</span>')+'</span><span class="doctor-card-trust"><span class="doctor-card-verified"><span aria-hidden="true">✓</span> Verified</span></span><span class="doctor-card-name">'+esc(x.name)+'</span><span class="doctor-card-specialty">'+esc(x.specialty||'Medical practitioner')+'</span>'+(credentials?'<span class="doctor-card-qualification">'+esc(credentials)+'</span>':'')+(locality?'<span class="doctor-card-location"><span aria-hidden="true">⌖</span> '+esc(locality)+'</span>':'')+(specialInterest?'<span class="doctor-card-special-interest"><span class="doctor-card-interest-label">Special interests</span> '+esc(specialInterest)+'</span>':'')+'</button><button type="button" class="doctor-card-cta" data-doctor-book-index="'+index+'">Book appointment <span aria-hidden="true">→</span></button></article>';
+ return '<article class="doctor-carousel-card"><button type="button" class="doctor-card-profile" data-doctor-book-index="'+index+'" aria-label="View profile for '+esc(x.name)+'"><span class="doctor-card-photo">'+(photo?'<img src="'+esc(photo)+'" alt="" loading="lazy">':'<span class="doctor-avatar-fallback" aria-hidden="true">'+esc(initials)+'</span>')+'</span><span class="doctor-card-trust"><span class="doctor-card-verified"><span aria-hidden="true">✓</span> Verified</span></span><span class="doctor-card-name">'+esc(x.name)+'</span><span class="doctor-card-specialty">'+esc(x.specialty||'Medical practitioner')+'</span>'+(credentials?'<span class="doctor-card-qualification">'+esc(credentials)+'</span>':'')+(locality?'<span class="doctor-card-location"><span aria-hidden="true">⌖</span> '+esc(locality)+'</span>':'')+availabilityMarkup+(specialInterest?'<span class="doctor-card-special-interest"><span class="doctor-card-interest-label">Special interests</span> '+esc(specialInterest)+'</span>':'')+'</button><button type="button" class="doctor-card-cta" data-doctor-book-index="'+index+'">Book appointment <span aria-hidden="true">→</span></button></article>';
 }
 function openDoctorBooking(index,selectedClinicId=''){
  const doctor=typeof index==='object'&&index?index:doctorDirectoryItems[index];if(!doctor)return;
@@ -149,9 +152,9 @@ async function applyClinicDirectoryFilters(){
   const batch=cards.slice(offset,offset+5);
   await Promise.all(batch.map(async card=>{
    const clinic=clinicDirectoryItems.find(x=>String(x.id)===String(card.dataset.clinicCard));if(!clinic)return;
-   const checks=await Promise.all(clinic.doctors.map(async doctor=>{try{return await clinicDoctorAvailable(doctor.id,clinic.id,filters.date)}catch(_){failures++;return false}}));
+   const checks=await Promise.all(clinic.doctors.map(async doctor=>{try{return await clinicDoctorAvailable(doctor.id,clinic.id,filters.date)}catch(_){failures++;return null}}));
    if(run!==clinicDirectoryFilterRun)return;
-   const availableIds=new Set(clinic.doctors.filter((_,i)=>checks[i]).map(x=>String(x.id)));
+   const availableIds=new Set(clinic.doctors.filter((_,i)=>checks[i]===true).map(x=>String(x.id)));
    card.querySelectorAll('.doctor-clinic-item').forEach(item=>{item.hidden=!availableIds.has(String(item.dataset.doctorId))});
    const toggle=card.querySelector('.doctor-clinic-toggle'),empty=card.querySelector('.doctor-clinic-empty');
    if(toggle){const n=availableIds.size;toggle.querySelector('small').textContent=n+' available doctor'+(n===1?'':'s');}
@@ -179,6 +182,8 @@ document.addEventListener('click',e=>{
  const profile=e.target.closest('[data-doctor-book-index]');if(profile){e.preventDefault();openDoctorBooking(Number(profile.dataset.doctorBookIndex));return;}
 });
 document.addEventListener('input',e=>{
+ const pin=e.target.closest('#doctorSearchPinFilter,#doctorClinicPinFilter');
+ if(pin){const digits=pin.value.replace(/[^0-9]/g,'').slice(0,6);if(pin.value!==digits)pin.value=digits;return;}
  if(e.target.closest('#doctorClinicSearch')){applyClinicDirectoryFilters();return;}
  const input=e.target.closest('[data-doctor-clinic-search]');if(!input)return;const panel=input.closest('.doctor-clinic-panel'),q=input.value.trim().toLowerCase();let count=0;panel.querySelectorAll('.doctor-clinic-item').forEach(item=>{const show=!q||item.textContent.toLowerCase().includes(q);item.hidden=!show;if(show)count++});const empty=panel.querySelector('.doctor-clinic-empty');if(empty)empty.hidden=count>0;
 });
@@ -264,8 +269,10 @@ async function loadDoctors(){
   const d=await api('/api/v1/doctors?'+params.toString());
   if(run!==doctorSearchFilterRun)return;
   const items=d.items||[];
-  if(filters.date&&note)note.textContent=items.length?'Showing doctors with bookable availability on '+filters.date+'.':'No doctors have bookable slots on '+filters.date+'.';
-  else if(note)note.hidden=true;
+  if(filters.date&&note){
+   const incomplete=items.filter(item=>item.date_availability?.check_incomplete).length;
+   note.textContent=items.length?'Showing '+items.length+' doctor'+(items.length===1?'':'s')+' with published availability or an incomplete availability check on '+filters.date+'.'+(incomplete?' '+incomplete+' availability check'+(incomplete===1?'':'s')+' need retrying.':''):'No doctors have published bookable slots on '+filters.date+'.';
+  }else if(note)note.hidden=true;
   renderCards('#doctorList',items,'doctor');
  }catch(e){
   if(run!==doctorSearchFilterRun)return;
