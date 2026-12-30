@@ -200,12 +200,14 @@ if(p==="/api/v1/auth/forgot-password"&&m==="POST"){
  if((recent?.n||0)>=3)return json({ok:false,message:"Too many recovery requests. Please try again tomorrow."},429);
  await env.DB.prepare("INSERT INTO password_reset_attempts(email,succeeded) VALUES(?,0)").bind(email).run();
  await env.DB.prepare("DELETE FROM password_reset_attempts WHERE attempted_at<datetime('now','-30 days')").run();
- const existing=await env.DB.prepare("SELECT id FROM account_recovery_requests WHERE email=? AND status IN ('pending','issued')").bind(email).first();
- if(!existing){
-  const user=await env.DB.prepare("SELECT id FROM users WHERE email=? AND is_active=1").bind(email).first();
-  await env.DB.prepare("INSERT INTO account_recovery_requests(id,email,user_id) VALUES(?,?,?)").bind("ARR-"+crypto.randomUUID(),email,user?.id||null).run();
+ // Only create a reviewable request when an active account actually exists.
+ // Keep the public response generic so this check cannot be used for account enumeration.
+ const user=await env.DB.prepare("SELECT id FROM users WHERE email=? AND is_active=1 AND role IN ('patient','doctor','laboratory')").bind(email).first();
+ if(user){
+  const existing=await env.DB.prepare("SELECT id FROM account_recovery_requests WHERE email=? AND user_id=? AND status IN ('pending','issued')").bind(email,user.id).first();
+  if(!existing)await env.DB.prepare("INSERT INTO account_recovery_requests(id,email,user_id) VALUES(?,?,?)").bind("ARR-"+crypto.randomUUID(),email,user.id).run();
  }
- return json({ok:true,message:"Your recovery request has been recorded. SAHAYSETU support will review it. For security, identity must be verified independently before a reset link is issued."},202);
+ return json({ok:true,message:"If an active SAHAYSETU account matches this email, a recovery request has been sent to Super Admin for review. No reset link is sent automatically."},202);
 }
 if(p==="/api/v1/auth/reset-password"&&m==="POST"){
  let b;try{b=await req.json()}catch{return json({ok:false,message:"Invalid password-reset request."},400)}
@@ -1163,7 +1165,11 @@ if(p==="/api/v1/admin/account-recovery-requests/issue"&&m==="POST"){
  const request=await env.DB.prepare("SELECT id,email,user_id,staff_id,status FROM account_recovery_requests WHERE id=? AND status IN ('pending','issued')").bind(id).first();
  if(!request)return json({ok:false,message:"Open recovery request not found."},404);
  const isStaff=!!request.staff_id;
- const account=isStaff?await env.DB.prepare("SELECT id,role FROM staff_accounts WHERE id=? AND email=? AND is_active=1 AND role IN ('collection_agent','staff_admin')").bind(request.staff_id,request.email).first():await env.DB.prepare("SELECT id,role FROM users WHERE id=? AND email=? AND is_active=1 AND role IN ('doctor','laboratory','patient')").bind(request.user_id,request.email).first();
+ // Revalidate against the live account table at issuance time. A request row,
+ // its stored account ID, or a UI flag must never authorize a reset by itself.
+ const account=isStaff
+  ?await env.DB.prepare("SELECT id,role FROM staff_accounts WHERE id=? AND email=? AND is_active=1 AND role IN ('collection_agent','staff_admin')").bind(request.staff_id,request.email).first()
+  :await env.DB.prepare("SELECT id,role FROM users WHERE id=? AND email=? AND is_active=1 AND role IN ('doctor','laboratory','patient')").bind(request.user_id,request.email).first();
  if(!account){
   const closed=await env.DB.batch([env.DB.prepare("UPDATE account_recovery_requests SET status='closed',reviewed_by=?,reviewed_at=datetime('now') WHERE id=? AND status IN ('pending','issued')").bind(actor.id,id),env.DB.prepare("INSERT INTO audit_logs(actor,action,entity_ref,details) SELECT ?,?,?,? WHERE changes()=1").bind(actor.id,"account_recovery_closed",id,"Closed recovery request: no active matching account")]);if(!(closed[0]?.meta?.changes>0))return json({ok:false,message:"This recovery request was already handled. Refresh the queue."},409);
   return json({ok:false,message:"No active account matches this recovery request. It has been closed."},404);
