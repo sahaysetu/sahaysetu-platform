@@ -524,8 +524,8 @@ if(p==="/api/v1/doctor-specialties"&&m==="GET"){
 if(p==="/api/v1/doctors"&&m==="GET"){
  const q="%"+clean(u.searchParams.get("q"),80)+"%",specialtyId=clean(u.searchParams.get("specialtyId"),100),locality=clean(u.searchParams.get("locality"),80),pincode=clean(u.searchParams.get("pincode"),6),date=clean(u.searchParams.get("date"),10);
  if(date&&!validDate(date))return json({ok:false,message:"Choose a valid future availability date."},400);
- const base="SELECT p.id,p.name,p.specialty,p.specialty_id,ds.name specialty_name,p.qualification,p.experience_years,p.description,p.locality,p.profile_photo_data,p.profile_photo_url,CASE WHEN tf.provider_id IS NOT NULL AND (tf.effective_from IS NULL OR tf.effective_from<=date('now')) AND (tf.effective_to IS NULL OR tf.effective_to>=date('now')) THEN tf.consultation_fee_paise ELSE NULL END telemedicine_fee_paise,CASE WHEN tf.provider_id IS NOT NULL AND (tf.effective_from IS NULL OR tf.effective_from<=date('now')) AND (tf.effective_to IS NULL OR tf.effective_to>=date('now')) THEN 1 ELSE 0 END telemedicine_enabled FROM providers p LEFT JOIN doctor_specialties ds ON ds.id=p.specialty_id AND ds.is_published=1 LEFT JOIN provider_telemedicine_fees tf ON tf.provider_id=p.id WHERE p.provider_type='doctor' AND p.verification_status='verified' AND p.is_active=1 AND (p.name LIKE ? OR p.specialty LIKE ? OR p.locality LIKE ?)"+(specialtyId?" AND p.specialty_id=?":"")+" AND (?='' OR lower(COALESCE(p.locality,'')) LIKE '%'||lower(?)||'%' OR EXISTS (SELECT 1 FROM provider_clinics fpc JOIN clinics fc ON fc.id=fpc.clinic_id WHERE fpc.provider_id=p.id AND fpc.is_active=1 AND fc.is_active=1 AND fc.is_verified=1 AND (fpc.effective_from IS NULL OR fpc.effective_from<=date('now')) AND (fpc.effective_to IS NULL OR fpc.effective_to>=date('now')) AND lower(COALESCE(fc.locality,'')) LIKE '%'||lower(?)||'%')) AND (?='' OR EXISTS (SELECT 1 FROM provider_clinics fpc JOIN clinics fc ON fc.id=fpc.clinic_id WHERE fpc.provider_id=p.id AND fpc.is_active=1 AND fc.is_active=1 AND fc.is_verified=1 AND (fpc.effective_from IS NULL OR fpc.effective_from<=date('now')) AND (fpc.effective_to IS NULL OR fpc.effective_to>=date('now')) AND fc.pincode LIKE ?)) ORDER BY p.name";
- const args=[q,q,q];if(specialtyId)args.push(specialtyId);args.push(locality,locality,locality,pincode,pincode?pincode+"%":"");
+ const base="SELECT p.id,p.name,p.specialty,p.specialty_id,ds.name specialty_name,p.qualification,p.experience_years,p.description,p.locality,p.profile_photo_data,p.profile_photo_url,CASE WHEN tf.provider_id IS NOT NULL AND (tf.effective_from IS NULL OR tf.effective_from<=date('now')) AND (tf.effective_to IS NULL OR tf.effective_to>=date('now')) THEN tf.consultation_fee_paise ELSE NULL END telemedicine_fee_paise,CASE WHEN tf.provider_id IS NOT NULL AND (tf.effective_from IS NULL OR tf.effective_from<=date('now')) AND (tf.effective_to IS NULL OR tf.effective_to>=date('now')) THEN 1 ELSE 0 END telemedicine_enabled FROM providers p LEFT JOIN doctor_specialties ds ON ds.id=p.specialty_id AND ds.is_published=1 LEFT JOIN provider_telemedicine_fees tf ON tf.provider_id=p.id WHERE p.provider_type='doctor' AND p.verification_status='verified' AND p.is_active=1 AND (p.name LIKE ? OR p.specialty LIKE ? OR p.locality LIKE ? OR EXISTS (SELECT 1 FROM provider_clinics qpc JOIN clinics qc ON qc.id=qpc.clinic_id WHERE qpc.provider_id=p.id AND qpc.is_active=1 AND qc.is_active=1 AND qc.is_verified=1 AND (qpc.effective_from IS NULL OR qpc.effective_from<=date('now')) AND (qpc.effective_to IS NULL OR qpc.effective_to>=date('now')) AND qc.locality LIKE ?))"+(specialtyId?" AND p.specialty_id=?":"")+" AND (?='' OR lower(COALESCE(p.locality,'')) LIKE '%'||lower(?)||'%' OR EXISTS (SELECT 1 FROM provider_clinics fpc JOIN clinics fc ON fc.id=fpc.clinic_id WHERE fpc.provider_id=p.id AND fpc.is_active=1 AND fc.is_active=1 AND fc.is_verified=1 AND (fpc.effective_from IS NULL OR fpc.effective_from<=date('now')) AND (fpc.effective_to IS NULL OR fpc.effective_to>=date('now')) AND lower(COALESCE(fc.locality,'')) LIKE '%'||lower(?)||'%')) AND (?='' OR EXISTS (SELECT 1 FROM provider_clinics fpc JOIN clinics fc ON fc.id=fpc.clinic_id WHERE fpc.provider_id=p.id AND fpc.is_active=1 AND fc.is_active=1 AND fc.is_verified=1 AND (fpc.effective_from IS NULL OR fpc.effective_from<=date('now')) AND (fpc.effective_to IS NULL OR fpc.effective_to>=date('now')) AND fc.pincode LIKE ?)) ORDER BY p.name";
+ const args=[q,q,q,q];if(specialtyId)args.push(specialtyId);args.push(locality,locality,locality,pincode,pincode?pincode+"%":"");
  const rows=await env.DB.prepare(base).bind(...args).all(),items=[],dateDiagnostics=[];
  const checkSlots=async params=>{
   const target=new URL(req.url);target.pathname="/api/v1/doctors/availability";target.search=params.toString();
@@ -537,9 +537,10 @@ if(p==="/api/v1/doctors"&&m==="GET"){
  for(const doctor of rows.results||[]){
   const clinics=await env.DB.prepare("SELECT c.id,c.name,c.address,c.pincode,c.locality,c.maps_url,pc.consultation_fee FROM provider_clinics pc JOIN clinics c ON c.id=pc.clinic_id WHERE pc.provider_id=? AND pc.is_active=1 AND c.is_active=1 AND c.is_verified=1 AND (pc.effective_from IS NULL OR pc.effective_from<=date('now')) AND (pc.effective_to IS NULL OR pc.effective_to>=date('now')) ORDER BY c.name").bind(doctor.id).all();
   const doctorClinics=clinics.results||[];
+  let dateAvailability=null,visibleClinics=doctorClinics;
   if(date){
-   // Consultation types are independent. Evaluate video and every clinic concurrently.
-   // A failure in one source is treated as false only for that source.
+   // Teleconsultation and each affiliated clinic are independent sources. A doctor
+   // qualifies when either has slots; a failure is kept distinct from no slots.
    const availabilityChecks=[
     {source:"teleconsultation",clinicId:null,run:()=>checkSlots(new URLSearchParams({providerId:String(doctor.id),date,mode:"video"}))},
     ...doctorClinics.map(clinic=>({source:"clinic",clinicId:clinic.id,run:()=>checkSlots(new URLSearchParams({providerId:String(doctor.id),clinicId:String(clinic.id),date}))}))
@@ -548,12 +549,18 @@ if(p==="/api/v1/doctors"&&m==="GET"){
     try{return {source:check.source,clinicId:check.clinicId,slotCount:await check.run(),error:null};}
     catch(error){return {source:check.source,clinicId:check.clinicId,slotCount:null,error:String(error?.message||error).slice(0,240)};}
    }));
-   if(!availabilityResults.some(result=>Number(result.slotCount)>0)){
+   const teleconsultation=availabilityResults.some(result=>result.source==="teleconsultation"&&Number(result.slotCount)>0);
+   const availableClinicIds=availabilityResults.filter(result=>result.source==="clinic"&&Number(result.slotCount)>0).map(result=>String(result.clinicId));
+   const checkIncomplete=availabilityResults.some(result=>result.error);
+   const inClinic=availableClinicIds.length>0;
+   if(!teleconsultation&&!inClinic&&!checkIncomplete){
     if(u.searchParams.get("diagnostics")==="1")dateDiagnostics.push({doctorId:doctor.id,doctorName:doctor.name,checks:availabilityResults});
     continue;
    }
+   visibleClinics=doctorClinics.filter(clinic=>availableClinicIds.includes(String(clinic.id)));
+   dateAvailability={teleconsultation,in_clinic:inClinic,available_clinic_ids:availableClinicIds,check_incomplete:checkIncomplete};
   }
-  items.push({...doctor,clinics:doctorClinics});
+  items.push({...doctor,clinics:visibleClinics,...(dateAvailability?{date_availability:dateAvailability}:{})});
  }
  return json({items,...(date&&u.searchParams.get("diagnostics")==="1"?{availabilityDiagnostics:dateDiagnostics}:{})});
 }
