@@ -36,3 +36,12 @@ test("Admin UI disables link generation for unknown or unsupported accounts", ()
 test("generated Admin Centre bundle contains the guarded recovery UI", () => {
   assert.match(bundle, /No active matching account; link generation is blocked\./);
 });
+
+test("staff recovery only creates requests for active Collection Agent or Staff Admin accounts", () => {
+  const start = worker.indexOf('if(p==="/api/v1/staff/forgot-password"&&m==="POST")');
+  const end = worker.indexOf('if(p==="/api/v1/agent/apply"&&m==="POST")', start);
+  const staffForgot = worker.slice(start, end);
+  assert.match(staffForgot, /SELECT id,role FROM staff_accounts WHERE email=\? AND is_active=1 AND role IN \('collection_agent','staff_admin'\)/);
+  assert.match(staffForgot, /if\(!existing&&staff\)\{[\s\S]*?INSERT INTO account_recovery_requests/);
+  assert.match(staffForgot, /If an active Collection Agent or Staff Admin account matches this email/);
+});
