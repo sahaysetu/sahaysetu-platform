@@ -526,13 +526,13 @@ if(p==="/api/v1/doctors"&&m==="GET"){
  if(date&&!validDate(date))return json({ok:false,message:"Choose a valid future availability date."},400);
  const base="SELECT p.id,p.name,p.specialty,p.specialty_id,ds.name specialty_name,p.qualification,p.experience_years,p.description,p.locality,p.profile_photo_data,p.profile_photo_url,CASE WHEN tf.provider_id IS NOT NULL AND (tf.effective_from IS NULL OR tf.effective_from<=date('now')) AND (tf.effective_to IS NULL OR tf.effective_to>=date('now')) THEN tf.consultation_fee_paise ELSE NULL END telemedicine_fee_paise,CASE WHEN tf.provider_id IS NOT NULL AND (tf.effective_from IS NULL OR tf.effective_from<=date('now')) AND (tf.effective_to IS NULL OR tf.effective_to>=date('now')) THEN 1 ELSE 0 END telemedicine_enabled FROM providers p LEFT JOIN doctor_specialties ds ON ds.id=p.specialty_id AND ds.is_published=1 LEFT JOIN provider_telemedicine_fees tf ON tf.provider_id=p.id WHERE p.provider_type='doctor' AND p.verification_status='verified' AND p.is_active=1 AND (p.name LIKE ? OR p.specialty LIKE ? OR p.locality LIKE ?)"+(specialtyId?" AND p.specialty_id=?":"")+" AND (?='' OR lower(COALESCE(p.locality,'')) LIKE '%'||lower(?)||'%' OR EXISTS (SELECT 1 FROM provider_clinics fpc JOIN clinics fc ON fc.id=fpc.clinic_id WHERE fpc.provider_id=p.id AND fpc.is_active=1 AND fc.is_active=1 AND fc.is_verified=1 AND (fpc.effective_from IS NULL OR fpc.effective_from<=date('now')) AND (fpc.effective_to IS NULL OR fpc.effective_to>=date('now')) AND lower(COALESCE(fc.locality,'')) LIKE '%'||lower(?)||'%')) AND (?='' OR EXISTS (SELECT 1 FROM provider_clinics fpc JOIN clinics fc ON fc.id=fpc.clinic_id WHERE fpc.provider_id=p.id AND fpc.is_active=1 AND fc.is_active=1 AND fc.is_verified=1 AND (fpc.effective_from IS NULL OR fpc.effective_from<=date('now')) AND (fpc.effective_to IS NULL OR fpc.effective_to>=date('now')) AND fc.pincode LIKE ?)) ORDER BY p.name";
  const args=[q,q,q];if(specialtyId)args.push(specialtyId);args.push(locality,locality,locality,pincode,pincode?pincode+"%":"");
- const rows=await env.DB.prepare(base).bind(...args).all(),items=[];
+ const rows=await env.DB.prepare(base).bind(...args).all(),items=[],dateDiagnostics=[];
  const checkSlots=async params=>{
   const target=new URL(req.url);target.pathname="/api/v1/doctors/availability";target.search=params.toString();
   const response=await handle(new Request(target.toString(),{method:"GET"}),env);
   let payload;try{payload=await response.json()}catch{throw new Error("Availability service returned an unreadable response.")}
   if(!response.ok)throw new Error(payload.message||"Availability service failed.");
-  return Array.isArray(payload.slots)&&payload.slots.length>0;
+  return Array.isArray(payload.slots)?payload.slots.length:0;
  };
  for(const doctor of rows.results||[]){
   const clinics=await env.DB.prepare("SELECT c.id,c.name,c.address,c.pincode,c.locality,c.maps_url,pc.consultation_fee FROM provider_clinics pc JOIN clinics c ON c.id=pc.clinic_id WHERE pc.provider_id=? AND pc.is_active=1 AND c.is_active=1 AND c.is_verified=1 AND (pc.effective_from IS NULL OR pc.effective_from<=date('now')) AND (pc.effective_to IS NULL OR pc.effective_to>=date('now')) ORDER BY c.name").bind(doctor.id).all();
@@ -541,15 +541,21 @@ if(p==="/api/v1/doctors"&&m==="GET"){
    // Consultation types are independent. Evaluate video and every clinic concurrently.
    // A failure in one source is treated as false only for that source.
    const availabilityChecks=[
-    checkSlots(new URLSearchParams({providerId:String(doctor.id),date,mode:"video"})),
-    ...doctorClinics.map(clinic=>checkSlots(new URLSearchParams({providerId:String(doctor.id),clinicId:String(clinic.id),date})))
+    {source:"teleconsultation",clinicId:null,run:()=>checkSlots(new URLSearchParams({providerId:String(doctor.id),date,mode:"video"}))},
+    ...doctorClinics.map(clinic=>({source:"clinic",clinicId:clinic.id,run:()=>checkSlots(new URLSearchParams({providerId:String(doctor.id),clinicId:String(clinic.id),date}))}))
    ];
-   const availabilityResults=await Promise.all(availabilityChecks.map(check=>check.catch(()=>false)));
-   if(!availabilityResults.some(Boolean))continue;
+   const availabilityResults=await Promise.all(availabilityChecks.map(async check=>{
+    try{return {source:check.source,clinicId:check.clinicId,slotCount:await check.run(),error:null};}
+    catch(error){return {source:check.source,clinicId:check.clinicId,slotCount:null,error:String(error?.message||error).slice(0,240)};}
+   }));
+   if(!availabilityResults.some(result=>Number(result.slotCount)>0)){
+    if(u.searchParams.get("diagnostics")==="1")dateDiagnostics.push({doctorId:doctor.id,doctorName:doctor.name,checks:availabilityResults});
+    continue;
+   }
   }
   items.push({...doctor,clinics:doctorClinics});
  }
- return json({items});
+ return json({items,...(date&&u.searchParams.get("diagnostics")==="1"?{availabilityDiagnostics:dateDiagnostics}:{})});
 }
 if(p==="/api/v1/featured-diagnostics"&&m==="GET"){
  const row=await env.DB.prepare("SELECT f.lab_1_id,f.test_1_id,f.lab_2_id,f.test_2_id,p1.id lab1_id,p1.name lab1_name,p1.locality lab1_locality,p2.id lab2_id,p2.name lab2_name,p2.locality lab2_locality,t1.id test1_id,CASE WHEN c1.id IS NOT NULL THEN t1.test_name END test1_name,t1.price_paise test1_price_paise,t1.discount_percent test1_discount_percent,t1.home_collection test1_home_collection,t2.id test2_id,CASE WHEN c2.id IS NOT NULL THEN t2.test_name END test2_name,t2.price_paise test2_price_paise,t2.discount_percent test2_discount_percent,t2.home_collection test2_home_collection FROM homepage_featured_diagnostics f LEFT JOIN providers p1 ON p1.id=f.lab_1_id AND p1.provider_type='laboratory' AND p1.verification_status='verified' AND p1.is_active=1 LEFT JOIN providers p2 ON p2.id=f.lab_2_id AND p2.provider_type='laboratory' AND p2.verification_status='verified' AND p2.is_active=1 LEFT JOIN lab_tests t1 ON t1.id=f.test_1_id AND t1.lab_id=p1.id AND t1.is_active=1 LEFT JOIN diagnostic_test_catalogue c1 ON c1.id=t1.catalogue_id AND c1.is_active=1 LEFT JOIN lab_tests t2 ON t2.id=f.test_2_id AND t2.lab_id=p2.id AND t2.is_active=1 LEFT JOIN diagnostic_test_catalogue c2 ON c2.id=t2.catalogue_id AND c2.is_active=1 WHERE f.id=1").first();
