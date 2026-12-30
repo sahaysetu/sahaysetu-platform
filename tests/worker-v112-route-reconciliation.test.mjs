@@ -25,6 +25,8 @@ test("candidate Worker retains every explicit v112 route/method condition", () =
   const intentionallyRetired = new Set([
     "GET /api/v1/admin/clinic-sessions",
     "POST /api/v1/admin/clinic-sessions",
+    "PATCH /api/v1/admin/clinic-sessions",
+    "POST /api/v1/admin/clinic-sessions/deactivate",
   ]);
   const missing = [...baselineRoutes].filter((route) => !candidateRoutes.has(route) && !intentionallyRetired.has(route));
   assert.deepEqual(missing, [], "Only the explicitly retired Clinic OPD session routes may disappear.");
