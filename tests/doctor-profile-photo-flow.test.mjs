@@ -7,7 +7,7 @@ const read = path => readFile(new URL(path, import.meta.url), 'utf8');
 test('Doctor profile photo has one delegated event owner and opens the native picker directly', async () => {
   const page = await read('../public/doctor-dashboard.html');
   const source = await read('../public/doctor-dashboard.js');
-  assert.match(page, /doctor-dashboard\.js\?v=doctor-dashboard-android-photo-return-20261230-2/);
+  assert.match(page, /doctor-dashboard\.js\?v=per-card-clinical-notes-20261230-1/);
   const renderStart = source.indexOf('function renderDoctorProfilePhoto(');
   const cropStart = source.indexOf('async function cropDoctorWorkspacePhoto(', renderStart);
   const render = source.slice(renderStart, cropStart);
