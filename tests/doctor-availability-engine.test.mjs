@@ -168,3 +168,16 @@ test("clinic closure handling is scoped to OPD calculation and telemedicine uses
   assert.match(videoRoute, /if\(!feeValidity\|\|feeValidity\.effective_from/);
   assert.match(route.slice(clinicStart), /clinic_closures/);
 });
+
+
+test("clinic availability query results stay aligned after the retired clinic sessions query is removed", () => {
+  const worker = readFileSync(new URL("../src/worker.js", import.meta.url), "utf8");
+  const start = worker.indexOf('if(p==="/api/v1/doctors/availability"&&m==="GET"){');
+  const end = worker.indexOf('if(p==="/api/v1/account/provider/telemedicine-link"', start);
+  const route = worker.slice(start, end);
+  const clinicStart = route.indexOf('const weekday=new Date(date+"T12:00:00Z").getUTCDay();', route.indexOf('return json({date,slots:[...new Set(slots)]'));
+  const clinicRoute = route.slice(clinicStart);
+  assert.match(clinicRoute, /const \[doctor,clinic,affiliation,schedules,closures,exceptions,bookings\]=await Promise\.all\(\[/);
+  assert.match(clinicRoute, /bookings:bookings\.results\|\|\[\]/);
+  assert.doesNotMatch(clinicRoute, /\bsessions\b/);
+});
