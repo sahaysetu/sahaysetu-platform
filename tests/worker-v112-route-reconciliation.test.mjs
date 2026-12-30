@@ -198,3 +198,16 @@ test("diagnostic checkout keeps fulfilment, availability and patient authenticat
   assert.ok(app.includes("setDiagnosticCheckoutOpen(false)"), "closing checkout must hide the overlay and restore background scrolling");
   assert.ok(!app.includes("diagnosticCheckoutDialog.close()"), "checkout is a fixed div overlay and must not call the native dialog close method");
 });
+
+
+test("Admin appointment rescheduling converts slot-capacity and overlap trigger failures into clear conflicts", () => {
+  const start = worker.indexOf('if(p==="/api/v1/admin/appointment-coordination/reschedule"&&m==="POST"){');
+  const end = worker.indexOf('if(p==="/api/v1/admin/requests"&&m==="GET"){', start);
+  const route = worker.slice(start, end);
+  assert.ok(start >= 0 && end > start, "Admin reschedule route must be present");
+  assert.match(route, /detail\.includes\("OPD appointment slot capacity reached"\)/);
+  assert.match(route, /code:"APPOINTMENT_SLOT_CAPACITY_REACHED"/);
+  assert.match(route, /detail\.includes\("Appointment time overlaps an existing booking"\)/);
+  assert.match(route, /code:"APPOINTMENT_SLOT_CONFLICT"/);
+  assert.match(route, /No appointment changes were saved/);
+});
