@@ -45,7 +45,7 @@ export function calculateClinicOpdSlots({
       const overlappingDifferentStart = occupied.some(b => b.preferred_time !== slot);
       const sameStartCount = occupied.filter(b => b.preferred_time === slot).length;
       // Public inventory returns only slot status/capacity; never booking or patient identifiers.
-      if (includeBooked) inventory.set(slot, {time:slot,status:overlappingDifferentStart || sameStartCount>=capacity?'booked':'available',capacity,remaining:overlappingDifferentStart?0:Math.max(0,capacity-sameStartCount)});
+      if (includeBooked) inventory.set(slot, {time:slot,status:overlappingDifferentStart || sameStartCount>=capacity?'booked':'available',capacity,remaining:overlappingDifferentStart?0:Math.max(0,capacity-sameStartCount),consultation_fee_paise:schedule.consultation_fee_paise??null});
       if (!overlappingDifferentStart && sameStartCount < capacity) result.add(slot);
     }
   };
@@ -62,6 +62,7 @@ export function calculateClinicOpdSlots({
     const template = {
       slot_minutes: Number(extra.slot_minutes || slotTemplates[0]?.slot_minutes || 20),
       slot_capacity: Number(extra.slot_capacity || slotTemplates[0]?.slot_capacity || 1),
+      consultation_fee_paise: extra.consultation_fee_paise ?? null,
     };
     addWindow(minutes(extra.start_time), minutes(extra.end_time), template);
   }
