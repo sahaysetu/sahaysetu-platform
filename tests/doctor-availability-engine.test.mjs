@@ -139,7 +139,7 @@ test("public clinic slot inventory marks remaining capacity without exposing boo
     includeBooked: true,
   });
   const first = inventory.find(x => x.time === "09:00");
-  assert.deepEqual(first, { time: "09:00", status: "available", capacity: 2, remaining: 1 });
+  assert.deepEqual(first, { time: "09:00", status: "available", capacity: 2, remaining: 1, consultation_fee_paise: null });
   assert.ok(inventory.every(x => !("bookingCount" in x) && !("patientName" in x)));
 });
 
