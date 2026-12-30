@@ -104,7 +104,10 @@ test("direct Doctor date filter is evaluated by the backend across teleconsultat
   assert.match(route, /date=clean\(u\.searchParams\.get\("date"\)/);
   assert.match(route, /mode:"video"/);
   assert.match(route, /doctorClinics\.map\(clinic=>checkSlots/);
-  assert.match(route, /availability\.some\(Boolean\)/);
+  assert.match(route, /let dateAvailable=await checkSlots/);
+  assert.match(route, /if\(!dateAvailable\)\{/);
+  assert.match(route, /if\(!dateAvailable\)continue/);
+  assert.doesNotMatch(route, /Promise\.all\(checks\.map/);
   assert.match(route, /Promise\.all\(checks\.map\(check=>check\.catch\(\(\)=>false\)\)\)/);
   assert.match(route, /lower\(COALESCE\(p\.locality,''\)\)/);
   assert.match(route, /fc\.pincode LIKE \?/);
