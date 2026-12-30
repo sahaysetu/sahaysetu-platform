@@ -107,6 +107,7 @@ test("direct Doctor date filter is evaluated by the backend across teleconsultat
   assert.match(route, /availability\.some\(Boolean\)/);
   assert.match(route, /lower\(COALESCE\(p\.locality,''\)\)/);
   assert.match(route, /fc\.pincode LIKE \?/);
+  assert.match(app, /No doctors match these filters/);
   assert.match(app, /if\(filters\.date\)params\.set\('date',filters\.date\)/);
   assert.doesNotMatch(app.slice(app.indexOf("async function loadDoctors()"), app.indexOf("loadClinicDirectory();")), /\/api\/v1\/doctors\/availability/);
 });
