@@ -131,18 +131,15 @@ test("cash analytics reconciles all Admin-issued service receipts and excludes p
   assert.match(adminUi, /Collected totals come from central Admin receipts/);
   assert.match(adminUi, /Paid service bookings/);
 });
-test("diagnostic package, OPD session and clinic master mutations are Super Admin-only", () => {
+test("diagnostic package and clinic master mutations remain Super Admin-only after OPD session retirement", () => {
   const packageStart = worker.indexOf('if(p==="/api/v1/admin/lab-packages/update"');
   const packageRoute = worker.slice(packageStart, worker.indexOf('if(p==="/api/v1/admin/appointment-operations"', packageStart));
-  const sessionStart = worker.indexOf('if(p==="/api/v1/admin/clinic-sessions"&&m==="POST")');
-  const sessionRoute = worker.slice(sessionStart, worker.indexOf('if(p==="/api/v1/admin/clinic-closures"&&m==="GET")', sessionStart));
   const clinicStart = worker.indexOf('if(p==="/api/v1/admin/clinics"&&m==="POST")');
   const clinicCreate = worker.slice(clinicStart, worker.indexOf('if(p==="/api/v1/admin/clinics"&&m==="PATCH")', clinicStart));
   assert.match(packageRoute, /actor\.role!=="super_admin"/);
-  assert.match(sessionRoute, /requireAdmin\(true\)/);
   assert.match(clinicCreate, /requireAdmin\(true\)/);
+  assert.doesNotMatch(worker, /\/api\/v1\/admin\/clinic-sessions/);
 });
-
 test("booking status and home-collection cancellation preserve authenticated Admin attribution", () => {
   const start = worker.indexOf('if(p==="/api/v1/admin/requests/status"&&m==="POST")');
   const end = worker.indexOf('if(p==="/api/v1/admin/clinic-closures"', start);
