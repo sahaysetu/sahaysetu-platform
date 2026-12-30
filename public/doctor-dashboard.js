@@ -628,7 +628,7 @@ async function signOut(){
  sessionStorage.removeItem(TOKEN_KEY);sessionStorage.removeItem(USER_KEY);
  window.sahaysetuAccountUser=null;window.accountUser=null;window.doctorSignOut=null;
  fetch('/?public_refresh='+Date.now(),{credentials:'omit',cache:'no-store'}).catch(()=>{});
- location.replace('/#home');
+ location.replace('/#join');
 }
 async function boot(){
  if(busy)return;busy=true;
