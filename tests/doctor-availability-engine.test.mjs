@@ -76,14 +76,14 @@ test("full-day leave suppresses every clinic slot", () => {
   assert.deepEqual(slots, []);
 });
 
-test("extra sessions never exceed clinic operating hours or clinic capacity", () => {
+test("extra sessions follow Doctor availability and existing appointments, not obsolete clinic sessions", () => {
   const slots = calculateClinicOpdSlots({
     ...base,
     sessions: [{ ...base.sessions[0], end_time: "11:30", slot_capacity: 1 }],
     exceptions: [{ provider_id: "doctor-1", clinic_id: "clinic-1", exception_date: base.date, exception_type: "extra_session", start_time: "11:00", end_time: "12:00" }],
     bookings: [{ provider_id: "doctor-1", clinic_id: "clinic-1", preferred_date: base.date, preferred_time: "11:00", status: "confirmed", care_type: "in_person" }],
   });
-  assert.deepEqual(slots, ["09:00", "09:30", "10:00", "10:30"]);
+  assert.deepEqual(slots, ["09:00", "09:30", "10:00", "10:30", "11:30"]);
 });
 
 test("extra clinic session can open an otherwise non-working weekday with safe default slots", () => {
