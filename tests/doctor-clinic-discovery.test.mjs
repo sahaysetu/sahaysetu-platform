@@ -105,6 +105,7 @@ test("direct Doctor date filter is evaluated by the backend across teleconsultat
   assert.match(route, /mode:"video"/);
   assert.match(route, /doctorClinics\.map\(clinic=>checkSlots/);
   assert.match(route, /availability\.some\(Boolean\)/);
+  assert.match(route, /Promise\.all\(checks\.map\(check=>check\.catch\(\(\)=>false\)\)\)/);
   assert.match(route, /lower\(COALESCE\(p\.locality,''\)\)/);
   assert.match(route, /fc\.pincode LIKE \?/);
   assert.match(app, /No doctors match these filters/);
