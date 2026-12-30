@@ -28,6 +28,7 @@ test("Doctor discovery cards show selected-date availability without exposing co
   assert.ok(card.includes("Available on selected date:"));
   assert.ok(card.includes("Teleconsultation"));
   assert.ok(card.includes("In-clinic"));
+  assert.ok(card.includes("In-clinic"));
   assert.ok(card.includes("Book appointment"));
   assert.ok(card.includes("Special interests"));
   assert.ok(!card.includes("doctor-card-clinic-count"));
