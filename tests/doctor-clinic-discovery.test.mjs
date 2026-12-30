@@ -180,3 +180,11 @@ test("Doctor profile cards keep clinic/map details in the separate clinic direct
   const profileEnd = app.indexOf("let clinicDirectoryItems", profileStart);
   assert.doesNotMatch(app.slice(profileStart, profileEnd), /doctor-profile-clinic|Open clinic in map/);
 });
+
+test("clinic directory doctor cards show the saved profile photo or a compact initials fallback", () => {
+  assert.match(app, /doctor-clinic-item-photo/);
+  assert.match(app, /doctor\.profile_photo_data\|\|doctor\.profile_photo_url/);
+  assert.match(app, /doctor-clinic-item-avatar/);
+  assert.match(css, /doctor-clinic-item-photo/);
+  assert.match(css, /object-fit:cover/);
+});
