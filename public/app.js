@@ -847,7 +847,11 @@ function doctorAppointmentJourneyMarkup(item){
  ];
  const markup=stages.map(stage=>'<li class="doctor-journey-stage '+stage.state+'"><span class="doctor-journey-marker" aria-hidden="true">'+(stage.state==='complete'?'✓':stage.state==='current'?'●':'')+'</span><span class="doctor-journey-copy"><b>'+esc(stage.label)+'</b><small>'+esc(stage.time)+'</small><p>'+esc(stage.detail)+'</p></span><span class="doctor-journey-state">'+(stage.state==='complete'?'Completed':stage.state==='current'?'Current':'Upcoming')+'</span></li>').join('');
  const stageCount=stages.length+' stages';
- const rescheduleNote=rescheduleEvents.length?'<p class="doctor-journey-note"><strong>Rescheduling note:</strong> '+esc(rescheduleEvents[rescheduleEvents.length-1].note||'The appointment was rescheduled. The updated date and time are shown above.')+'</p>':'';
+ const latestRescheduleEvent=rescheduleEvents[rescheduleEvents.length-1]||null;
+ let rescheduleData={};try{rescheduleData=JSON.parse(latestRescheduleEvent?.event_data_json||'{}')}catch{}
+ const originalAppointmentAt=[rescheduleData.previousDate,rescheduleData.previousTime].filter(Boolean).join(' · ');
+ const replacementAppointmentAt=[rescheduleData.newDate,rescheduleData.newTime].filter(Boolean).join(' · ')||scheduledAt;
+ const rescheduleNote=latestRescheduleEvent?'<div class="doctor-journey-note"><p><strong>Original appointment:</strong> '+esc(originalAppointmentAt||'Original schedule not available')+'</p><p><strong>Replacement appointment:</strong> '+esc(replacementAppointmentAt)+'</p><p><strong>Rescheduling reason:</strong> '+esc(rescheduleData.explanationNote||latestRescheduleEvent.note||'No reason provided')+'</p>'+(rescheduledAfterCompletion?'<p><strong>Completion protection:</strong> The consultation was already completed; this historical rescheduling event does not reopen it.</p>':'')+'</div>':'';
  return '<section class="doctor-appointment-journey" aria-live="polite"><div class="doctor-journey-heading"><b>Appointment Journey</b><span>'+stages.filter(x=>x.state==='complete'||x.state==='current').length+' / '+stageCount+'</span></div><ol>'+markup+'</ol>'+rescheduleNote+'</section>';
 }
 function diagnosticProgressLabel(status){
