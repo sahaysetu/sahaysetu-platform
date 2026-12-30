@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const migration = readFileSync(new URL("../migrations/0069_include_extra_session_capacity.sql", import.meta.url), "utf8");
+const migration = readFileSync(new URL("../migrations/0070_include_extra_session_capacity.sql", import.meta.url), "utf8");
 
 test("clinic appointment capacity trigger honours date-specific extra-session capacity on insert and update", () => {
   assert.equal((migration.match(/CREATE TRIGGER trg_service_request_opd_capacity_(?:insert|update)/g) || []).length, 2);
