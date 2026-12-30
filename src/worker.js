@@ -539,7 +539,7 @@ if(p==="/api/v1/doctors"&&m==="GET"){
   const doctorClinics=clinics.results||[];
   if(date){
    const checks=[checkSlots(new URLSearchParams({providerId:String(doctor.id),date,mode:"video"})),...doctorClinics.map(clinic=>checkSlots(new URLSearchParams({providerId:String(doctor.id),clinicId:String(clinic.id),date})))];
-   const availability=await Promise.all(checks);
+   const availability=await Promise.all(checks.map(check=>check.catch(()=>false)));
    if(!availability.some(Boolean))continue;
   }
   items.push({...doctor,clinics:doctorClinics});
