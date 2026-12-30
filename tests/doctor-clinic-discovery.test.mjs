@@ -132,11 +132,15 @@ test("date-filtered Doctor results use inclusive OR semantics and do not treat A
   assert.equal(qualifies(false, false, true), true);
 });
 
-test("date-filtered Doctor cards keep the original card renderer without consultation-mode labels", () => {
+test("date-filtered Doctor cards identify whichever consultation modes have published availability", () => {
   const start = app.indexOf("function renderDoctorCard(");
   const end = app.indexOf("function openDoctorBooking(", start);
   const card = app.slice(start, end);
-  assert.doesNotMatch(card, /Teleconsultation|In-clinic availability|available consultation type/);
+  assert.match(card, /date_availability/);
+  assert.match(card, /Teleconsultation/);
+  assert.match(card, /In-clinic/);
+  assert.match(card, /Available on selected date:/);
+  assert.doesNotMatch(card, /telemedicine_fee_paise|consultation_fee/);
 });
 
 test("Worker-served homepage JavaScript bundle matches the source app.js", () => {
