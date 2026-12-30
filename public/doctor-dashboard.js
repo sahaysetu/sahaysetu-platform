@@ -619,7 +619,7 @@ async function saveDoctorProfilePhoto(button,remove=false){
   processing=true;finished=true;
   status.textContent='Photo selected. Preparing the crop editor…';
   try{
-   const profilePhotoData=await cropDoctorWorkspacePhoto(file);
+   const profilePhotoData=await window.SahaysetuProfilePhoto.crop(file);
    if(!profilePhotoData){status.textContent='Photo editing cancelled.';return;}
    button.disabled=true;status.textContent='Saving cropped photo…';
    await request('/api/v1/account/provider/profile-photo',{method:'PATCH',body:JSON.stringify({profilePhotoData})});
