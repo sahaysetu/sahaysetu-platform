@@ -209,15 +209,10 @@ test("provider document decision and audit are atomic and conditional on pending
   assert.match(route, /await env\.DB\.batch\(statements\)/);
 });
 
-test("clinic OPD session creation and actor audit are one atomic batch", () => {
-  const start = worker.indexOf('if(p==="/api/v1/admin/clinic-sessions"&&m==="POST")');
-  const end = worker.indexOf('if(p==="/api/v1/admin/clinic-closures"&&m==="GET")', start);
-  const route = worker.slice(start, end);
-  assert.match(route, /await env\.DB\.batch\(\[env\.DB\.prepare\("INSERT INTO clinic_sessions/);
-  assert.match(route, /clinic_opd_session_created/);
-  assert.match(route, /actor_role:actor\.role/);
+test("retired Clinic OPD session creation route and table writes are absent", () => {
+  assert.doesNotMatch(worker, /\/api\/v1\/admin\/clinic-sessions/);
+  assert.doesNotMatch(worker, /INSERT INTO clinic_sessions/);
 });
-
 test("closing an invalid recovery request and recording its audit are atomic", () => {
   const start = worker.indexOf('if(p==="/api/v1/admin/account-recovery-requests/issue"');
   const end = worker.indexOf('if(p==="/api/v1/admin/agent-applications"', start);
@@ -323,7 +318,7 @@ test("diagnostic package update and audit are conditional in one batch", () => {
 
 test("appointment clinic reassignment is conditional on the previous clinic and atomically audited", () => {
   const start = worker.indexOf('if(p==="/api/v1/admin/appointment-operations/clinic"');
-  const end = worker.indexOf('if(p==="/api/v1/admin/clinic-sessions"', start);
+  const end = worker.indexOf('if(p==="/api/v1/admin/clinic-closures"&&m==="GET")', start);
   const route = worker.slice(start, end);
   assert.match(route, /SELECT reference,provider_id,care_type,preferred_date,preferred_time,status,clinic_id/);
   assert.match(route, /WHERE reference=\? AND clinic_id IS \? AND status IN/);
@@ -404,31 +399,24 @@ test("active Doctor and Admin availability UIs publish through the versioned V2 
 });
 
 
-test("clinic OPD slots are intersected with active clinic sessions and limited by clinic capacity", () => {
+test("clinic slots use Doctor-published clinic schedules and Doctor capacity", () => {
   const helper = readFileSync(new URL("../src/clinic-availability.js", import.meta.url), "utf8");
-  assert.match(helper, /const clinicSessions = sessions\.filter/);
-  assert.match(helper, /Math\.max\(minutes\(schedule\.start_time\), minutes\(clinicSession\.start_time\)\)/);
-  assert.match(helper, /Math\.min\(minutes\(schedule\.end_time\), minutes\(clinicSession\.end_time\)\)/);
-  assert.match(helper, /Math\.min\(doctorCapacity, Number\(clinicCapacity\)\)/);
-  assert.match(helper, /Math\.max\(minutes\(extra\.start_time\), minutes\(clinicSession\.start_time\)\)/);
+  assert.doesNotMatch(helper, /clinicSessions|sessions\.filter/);
+  assert.match(helper, /schedule\.slot_capacity/);
+  assert.match(helper, /doctorCapacity/);
+  assert.match(helper, /remaining/);
+  assert.match(helper, /extra_session/);
 });
-
 test("clinic-wide Doctor exceptions apply to every affiliated clinic and are loaded by both slot paths", () => {
   assert.equal((worker.match(/doctor_schedule_exceptions WHERE provider_id=\? AND exception_date=\? AND \(clinic_id=\? OR clinic_id IS NULL\)/g) || []).length, 2);
   const helper = readFileSync(new URL("../src/clinic-availability.js", import.meta.url), "utf8");
   assert.match(helper, /x\.clinic_id === clinic\.id \|\| x\.clinic_id == null/);
 });
 
-test("clinic OPD session creation enforces overlap inside the atomic insert, not only in a preflight read", () => {
-  const start = worker.indexOf('if(p==="/api/v1/admin/clinic-sessions"&&m==="POST")');
-  const end = worker.indexOf('if(p==="/api/v1/admin/clinic-closures"&&m==="GET")', start);
-  const route = worker.slice(start, end);
-  assert.match(route, /INSERT INTO clinic_sessions[\s\S]*?WHERE NOT EXISTS\(SELECT 1 FROM clinic_sessions/);
-  assert.match(route, /WHERE changes\(\)=1/);
-  assert.match(route, /await env\.DB\.batch\(\[/);
+test("clinic availability no longer exposes an OPD session creation API", () => {
+  assert.doesNotMatch(worker, /\/api\/v1\/admin\/clinic-sessions/);
+  assert.doesNotMatch(worker, /INSERT INTO clinic_sessions/);
 });
-
-
 test("clinic-specific Doctor exceptions require an active Doctor-clinic affiliation", () => {
   const start = worker.indexOf('if(p==="/api/v1/admin/doctor-exceptions"&&m==="POST")');
   const end = worker.indexOf('if(p==="/api/v1/admin/clinics"&&m==="POST")', start);
@@ -454,46 +442,29 @@ test("clinic closures and Doctor exceptions validate future calendar dates and v
 });
 
 
-test("Admin clinic OPD session editing is exposed and connected to the PATCH API", () => {
-  const start = worker.indexOf('if(p==="/api/v1/admin/clinic-sessions"&&m==="PATCH")');
-  const end = worker.indexOf('if(p==="/api/v1/admin/clinic-closures"&&m==="GET")', start);
-  const route = worker.slice(start, end);
-  assert.ok(start >= 0 && end > start, "Clinic session PATCH route must exist before closure routes");
-  assert.match(route, /UPDATE clinic_sessions SET/);
-  assert.match(route, /other\.id<>\?/);
-  assert.match(route, /NOT EXISTS\(SELECT 1 FROM clinic_sessions other/);
-  assert.match(route, /WHERE changes\(\)=1/);
-  assert.doesNotMatch(adminUi, /table\('Clinic OPD sessions',rows\('clinicSessions'\)/);
-  assert.doesNotMatch(adminUi, /data-session-edit=/);
-  assert.match(adminUi, /api\('\/api\/v1\/admin\/clinic-sessions',\{method:'PATCH'/);
+test("Admin clinic workspace has no obsolete OPD session editing controls or PATCH caller", () => {
+  assert.doesNotMatch(worker, /\/api\/v1\/admin\/clinic-sessions/);
+  assert.doesNotMatch(adminUi, /\/api\/v1\/admin\/clinic-sessions/);
+  assert.doesNotMatch(adminUi, /data-session-edit|data-session-deactivate/);
 });
-
-
-test("clinic OPD session edits cannot invalidate existing in-person appointments", () => {
-  const start = worker.indexOf('if(p==="/api/v1/admin/clinic-sessions"&&m==="PATCH")');
-  const end = worker.indexOf('if(p==="/api/v1/admin/clinic-sessions/deactivate"&&m==="POST")', start);
-  const route = worker.slice(start, end);
-  assert.ok(start >= 0 && end > start);
-  assert.match(route, /NOT \(\(clinic_id<>\?/);
-  assert.match(route, /FROM service_requests b WHERE b\.clinic_id=clinic_sessions\.clinic_id/);
-  assert.match(route, /b\.status IN \('pending','accepted','confirmed'\)/);
-  assert.match(route, /WHERE changes\(\)=1/);
+test("in-person appointment safety is enforced by Doctor availability and clinic closures", () => {
+  const bookingStart = worker.indexOf('if(p==="/api/v1/requests"&&m==="POST"){');
+  const bookingEnd = worker.indexOf('if(p==="/api/v1/admin/clinic-closures"&&m==="GET")', bookingStart);
+  const booking = worker.slice(bookingStart, bookingEnd);
+  assert.ok(bookingStart >= 0 && bookingEnd > bookingStart);
+  assert.match(booking, /calculateClinicOpdSlots/);
+  assert.match(booking, /clinic_closures/);
+  assert.match(booking, /provider_availability/);
+  assert.doesNotMatch(booking, /clinic_sessions/);
 });
-
-test("clinic OPD session deactivation is audited and blocked while active appointments remain", () => {
-  const start = worker.indexOf('if(p==="/api/v1/admin/clinic-sessions/deactivate"&&m==="POST")');
-  const end = worker.indexOf('if(p==="/api/v1/admin/clinic-closures"&&m==="GET")', start);
-  const route = worker.slice(start, end);
-  assert.ok(start >= 0 && end > start);
-  assert.match(route, /UPDATE clinic_sessions SET is_active=0/);
-  assert.match(route, /FROM service_requests b WHERE b\.clinic_id=clinic_sessions\.clinic_id/);
-  assert.match(route, /b\.status IN \('pending','accepted','confirmed'\)/);
-  assert.match(route, /clinic_opd_session_deactivated/);
-  assert.match(route, /WHERE changes\(\)=1/);
-  assert.doesNotMatch(adminUi, /data-session-deactivate=/);
+test("clinic closures and Doctor exceptions remain appointment-safe scheduling safeguards", () => {
+  const closure = worker.slice(worker.indexOf('if(p==="/api/v1/admin/clinic-closures"&&m==="POST")'), worker.indexOf('if(p==="/api/v1/admin/doctor-exceptions"&&m==="POST")'));
+  const exception = worker.slice(worker.indexOf('if(p==="/api/v1/admin/doctor-exceptions"&&m==="POST")'), worker.indexOf('if(p==="/api/v1/admin/clinics"&&m==="POST")'));
+  assert.match(closure, /clinic_opd_closure_created/);
+  assert.match(closure, /await env\.DB\.batch/);
+  assert.match(exception, /doctor_opd_exception_created/);
+  assert.match(exception, /await env\.DB\.batch/);
 });
-
-
 test("clinic closures cannot be added over existing in-person appointments", () => {
   const start = worker.indexOf('if(p==="/api/v1/admin/clinic-closures"&&m==="POST")');
   const end = worker.indexOf('if(p==="/api/v1/admin/doctor-exceptions"&&m==="POST")', start);
@@ -855,19 +826,9 @@ test("Staff Admin retains collection assignment and decision access without wide
   assert.match(dispatcher, /!\["super_admin","staff_admin"\]\.includes\(actor\.role\)/);
 });
 
-test("clinic OPD session create, update and deactivate are Super Admin-only", () => {
-  for (const marker of [
-    'if(p==="/api/v1/admin/clinic-sessions"&&m==="POST")',
-    'if(p==="/api/v1/admin/clinic-sessions"&&m==="PATCH")',
-    'if(p==="/api/v1/admin/clinic-sessions/deactivate"&&m==="POST")'
-  ]) {
-    const start = worker.indexOf(marker);
-    assert.ok(start >= 0, marker + " route exists");
-    assert.match(worker.slice(start, start + 180), /requireAdmin\(true\)/, marker + " requires Super Admin");
-  }
+test("retired Clinic OPD session mutation routes are absent at the Admin API boundary", () => {
+  assert.doesNotMatch(worker, /\/api\/v1\/admin\/clinic-sessions/);
 });
-
-
 test("clinic and Doctor scheduling mutation APIs are Super Admin-only with no direct availability bypass", () => {
   for (const marker of [
     'if(p==="/api/v1/admin/availability/bulk"&&m==="POST"||',
