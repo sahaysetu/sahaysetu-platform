@@ -400,7 +400,7 @@ test("clinic slots use Doctor-published clinic schedules and Doctor capacity", (
   const helper = readFileSync(new URL("../src/clinic-availability.js", import.meta.url), "utf8");
   assert.doesNotMatch(helper, /clinicSessions|sessions\.filter/);
   assert.match(helper, /schedule\.slot_capacity/);
-  assert.match(helper, /doctorCapacity/);
+  assert.match(helper, /const capacity = Number\(schedule\.slot_capacity \|\| 1\)/);
   assert.match(helper, /remaining/);
   assert.match(helper, /extra_session/);
 });
