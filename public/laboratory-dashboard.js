@@ -110,7 +110,7 @@ async function refresh(){
  }catch(e){let panel=$('#labWorkspaceLoadError');if(!panel){panel=document.createElement('section');panel.id='labWorkspaceLoadError';panel.className='lab-panel';panel.setAttribute('role','alert');const main=$('.lab-main')||$('#laboratoryRoot');if(main)main.insertBefore(panel,main.firstChild)}if(panel){panel.innerHTML='';const heading=document.createElement('h2');heading.textContent='Laboratory workspace could not load';const detail=document.createElement('p');detail.textContent=e?.message||'The account was authenticated, but workspace data could not be retrieved.';const retry=document.createElement('button');retry.type='button';retry.className='btn primary';retry.textContent='Retry loading workspace';retry.addEventListener('click',()=>{panel.remove();refresh()},{once:true});panel.append(heading,detail,retry)}notice('#labLoginMessage','',true)}
  finally{refreshing=false}
 }
-async function signOut(){try{if(token)await fetch('/api/v1/auth/logout',{method:'POST',headers:headers(),cache:'no-store'})}catch{}sessionStorage.removeItem(TOKEN);sessionStorage.removeItem(USER);token=null;user=null;if(timer)clearInterval(timer);location.replace('/#professional-access')}
+async function signOut(){const oldToken=token;sessionStorage.removeItem(TOKEN);sessionStorage.removeItem(USER);token=null;user=null;if(timer)clearInterval(timer);if(oldToken)fetch('/api/v1/auth/logout',{method:'POST',headers:{Authorization:'Bearer '+oldToken},cache:'no-store'}).catch(()=>{});fetch('/?public_refresh='+Date.now(),{credentials:'omit',cache:'no-store'}).catch(()=>{});location.replace('/#home')}
 async function boot(){
  if(!token){authView('login');return}
  $('#labAuthRoot').hidden=true;$('#labBootStatus').hidden=false;
