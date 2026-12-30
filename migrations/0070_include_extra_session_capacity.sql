@@ -1,7 +1,5 @@
--- Retire the separate clinic OPD session model.
--- In-clinic capacity now comes only from the doctor's own clinic-specific availability.
--- Published availability snapshots remain authoritative when a booking carries a publication ID.
--- Historical appointments and doctor availability records are not modified.
+-- Extend existing OPD capacity triggers to include date-specific extra sessions.
+-- No tables or historical bookings are modified.
 
 DROP TRIGGER IF EXISTS trg_service_request_opd_capacity_insert;
 DROP TRIGGER IF EXISTS trg_service_request_opd_capacity_update;
@@ -102,5 +100,3 @@ BEGIN
   ),0)
  END THEN RAISE(ABORT,'OPD appointment slot capacity reached') END;
 END;
-
-DROP TABLE IF EXISTS clinic_sessions;
