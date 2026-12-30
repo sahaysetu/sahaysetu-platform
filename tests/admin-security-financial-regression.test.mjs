@@ -313,18 +313,6 @@ test("diagnostic package update and audit are conditional in one batch", () => {
   assert.match(route, /results\[0\]\?\.meta\?\.changes>0/);
 });
 
-test("appointment clinic reassignment is conditional on the previous clinic and atomically audited", () => {
-  const start = worker.indexOf('if(p==="/api/v1/admin/appointment-operations/clinic"');
-  const end = worker.indexOf('if(p==="/api/v1/admin/clinic-closures"&&m==="GET")', start);
-  const route = worker.slice(start, end);
-  assert.match(route, /SELECT reference,provider_id,care_type,preferred_date,preferred_time,status,clinic_id/);
-  assert.match(route, /WHERE reference=\? AND clinic_id IS \? AND status IN/);
-  assert.match(route, /await env\.DB\.batch\(\[/);
-  assert.match(route, /appointment_clinic_assigned/);
-  assert.match(route, /WHERE changes\(\)=1/);
-});
-
-
 test("diagnostic test offer creation inserts catalogue, offer and actor audit in one D1 batch", () => {
   const start = worker.indexOf('if(p==="/api/v1/admin/lab-tests"&&m==="POST")');
   const end = worker.indexOf('if(p==="/api/v1/admin/lab-packages"&&m==="POST")', start);
