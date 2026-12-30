@@ -430,7 +430,7 @@ if(p==="/api/v1/account/provider/encounter"&&m==="POST"){
   if(!(ended.meta?.changes>0))return json({ok:false,message:"Consultation has not started or has already been completed."},409);
   await env.DB.batch([
    env.DB.prepare("INSERT INTO telemedicine_events(request_ref,actor_user_id,event_type,notes) VALUES(?,?,?,?)").bind(rr,user.id,"consultation_completed","Doctor explicitly marked the video consultation completed."),
-   env.DB.prepare("INSERT INTO service_lifecycle_events(id,request_ref,event_key,journey_label,actor_id,actor_role,note,event_data_json) VALUES(?,?,?,?,?,?,?,?)").bind("SLE-"+crypto.randomUUID(),rr,"consultation_completed","Consultation Completed",user.id,"doctor","Your video consultation has been completed.",JSON.stringify({careType:"video"})),
+   env.DB.prepare("INSERT INTO service_lifecycle_events(id,request_ref,event_key,journey_label,actor_id,actor_role,note,event_data_json) VALUES(?,?,?,?,?,?,?,?)").bind("SLE-"+crypto.randomUUID(),rr,"consultation_ended","Consultation Ended",user.id,"doctor","Your video consultation has ended; the clinical summary and prescription are still pending.",JSON.stringify({careType:"video"})),
    env.DB.prepare("INSERT INTO audit_logs(actor,action,entity_ref,details) VALUES(?,?,?,?)").bind(user.id,"consultation_completed",rr,"Doctor explicitly ended the video consultation.")
   ]);
   return json({ok:true,completed:true});
@@ -471,7 +471,7 @@ if(p==="/api/v1/account/provider/consultation/complete"&&m==="POST"){
   env.DB.prepare("INSERT INTO service_lifecycle_events(id,request_ref,event_key,journey_label,actor_id,actor_role,note,event_data_json) SELECT ?,?,?,?,?,?,?,? WHERE changes()=1").bind("SLE-"+crypto.randomUUID(),rr,"consultation_completed","Consultation Completed",user.id,"doctor","Your video consultation has been completed.",JSON.stringify({careType:"video",version}))
  ];
  const results=await env.DB.batch(statements);
- if(!(results[0]?.meta?.changes>0)||!(results[1]?.meta?.changes>0))return json({ok:false,message:"The consultation record was changed by another request. Refresh and verify before issuing a new version."},409);
+ if(!(results[0]?.meta?.changes>0)||!(results[1]?.meta?.changes>0)||!(results[7]?.meta?.changes>0))return json({ok:false,message:"The consultation record or appointment status changed in another request. Refresh and verify the appointment before issuing another version."},409);
  const prescriptionLink=new URL("/prescription.html?token="+encodeURIComponent(token),u.origin).toString();
  return json({ok:true,version,isRevision,prescriptionLink,storageNote:"Only structured record data and a token hash were stored; no PDF or call recording was saved."});
 }
