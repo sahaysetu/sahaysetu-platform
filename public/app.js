@@ -1061,13 +1061,25 @@ function closePatientDashboard(){
  if(patientWorkspaceCartHome){const x=patientWorkspaceCartHome;x.parent.insertBefore(x.node,x.next&&x.next.parentNode===x.parent?x.next:null);x.node.hidden=x.hidden;patientWorkspaceCartHome=null}
  const account=$('#accountPanel');if(account)account.hidden=false;
 }
+let patientDashboardRefreshBusy=false;
 async function refreshPatientDashboard(){
- if(!accountToken||accountUser?.role!=='patient')return;
- const q=await api('/api/v1/account/requests',{headers:accountHeaders()});
- renderAccountRequests(q.items,'#patientRequests');
- $('#accountRequestCount').textContent=String((q.items||[]).length);
- updatePatientDashboardOverview(q.items||[]);
- await loadPatientAddresses();
+ if(!accountToken||accountUser?.role!=='patient'||patientDashboardRefreshBusy)return;
+ patientDashboardRefreshBusy=true;
+ try{
+  const q=await api('/api/v1/account/requests',{headers:accountHeaders()});
+  const items=q.items||[],host=$('#patientRequests');
+  if(host){
+   const scrollHost=$('#patientWorkspaceMain'),scrollTop=scrollHost?.scrollTop||0;
+   const expanded=new Set([...host.querySelectorAll('.patient-booking-card')].filter(card=>card.querySelector('details')?.open).map(card=>card.dataset.patientRequestRef));
+   const focused=host.contains(document.activeElement)?{ref:document.activeElement.closest('[data-patient-request-ref]')?.dataset.patientRequestRef,selector:document.activeElement.getAttribute('data-focus-key')||document.activeElement.getAttribute('data-view-encounter')||null}:null;
+   renderAccountRequests(items,'#patientRequests');
+   for(const card of host.querySelectorAll('.patient-booking-card'))if(expanded.has(card.dataset.patientRequestRef)){const details=card.querySelector('details');if(details)details.open=true}
+   if(scrollHost)scrollHost.scrollTop=scrollTop;
+   if(focused?.ref&&focused.selector){const card=[...host.querySelectorAll('[data-patient-request-ref]')].find(x=>x.dataset.patientRequestRef===focused.ref);const target=card?.querySelector('[data-focus-key="'+CSS.escape(focused.selector)+'"],[data-view-encounter="'+CSS.escape(focused.selector)+'"]');target?.focus({preventScroll:true})}
+  }
+  const count=$('#accountRequestCount');if(count)count.textContent=String(items.length);
+  updatePatientDashboardOverview(items);
+ }finally{patientDashboardRefreshBusy=false}
 }
 function updatePatientDashboardOverview(items=[]){
  const count=items.length,pending=items.filter(x=>['pending','submitted'].includes(x.status)).length,active=items.filter(x=>['accepted','confirmed','in_progress','assigned'].includes(x.status)).length,completed=items.filter(x=>['completed','cancelled','rejected'].includes(x.status)).length;
