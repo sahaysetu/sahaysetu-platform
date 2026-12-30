@@ -239,7 +239,8 @@ test("Customer appointment timeline does not let a later reschedule override con
   const app = readFileSync(new URL("../public/app.js", import.meta.url), "utf8");
   assert.match(app, /rescheduledAfterCompletion/);
   assert.match(app, /const rescheduled=done\?null/);
-  assert.match(app, /The consultation was already completed/);
+  assert.match(app, /label:'Appointment Rescheduled'/);
+  assert.match(app, /rescheduleEvents\.length\?/);
   assert.match(app, /Original appointment:/);
   assert.match(app, /Replacement appointment:/);
   assert.match(app, /rescheduleData\.previousDate/);
