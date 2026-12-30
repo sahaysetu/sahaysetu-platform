@@ -252,28 +252,25 @@ async function loadDoctorSpecialties(){
 let doctorSearchFilterRun=0;
 async function loadDoctors(){
  const run=++doctorSearchFilterRun;
+ const note=$('#doctorSearchFilterStatus');
  try{
   const filters=doctorFilterValues(),params=new URLSearchParams({q:$('#doctorSearch').value});
   if(selectedDoctorSpecialty)params.set('specialtyId',selectedDoctorSpecialty);
   if(filters.locality)params.set('locality',filters.locality);
   if(filters.pincode)params.set('pincode',filters.pincode);
+  if(filters.date)params.set('date',filters.date);
+  if(filters.date&&note){note.hidden=false;note.textContent='Checking doctor availability on '+filters.date+'…';}
   const d=await api('/api/v1/doctors?'+params.toString());
-  let items=d.items||[];
-  if(filters.date){
-   const note=$('#doctorSearchFilterStatus');if(note){note.hidden=false;note.textContent='Checking doctor availability on '+filters.date+'…';}
-   items=await Promise.all(items.map(async doctor=>{
-    const clinics=doctor.clinics||[];
-    if(!clinics.length){try{const r=await api('/api/v1/doctors/availability?'+new URLSearchParams({providerId:doctor.id,date:filters.date}));return {...doctor,_dateAvailable:(r.slots||[]).length>0};}catch(_){return {...doctor,_dateAvailable:false};}}
-    const checks=await Promise.all(clinics.map(async clinic=>{try{const r=await api('/api/v1/doctors/availability?'+new URLSearchParams({providerId:doctor.id,clinicId:clinic.id,date:filters.date}));return (r.slots||[]).length>0;}catch(_){return false;}}));
-    return {...doctor,clinics:clinics.filter((_,i)=>checks[i]),_dateAvailable:checks.some(Boolean)};
-   }));
-   if(run!==doctorSearchFilterRun)return;
-   items=items.filter(x=>x._dateAvailable);
-   const note2=$('#doctorSearchFilterStatus');if(note2)note2.textContent=items.length?'Showing doctors with bookable availability on '+filters.date+'.':'No doctors have bookable slots on '+filters.date+'.';
-  }else{const note=$('#doctorSearchFilterStatus');if(note)note.hidden=true;}
   if(run!==doctorSearchFilterRun)return;
+  const items=d.items||[];
+  if(filters.date&&note)note.textContent=items.length?'Showing doctors with bookable availability on '+filters.date+'.':'No doctors have bookable slots on '+filters.date+'.';
+  else if(note)note.hidden=true;
   renderCards('#doctorList',items,'doctor');
- }catch(e){if(run===doctorSearchFilterRun)$('#doctorList').textContent=e.message;}
+ }catch(e){
+  if(run!==doctorSearchFilterRun)return;
+  if(note){note.hidden=false;note.textContent='Doctor filters could not be completed: '+e.message;}
+  $('#doctorList').textContent=e.message;
+ }
 }
 loadClinicDirectory();
 $('#doctorSpecialtyRail')?.addEventListener('click',e=>{const button=e.target.closest('[data-specialty-id]');if(!button)return;selectedDoctorSpecialty=button.dataset.specialtyId||'';$('#doctorSpecialtyRail').querySelectorAll('[data-specialty-id]').forEach(x=>x.classList.toggle('is-active',x===button));loadDoctors()});
