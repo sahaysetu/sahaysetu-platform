@@ -35,8 +35,8 @@ test("public Doctor specialty catalogue exposes published specialties only", () 
 
 test("public Doctor search filters verified active doctors by the selected published specialty", () => {
   const start = worker.indexOf('if(p==="/api/v1/doctors"&&m==="GET"){');
-  const end = worker.indexOf("\n", worker.indexOf("return json", start));
-  const route = worker.slice(start, end > start ? end + 400 : start + 2200);
+  const end = worker.indexOf('if(p==="/api/v1/featured-diagnostics"&&m==="GET"){', start);
+  const route = worker.slice(start, end);
   assert.match(route, /specialtyId=clean\(u\.searchParams\.get\("specialtyId"\)/);
   assert.match(route, /ds\.is_published=1/);
   assert.match(route, /verification_status='verified'/);
