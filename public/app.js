@@ -107,7 +107,7 @@ function renderClinicDirectory(items){
  const root=$('#doctorClinicDirectory');if(!root)return;clinicDirectoryItems=items||[];
  const count=$('#doctorClinicCount');if(count)count.textContent=clinicDirectoryItems.length+' clinics';
  if(!clinicDirectoryItems.length){root.innerHTML='<p class="muted">No verified clinics with active affiliated doctors are listed yet.</p>';return;}
- root.innerHTML=clinicDirectoryItems.map(clinic=>'<article class="doctor-clinic-card" data-clinic-card="'+esc(clinic.id)+'"><div class="doctor-clinic-card-top"><div class="doctor-clinic-card-info"><div class="doctor-clinic-name-row"><h4>'+esc(clinic.name)+'</h4><span class="doctor-clinic-verified">✓ Verified Clinic</span></div><p class="doctor-clinic-location">'+esc(clinic.locality||'Locality not listed')+(clinic.pincode?' · PIN '+esc(clinic.pincode):' · PIN code not added')+'</p></div>'+(clinic.maps_url?'<a class="doctor-clinic-map" href="'+esc(clinic.maps_url)+'" target="_blank" rel="noopener noreferrer">Open in map ↗</a>':'')+'</div><button type="button" class="doctor-clinic-toggle" data-clinic-toggle="'+esc(clinic.id)+'" aria-expanded="false"><span><b>Available doctors</b><small>'+clinic.doctors.length+' doctor'+(clinic.doctors.length===1?'':'s')+'</small></span><span class="doctor-clinic-chevron" aria-hidden="true">⌄</span></button><div class="doctor-clinic-panel" hidden><label class="doctor-clinic-panel-search"><span aria-hidden="true">⌕</span><input type="search" data-doctor-clinic-search placeholder="Search doctors in '+esc(clinic.name)+'" aria-label="Search doctors in '+esc(clinic.name)+'"></label><div class="doctor-clinic-doctors">'+clinic.doctors.map(doctor=>'<button type="button" class="doctor-clinic-item" data-clinic-doctor-profile data-clinic-id="'+esc(clinic.id)+'" data-doctor-id="'+esc(doctor.id)+'"><b>'+esc(doctor.name)+'</b><span>'+esc(doctor.qualification||'Degree not listed')+'</span><small>'+esc(doctor.specialty||'Medical practitioner')+'</small></button>').join('')+'</div><p class="doctor-clinic-empty" hidden>No matching doctors in this clinic.</p></div></article>').join('');
+ root.innerHTML=clinicDirectoryItems.map(clinic=>'<article class="doctor-clinic-card" data-clinic-card="'+esc(clinic.id)+'"><div class="doctor-clinic-card-top"><div class="doctor-clinic-card-info"><div class="doctor-clinic-name-row"><h4>'+esc(clinic.name)+'</h4><span class="doctor-clinic-verified">✓ Verified Clinic</span></div><p class="doctor-clinic-location">'+esc(clinic.locality||'Locality not listed')+(clinic.pincode?' · PIN '+esc(clinic.pincode):' · PIN code not added')+'</p></div>'+(clinic.maps_url?'<a class="doctor-clinic-map" href="'+esc(clinic.maps_url)+'" target="_blank" rel="noopener noreferrer">Open in map ↗</a>':'')+'</div><button type="button" class="doctor-clinic-toggle" data-clinic-toggle="'+esc(clinic.id)+'" aria-expanded="false"><span><b>Available doctors</b><small>'+clinic.doctors.length+' doctor'+(clinic.doctors.length===1?'':'s')+'</small></span><span class="doctor-clinic-chevron" aria-hidden="true">⌄</span></button><div class="doctor-clinic-panel" hidden><label class="doctor-clinic-panel-search"><span aria-hidden="true">⌕</span><input type="search" data-doctor-clinic-search placeholder="Search doctors in '+esc(clinic.name)+'" aria-label="Search doctors in '+esc(clinic.name)+'"></label><div class="doctor-clinic-doctors">'+clinic.doctors.map(doctor=>'<button type="button" class="doctor-clinic-item" data-clinic-doctor-profile data-clinic-id="'+esc(clinic.id)+'" data-doctor-id="'+esc(doctor.id)+'"><b>'+esc(doctor.name)+'</b><span>'+esc(doctor.qualification||'Degree not listed')+'</span><small>'+esc(doctor.specialty||'Medical practitioner')+'</small><small class="doctor-clinic-availability-status" hidden>Availability could not be verified — retry</small></button>').join('')+'</div><p class="doctor-clinic-empty" hidden>No matching doctors in this clinic.</p></div></article>').join('');
  applyClinicDirectoryFilters();
 }
 function clinicFilterValues(){
@@ -141,7 +141,7 @@ async function applyClinicDirectoryFilters(){
  };
  applyLocal();
  if(!filters.date){
-  document.querySelectorAll('.doctor-clinic-card').forEach(card=>{const clinic=clinicDirectoryItems.find(x=>String(x.id)===String(card.dataset.clinicCard));card.querySelectorAll('.doctor-clinic-item').forEach(item=>item.hidden=false);const small=card.querySelector('.doctor-clinic-toggle small');if(small&&clinic){const n=clinic.doctors.length;small.textContent=n+' doctor'+(n===1?'':'s');}const empty=card.querySelector('.doctor-clinic-empty');if(empty)empty.hidden=true;});
+  document.querySelectorAll('.doctor-clinic-card').forEach(card=>{const clinic=clinicDirectoryItems.find(x=>String(x.id)===String(card.dataset.clinicCard));card.querySelectorAll('.doctor-clinic-item').forEach(item=>{item.hidden=false;const status=item.querySelector('.doctor-clinic-availability-status');if(status)status.hidden=true;});const small=card.querySelector('.doctor-clinic-toggle small');if(small&&clinic){const n=clinic.doctors.length;small.textContent=n+' doctor'+(n===1?'':'s');}const empty=card.querySelector('.doctor-clinic-empty');if(empty)empty.hidden=true;});
   return;
  }
  const note=$('#doctorClinicFilterStatus');if(note){note.hidden=false;note.textContent='Checking published clinic availability for '+filters.date+'…';}
@@ -155,11 +155,12 @@ async function applyClinicDirectoryFilters(){
    const checks=await Promise.all(clinic.doctors.map(async doctor=>{try{return await clinicDoctorAvailable(doctor.id,clinic.id,filters.date)}catch(_){failures++;return null}}));
    if(run!==clinicDirectoryFilterRun)return;
    const availableIds=new Set(clinic.doctors.filter((_,i)=>checks[i]===true).map(x=>String(x.id)));
-   card.querySelectorAll('.doctor-clinic-item').forEach(item=>{item.hidden=!availableIds.has(String(item.dataset.doctorId))});
-   const toggle=card.querySelector('.doctor-clinic-toggle'),empty=card.querySelector('.doctor-clinic-empty');
-   if(toggle){const n=availableIds.size;toggle.querySelector('small').textContent=n+' available doctor'+(n===1?'':'s');}
-   if(empty)empty.hidden=availableIds.size>0;
-   card.hidden=availableIds.size===0;
+   const unknownIds=new Set(clinic.doctors.filter((_,i)=>checks[i]===null).map(x=>String(x.id)));
+   card.querySelectorAll('.doctor-clinic-item').forEach(item=>{const id=String(item.dataset.doctorId),unknown=unknownIds.has(id),status=item.querySelector('.doctor-clinic-availability-status');item.hidden=!availableIds.has(id)&&!unknown;if(status)status.hidden=!unknown;});
+   const toggle=card.querySelector('.doctor-clinic-toggle'),empty=card.querySelector('.doctor-clinic-empty'),total=availableIds.size+unknownIds.size;
+   if(toggle){const n=availableIds.size,unknown=unknownIds.size;toggle.querySelector('small').textContent=n+' available doctor'+(n===1?'':'s')+(unknown?' · '+unknown+' unverified':'');}
+   if(empty)empty.hidden=total>0;
+   card.hidden=total===0;
   }));
  }
  if(run!==clinicDirectoryFilterRun)return;
