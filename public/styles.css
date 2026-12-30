@@ -2547,3 +2547,33 @@ body.patient-account-active{overflow:hidden}
 /* Consultation availability returned by the selected-date Doctor discovery filter. */
 .doctor-card-availability{display:block;margin-top:7px;padding:6px 8px;border-radius:7px;background:#eaf6f2;color:#145c52;font-size:.76rem;font-weight:700;line-height:1.35;text-align:left}
 .doctor-card-availability-note{display:block;margin-top:3px;color:#856404;font-size:.7rem;line-height:1.3;text-align:left}
+
+
+/* Patient bookings: compact, accessible, one-at-a-time disclosure cards */
+.patient-booking-search-label{display:block;margin:18px 0 6px;color:var(--navy);font-size:12px;font-weight:750}
+.patient-booking-search{display:block;width:100%;max-width:620px;min-height:44px;margin:0 0 14px;padding:11px 14px;border:1px solid #cfdedb;border-radius:12px;background:#fff;color:var(--ink);font:inherit;font-size:14px}
+.patient-booking-search:focus-visible{outline:3px solid #55b7ad;outline-offset:2px}
+.patient-booking-card{padding:0!important;overflow:hidden}
+.patient-booking-disclosure{width:100%}
+.patient-booking-disclosure>summary{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:76px;padding:14px 16px;list-style:none;cursor:pointer}
+.patient-booking-disclosure>summary::-webkit-details-marker{display:none}
+.patient-booking-disclosure>summary:focus-visible{outline:3px solid #55b7ad;outline-offset:-3px;border-radius:10px}
+.patient-booking-main{display:grid;gap:4px;min-width:0}
+.patient-booking-ref{color:var(--navy);font-size:15px;letter-spacing:.02em}
+.patient-booking-meta,.patient-booking-date{color:#66777c;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+.patient-booking-side{display:grid;justify-items:end;gap:6px;flex-shrink:0}
+.patient-booking-toggle{color:#16766e;font-size:11px;font-weight:750}
+.patient-booking-disclosure[open] .patient-booking-toggle{font-size:0}
+.patient-booking-disclosure[open] .patient-booking-toggle:after{content:"Hide details⌃";font-size:11px}
+.patient-booking-details{padding:14px 16px 18px;border-top:1px solid #e5eeeb;background:#fff}
+.patient-booking-card[hidden]{display:none!important}
+@media(max-width:640px){
+ .patient-booking-disclosure>summary{align-items:flex-start;gap:8px;padding:12px}
+ .patient-booking-side{max-width:42%;text-align:right}
+ .patient-booking-ref{font-size:14px}
+ .patient-booking-meta,.patient-booking-date{font-size:11px}
+ .patient-booking-details{padding:12px}
+}
+@media(orientation:landscape) and (max-height:560px){
+ .patient-booking-disclosure>summary{min-height:60px;padding:10px 14px}
+}
