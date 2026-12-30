@@ -116,7 +116,7 @@ function renderRequests(requests){
   const isClinic=item.care_type==='in_person',isDone=(item.service_journey||[]).some(e=>e.event_key==='consultation_completed'||e.event_key==='appointment_done');
   const hasArrived=(item.service_journey||[]).some(e=>e.event_key==='patient_arrived_at_clinic'),actions=isClinic?(item.status==='confirmed'&&!isDone?'<label><input type="checkbox" data-doctor-open-details="'+esc(item.reference)+'"> Open customer details</label>':isDone?'<span class="status">Consultation Completed</span>':'<span class="muted">Details available after Admin confirmation</span>'):['accepted','confirmed'].includes(item.status)?'<div class="action-row"><button type="button" class="btn primary small" data-doctor-appointment-done="'+esc(item.reference)+'">Appointment Done</button><button type="button" class="btn light small" data-doctor-service-not-completed="'+esc(item.reference)+'">Service Not Completed</button></div>':'';
   const clinicPopup=isClinic?'<div class="doctor-inclinic-popup" data-doctor-inclinic-popup="'+esc(item.reference)+'" hidden><div class="doctor-inclinic-dialog" role="dialog" aria-modal="true"><button type="button" data-doctor-close-details>×</button><h3>Customer appointment details</h3><p><b>Customer:</b> '+esc(item.patient_name||'Customer')+'</p><p><b>Booking ID:</b> '+esc(item.reference)+'</p><p><b>Age / sex:</b> '+esc(item.patient_age??'—')+' · '+esc(item.patient_sex||'—')+'</p><p><b>Contact:</b> '+esc(item.patient_phone||'Not available')+'</p><p><b>Appointment:</b> '+esc(item.preferred_date||'')+' · '+esc(item.preferred_time||'')+'</p><p><b>Clinic:</b> '+esc(item.clinic_name||'Clinic details unavailable')+' · '+esc(item.clinic_locality||'')+'</p><p><b>Address:</b> '+esc(item.clinic_address||item.service_address_snapshot||'Contact Admin for clinic address')+'</p><p><b>Reason:</b> '+esc(item.patient_notes||'Not supplied')+'</p><p><b>Payment:</b> '+(item.receipt_number?'Received':'Awaiting Admin confirmation')+'</p>'+(hasArrived?'<span class="status">Patient Arrived at Clinic</span><button type="button" class="btn primary" data-doctor-appointment-done="'+esc(item.reference)+'">Mark Consultation Completed</button>':'<button type="button" class="btn primary" data-doctor-appointment-arrived="'+esc(item.reference)+'">Mark Patient Arrived at Clinic</button>')+'</div></div>':'';
-  const clinicalNote=isClinic&&item.status==='confirmed'?'<div class="doctor-clinical-note"><button type="button" class="btn light small" data-doctor-clinical-note-toggle="'+esc(item.reference)+'">Clinical note</button><form class="doctor-clinical-note-form" data-encounter-ref="'+esc(item.reference)+'" hidden><h4>Clinical note · '+esc(item.reference)+'</h4><p class="muted">This note is saved to this appointment and made available in the customer’s Patient Account.</p><label>Consultation summary<textarea name="summary" required maxlength="3000"></textarea></label><label>Advice<textarea name="advice" maxlength="2000"></textarea></label><label>Follow-up<textarea name="followUp" maxlength="500"></textarea></label><button type="submit" class="btn primary small">Save clinical note</button><p class="form-message" aria-live="polite"></p></form></div>':'';
+  const clinicalNote=isClinic?'<div class="doctor-clinical-note"><button type="button" class="btn light small" data-doctor-clinical-note-toggle="'+esc(item.reference)+'">Clinical note</button><form class="doctor-clinical-note-form" data-encounter-ref="'+esc(item.reference)+'" hidden><h4>Clinical note · '+esc(item.reference)+'</h4><p class="muted">This note is saved to this appointment and made available in the customer’s Patient Account.</p><label>Consultation summary<textarea name="summary" required maxlength="3000"></textarea></label><label>Advice<textarea name="advice" maxlength="2000"></textarea></label><label>Follow-up<textarea name="followUp" maxlength="500"></textarea></label><button type="submit" class="btn primary small">Save clinical note</button><p class="form-message" aria-live="polite"></p></form></div>':'';
   return '<article class="doctor-appointment-card"><header><b>'+esc(item.patient_name||'Customer')+'</b><span class="status">'+esc(String(item.status||'pending').replaceAll('_',' '))+'</span></header><p><b>Booking ID:</b> '+esc(item.reference||'')+'</p><p><b>Consultation:</b> '+mode+'</p>'+venue+'<p><b>Appointment:</b> '+esc(item.preferred_date||'Date not set')+' · '+esc(item.preferred_time||'Time not set')+'</p>'+(demographics?'<p><b>Customer:</b> '+esc(demographics)+'</p>':'')+(measurements?'<p><b>Measurements:</b> '+esc(measurements)+'</p>':'')+'<p><b>Mobile:</b> '+(item.status==='confirmed'?esc(item.patient_phone||'Not available'):'Hidden until Admin confirms appointment')+'</p>'+address+'<p><b>Consultation fee:</b> '+(item.appointment_fee_paise_snapshot!=null?'₹'+(Number(item.appointment_fee_paise_snapshot)/100).toFixed(2):'Not published')+'</p><p><b>Payment:</b> '+(item.receipt_number?'Received':'Awaiting Admin confirmation')+'</p><p><b>Reason:</b> '+esc(item.patient_notes||'Not supplied')+'</p>'+((item.service_journey||[]).length||item.status==='completed'?doctorServiceJourneyMarkup(item):'')+actions+clinicalNote+clinicPopup+'</article>';
  }).join('');
 }
@@ -218,6 +218,25 @@ function install(){
   const arrived=target.closest('[data-doctor-appointment-arrived]');if(arrived){updateAppointment(arrived,'arrived');return;}
   const done=target.closest('[data-doctor-appointment-done]');if(done){updateAppointment(done,'done');return;}
   const notCompleted=target.closest('[data-doctor-service-not-completed]');if(notCompleted)updateAppointment(notCompleted,'not_completed');
+ });
+  document.addEventListener('submit',async event=>{
+  const form=event.target instanceof HTMLFormElement?event.target:null;
+  if(!form?.matches('.doctor-clinical-note-form'))return;
+  event.preventDefault();
+  const button=form.querySelector('button[type="submit"]'),message=form.querySelector('.form-message');
+  if(button)button.disabled=true;
+  if(message)message.textContent='Saving clinical note…';
+  try{
+   await window.DoctorAPI.post('/api/v1/account/provider/encounter',{
+    reference:form.dataset.encounterRef,
+    summary:form.elements.summary.value.trim(),
+    advice:form.elements.advice.value.trim(),
+    followUp:form.elements.followUp.value.trim()
+   });
+   form.dataset.loaded='1';
+   if(message)message.textContent='Clinical note saved successfully. It is available in the customer’s Patient Account.';
+  }catch(error){if(message)message.textContent=error.message||'Could not save clinical note.';}
+  finally{if(button)button.disabled=false;}
  });
  window.activateDoctorPortal=function(){
   const root=$('#doctorWorkspaceRoot');if(root)root.hidden=false;
