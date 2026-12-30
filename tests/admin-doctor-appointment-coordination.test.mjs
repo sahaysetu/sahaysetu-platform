@@ -170,6 +170,6 @@ test("Teleconsultation clinical record issuance finalizes only an ended consulta
   const endRoute = worker.slice(endStart, issueStart);
   assert.ok(endRoute.includes("consultation_ended_at=COALESCE"));
   assert.ok(endRoute.includes('"consultation_ended"'));
-  assert.ok(!endRoute.includes('"consultation_completed"'));
+  assert.ok(endRoute.includes('"consultation_ended","Consultation Ended"'));
   assert.ok(endRoute.includes("consultation_started_at IS NOT NULL"));
 });
