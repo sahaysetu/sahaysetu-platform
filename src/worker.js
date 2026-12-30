@@ -424,8 +424,8 @@ if(p==="/api/v1/account/provider/encounter"&&m==="POST"){
   if(user.role!=="doctor")return json({ok:false,message:"Doctor accounts only."},403);
   let b;try{b=await req.json()}catch{return json({ok:false,message:"Invalid request."},400)}
   const rr=clean(b.reference,30);
-  const booking=await env.DB.prepare("SELECT sr.reference FROM service_requests sr JOIN providers p ON p.id=sr.provider_id WHERE sr.reference=? AND p.user_id=? AND p.provider_type='doctor' AND sr.care_type='video' AND sr.status='confirmed'").bind(rr,user.id).first();
-  if(!booking)return json({ok:false,message:"Confirmed video consultation not found."},404);
+  const booking=await env.DB.prepare("SELECT sr.reference FROM service_requests sr JOIN providers p ON p.id=sr.provider_id WHERE sr.reference=? AND p.user_id=? AND p.provider_type='doctor' AND sr.care_type='video' AND sr.status='confirmed' AND NOT EXISTS(SELECT 1 FROM service_lifecycle_events e WHERE e.request_ref=sr.reference AND e.event_key IN ('appointment_done','consultation_completed'))").bind(rr,user.id).first();
+  if(!booking)return json({ok:false,message:"Only an active Admin-confirmed video consultation can be ended."},409);
   const ended=await env.DB.prepare("UPDATE telemedicine_encounters SET consultation_ended_at=COALESCE(consultation_ended_at,datetime('now')),updated_at=datetime('now') WHERE request_ref=? AND doctor_user_id=? AND consultation_started_at IS NOT NULL AND consultation_ended_at IS NULL").bind(rr,user.id).run();
   if(!(ended.meta?.changes>0))return json({ok:false,message:"Consultation has not started or has already been completed."},409);
   await env.DB.batch([
@@ -441,11 +441,13 @@ if(p==="/api/v1/account/provider/consultation/complete"&&m==="POST"){
  let b;try{b=await req.json()}catch{return json({ok:false,message:"Invalid consultation details."},400)}
  const rr=clean(b.reference,30);
  const booking=await env.DB.prepare("SELECT sr.reference,sr.patient_user_id,sr.patient_name,sr.patient_phone,sr.notes,sr.preferred_date,sr.preferred_time,sr.care_type,sr.status,p.name doctor_name,p.qualification,p.specialty,p.registration FROM service_requests sr JOIN providers p ON p.id=sr.provider_id WHERE sr.reference=? AND p.user_id=? AND p.provider_type='doctor' AND p.verification_status='verified' AND p.is_active=1").bind(rr,user.id).first();
- if(!booking||booking.care_type!=="video"||booking.status!=="confirmed")return json({ok:false,message:"Only your Admin-confirmed WhatsApp video appointments can be completed."},409);
+ if(!booking||booking.care_type!=="video"||booking.status!=="confirmed")return json({ok:false,message:"Only your active Admin-confirmed WhatsApp video appointments can be completed."},409);
+ const alreadyCompleted=await env.DB.prepare("SELECT 1 FROM service_lifecycle_events WHERE request_ref=? AND event_key IN ('appointment_done','consultation_completed') LIMIT 1").bind(rr).first();
+ if(alreadyCompleted)return json({ok:false,message:"This consultation is already completed. You cannot issue another completion action."},409);
  const consent=await env.DB.prepare("SELECT consent_version,consented,consented_at FROM telemedicine_consents WHERE request_ref=? ORDER BY id DESC LIMIT 1").bind(rr).first();
  if(!consent||Number(consent.consented)!==1||consent.consent_version!=="SAHAYSETU-TELEMED-PATIENT-2026-11-v1")return json({ok:false,message:"The patient's current telemedicine consent is missing."},409);
  const encounter=await env.DB.prepare("SELECT patient_age,patient_sex,patient_history,diagnosis,clinical_summary,advice,follow_up,follow_up_required,follow_up_date,prescription_draft_json,doctor_guidelines_version,doctor_acknowledged_at,consultation_started_at,consultation_ended_at,record_version FROM telemedicine_encounters WHERE request_ref=? AND doctor_user_id=?").bind(rr,user.id).first();
- if(!encounter?.doctor_acknowledged_at||!encounter?.consultation_started_at)return json({ok:false,message:"A consultation acknowledged and started by this doctor is required."},409);
+ if(!encounter?.doctor_acknowledged_at||!encounter?.consultation_started_at||!encounter?.consultation_ended_at)return json({ok:false,message:"End the started video consultation before issuing its final clinical summary and prescription."},409);
  const patientAge=Number(b.patientAge),patientSex=clean(b.patientSex,20),history=clean(b.history,3000),labReports=clean(b.labReports,4000),diagnosis=clean(b.diagnosis,1000),summary=clean(b.summary,5000),advice=clean(b.advice,3000),followUpInstructions=clean(b.followUpInstructions,1000);
  const followUpRequired=b.followUpRequired===true,followUpDate=followUpRequired?clean(b.followUpDate,10):null,noMedication=b.noMedication===true;
  if(!Number.isInteger(patientAge)||patientAge<0||patientAge>120||!["female","male","other","not_specified"].includes(patientSex) )return json({ok:false,message:"Enter a valid patient age and sex."},400);
@@ -464,7 +466,9 @@ if(p==="/api/v1/account/provider/consultation/complete"&&m==="POST"){
   env.DB.prepare("INSERT INTO telemedicine_events(request_ref,actor_user_id,event_type,notes) SELECT ?,?,'consultation_version_saved',? WHERE ?=1 AND EXISTS(SELECT 1 FROM telemedicine_record_versions WHERE request_ref=? AND version=? AND doctor_user_id=? AND access_token_hash=?)").bind(rr,user.id,"Consultation/prescription correction version "+version,isRevision?1:0,rr,version,user.id,tokenHash),
   env.DB.prepare("INSERT INTO telemedicine_events(request_ref,actor_user_id,event_type,notes) SELECT ?,?,'prescription_issued',? WHERE EXISTS(SELECT 1 FROM telemedicine_record_versions WHERE request_ref=? AND version=? AND doctor_user_id=? AND access_token_hash=?)").bind(rr,user.id,"Prescription version "+version+" issued",rr,version,user.id,tokenHash),
   env.DB.prepare("INSERT INTO service_lifecycle_events(id,request_ref,event_key,journey_label,actor_id,actor_role,note,event_data_json) SELECT ?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM telemedicine_record_versions WHERE request_ref=? AND version=? AND doctor_user_id=? AND access_token_hash=?)").bind("SLE-"+crypto.randomUUID(),rr,"prescription_issued:"+version,isRevision?"Prescription Updated":"Prescription Issued",user.id,"doctor",isRevision?"A revised prescription was issued.":"Your Doctor has issued the prescription.",JSON.stringify({version,revision:isRevision}),rr,version,user.id,tokenHash),
-  env.DB.prepare("INSERT INTO audit_logs(actor,action,entity_ref,details) SELECT ?,'telemedicine_record_issued',?,? WHERE EXISTS(SELECT 1 FROM telemedicine_record_versions WHERE request_ref=? AND version=? AND doctor_user_id=? AND access_token_hash=?)").bind(user.id,rr,JSON.stringify({version,mode:"whatsapp_video",revision:isRevision}),rr,version,user.id,tokenHash)
+  env.DB.prepare("INSERT INTO audit_logs(actor,action,entity_ref,details) SELECT ?,'telemedicine_record_issued',?,? WHERE EXISTS(SELECT 1 FROM telemedicine_record_versions WHERE request_ref=? AND version=? AND doctor_user_id=? AND access_token_hash=?)").bind(user.id,rr,JSON.stringify({version,mode:"whatsapp_video",revision:isRevision}),rr,version,user.id,tokenHash),
+  env.DB.prepare("UPDATE service_requests SET status='completed',updated_at=datetime('now') WHERE reference=? AND provider_id=(SELECT id FROM providers WHERE user_id=? AND provider_type='doctor') AND status='confirmed' AND EXISTS(SELECT 1 FROM telemedicine_record_versions WHERE request_ref=? AND version=? AND doctor_user_id=? AND access_token_hash=?) AND NOT EXISTS(SELECT 1 FROM service_lifecycle_events WHERE request_ref=? AND event_key IN ('appointment_done','consultation_completed'))").bind(rr,user.id,rr,version,user.id,tokenHash,rr),
+  env.DB.prepare("INSERT INTO service_lifecycle_events(id,request_ref,event_key,journey_label,actor_id,actor_role,note,event_data_json) SELECT ?,?,?,?,?,?,?,? WHERE changes()=1").bind("SLE-"+crypto.randomUUID(),rr,"consultation_completed","Consultation Completed",user.id,"doctor","Your video consultation has been completed.",JSON.stringify({careType:"video",version}))
  ];
  const results=await env.DB.batch(statements);
  if(!(results[0]?.meta?.changes>0)||!(results[1]?.meta?.changes>0))return json({ok:false,message:"The consultation record was changed by another request. Refresh and verify before issuing a new version."},409);
@@ -1114,16 +1118,21 @@ if(p==="/api/v1/account/provider/appointment-journey"&&m==="POST"){
   return json({ok:true,reference:rr,arrived:true,alreadyArrived:!(saved[0]?.meta?.changes>0)});
  }
  if(action==="done"){
+  if(booking.status!=="confirmed")return json({ok:false,message:"Only an Admin-confirmed appointment can be marked completed."},409);
   const isClinic=booking.care_type==="in_person";
-  if(isClinic){const arrival=await env.DB.prepare("SELECT 1 FROM service_lifecycle_events WHERE request_ref=? AND event_key='patient_arrived_at_clinic' LIMIT 1").bind(rr).first();if(!arrival)return json({ok:false,message:"Mark Patient Arrived at Clinic before completing this in-clinic consultation."},409);}
+  if(isClinic){const arrival=await env.DB.prepare("SELECT 1 FROM service_lifecycle_events WHERE request_ref=? AND event_key='patient_arrived_at_clinic' LIMIT 1").bind(rr).first();if(!arrival)return json({ok:false,message:"Mark Customer Arrived at Clinic before completing this in-clinic consultation."},409);}
+  const completed=await env.DB.prepare("SELECT 1 FROM service_lifecycle_events WHERE request_ref=? AND event_key IN ('appointment_done','consultation_completed') LIMIT 1").bind(rr).first();
+  if(completed)return json({ok:false,message:"This consultation is already completed. Completed appointments cannot be reopened or rescheduled."},409);
   const eventKey=isClinic?"consultation_completed":"appointment_done";
   const journeyLabel=isClinic?"Consultation Completed":"Appointment Done";
   const note=isClinic?"Your Clinic Consultation has been completed.":"Your Doctor appointment has been completed.";
   const saved=await env.DB.batch([
-   env.DB.prepare("INSERT INTO service_lifecycle_events(id,request_ref,event_key,journey_label,actor_id,actor_role,note,event_data_json) SELECT ?,?,?,?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM service_lifecycle_events WHERE request_ref=? AND event_key=?)").bind("SLE-"+crypto.randomUUID(),rr,eventKey,journeyLabel,actor.id,"doctor",note,JSON.stringify({careType:booking.care_type}),rr,eventKey),
+   env.DB.prepare("UPDATE service_requests SET status='completed',updated_at=datetime('now') WHERE reference=? AND provider_id=? AND status='confirmed' AND NOT EXISTS(SELECT 1 FROM service_lifecycle_events WHERE request_ref=? AND event_key IN ('appointment_done','consultation_completed'))").bind(rr,provider.id,rr),
+   env.DB.prepare("INSERT INTO service_lifecycle_events(id,request_ref,event_key,journey_label,actor_id,actor_role,note,event_data_json) SELECT ?,?,?,?,?,?,?,? WHERE changes()=1").bind("SLE-"+crypto.randomUUID(),rr,eventKey,journeyLabel,actor.id,"doctor",note,JSON.stringify({careType:booking.care_type})),
    env.DB.prepare("INSERT INTO audit_logs(actor,action,entity_ref,details) SELECT ?,?,?,? WHERE changes()=1").bind(actor.id,isClinic?"clinic_consultation_completed":"doctor_appointment_done",rr,JSON.stringify({careType:booking.care_type}))
   ]);
-  return json({ok:true,reference:rr,completed:true,alreadyCompleted:!(saved[0]?.meta?.changes>0),journeyLabel});
+  if(!(saved[0]?.meta?.changes>0))return json({ok:false,message:"Appointment changed or was completed in another session. Refresh the Doctor workspace."},409);
+  return json({ok:true,reference:rr,completed:true,journeyLabel});
  }
  if(action==="reschedule")return json({ok:false,message:"Appointment rescheduling is handled only by SAHAYSETU Admin. Contact Admin to request a new date or time."},403);
  if(action==="reschedule"){
@@ -1766,12 +1775,15 @@ if(p==="/api/v1/admin/appointment-coordination/reschedule"&&m==="POST"){
  if(!rr||!validDate(date)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)||!validIndiaDateTime(date,time)||reason.trim().length<5)return json({ok:false,message:"Choose a valid future date and time and provide an explanation note of at least five characters."},400);
  const current=await env.DB.prepare("SELECT reference,status,care_type,preferred_date,preferred_time FROM service_requests WHERE reference=?").bind(rr).first();
  if(!current||!["video","in_person"].includes(current.care_type))return json({ok:false,message:"Doctor appointment not found."},404);
+ if(current.status==="completed")return json({ok:false,message:"This appointment is already completed and cannot be rescheduled."},409);
+ const completedEvent=await env.DB.prepare("SELECT 1 FROM service_lifecycle_events WHERE request_ref=? AND event_key IN ('appointment_done','consultation_completed') LIMIT 1").bind(rr).first();
+ if(completedEvent)return json({ok:false,message:"This consultation has already been completed. A completed appointment cannot be rescheduled."},409);
  if(!["accepted","confirmed"].includes(current.status))return json({ok:false,message:"Only accepted or confirmed appointments can be rescheduled."},409);
  if(current.preferred_date===date&&current.preferred_time===time)return json({ok:false,message:"Choose a different appointment date or time."},400);
  const eventKey="appointment_rescheduled:"+crypto.randomUUID();
  const details=JSON.stringify({previousDate:current.preferred_date,previousTime:current.preferred_time,newDate:date,newTime:time,explanationNote:reason,previousStatus:current.status,newStatus:"accepted"});
  const statements=[
-  env.DB.prepare("UPDATE service_requests SET preferred_date=?,preferred_time=?,status='accepted',updated_at=datetime('now') WHERE reference=? AND status=? AND preferred_date=? AND COALESCE(preferred_time,'')=COALESCE(?,'')").bind(date,time,rr,current.status,current.preferred_date,current.preferred_time),
+  env.DB.prepare("UPDATE service_requests SET preferred_date=?,preferred_time=?,status='accepted',updated_at=datetime('now') WHERE reference=? AND status=? AND preferred_date=? AND COALESCE(preferred_time,'')=COALESCE(?,'') AND NOT EXISTS(SELECT 1 FROM service_lifecycle_events WHERE request_ref=? AND event_key IN ('appointment_done','consultation_completed'))").bind(date,time,rr,current.status,current.preferred_date,current.preferred_time,rr),
   env.DB.prepare("INSERT INTO service_lifecycle_events(id,request_ref,event_key,journey_label,actor_id,actor_role,note,event_data_json) SELECT ?,?,?,?,?,?,?,? WHERE changes()=1").bind("SLE-"+crypto.randomUUID(),rr,eventKey,"Appointment Rescheduled",actor.id,actor.role,reason,details),
   env.DB.prepare("INSERT INTO audit_logs(actor,action,entity_ref,details) SELECT ?,?,?,? WHERE changes()=1").bind(actor.id,"admin_appointment_rescheduled",rr,details),
   env.DB.prepare("INSERT INTO appointment_coordination(request_ref,patient_contact_status,doctor_contact_status,availability_verified,coordinated_by,coordinated_by_role,coordination_note,last_contact_at,updated_at) SELECT ?,'not_attempted','not_attempted',0,?,?,?,NULL,datetime('now') WHERE EXISTS(SELECT 1 FROM service_lifecycle_events WHERE request_ref=? AND event_key=?) ON CONFLICT(request_ref) DO UPDATE SET patient_contact_status='not_attempted',doctor_contact_status='not_attempted',availability_verified=0,coordinated_by=excluded.coordinated_by,coordinated_by_role=excluded.coordinated_by_role,coordination_note=excluded.coordination_note,last_contact_at=NULL,updated_at=datetime('now')").bind(rr,actor.id,actor.role,"Rescheduled by Admin. New slot requires fresh patient/doctor contact and availability verification. "+reason,rr,eventKey)
