@@ -389,7 +389,7 @@ if(p==="/api/v1/account/provider/encounter"&&m==="POST"){
  let b;try{b=await req.json()}catch{return json({ok:false,message:"Invalid encounter details."},400)}
  const rr=clean(b.reference,30);
  if(!rr)return json({ok:false,message:"Appointment reference is required."},400);
- const booking=await env.DB.prepare("SELECT sr.reference,sr.patient_user_id,sr.care_type,sr.status,p.user_id AS doctor_user_id FROM service_requests sr JOIN providers p ON p.id=sr.provider_id WHERE sr.reference=? AND p.user_id=? AND sr.status='confirmed' AND sr.care_type IN ('video','audio','in_person')").bind(rr,user.id).first();
+ const booking=await env.DB.prepare("SELECT sr.reference,sr.patient_user_id,sr.care_type,sr.status,p.user_id AS doctor_user_id FROM service_requests sr JOIN providers p ON p.id=sr.provider_id WHERE sr.reference=? AND p.user_id=? AND sr.status IN ('confirmed','completed') AND sr.care_type IN ('audio','in_person')").bind(rr,user.id).first();
  if(!booking)return json({ok:false,message:"Only your Admin-confirmed consultations can be documented."},404);
  if(booking.care_type==="audio"||booking.care_type==="in_person"){
   const summary=clean(b.summary,3000),advice=clean(b.advice,2000),follow=clean(b.followUp,500);
