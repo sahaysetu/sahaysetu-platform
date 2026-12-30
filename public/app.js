@@ -808,15 +808,19 @@ document.addEventListener('click',e=>{const nav=e.target.closest('[data-account-
 function doctorAppointmentJourneyMarkup(item){
  const events=Array.isArray(item.service_journey)?item.service_journey:[];
  const appointmentEvents=events.filter(e=>String(e.event_key||'').startsWith('admin_status:')||String(e.event_key||'').startsWith('appointment_rescheduled:')||['appointment_done','consultation_completed'].includes(e.event_key));
- const latest=appointmentEvents[appointmentEvents.length-1]||null,rescheduled=appointmentEvents.filter(e=>String(e.event_key||'').startsWith('appointment_rescheduled:')).at(-1)||null;
- const rejected=item.status==='rejected',done=item.status==='completed'||appointmentEvents.some(e=>['appointment_done','consultation_completed'].includes(e.event_key)),confirmed=['accepted','confirmed','completed'].includes(item.status),inClinic=item.care_type==='in_person',started=!!item.consultation_started_at;
- const decisionLabel=rejected?'Rejected':rescheduled&&(!latest||latest===rescheduled)?'Rescheduled':confirmed?'Confirmed':'Awaiting decision';
- const decisionNote=rejected?(latest?.note||'Your appointment request was not accepted.'):rescheduled?(rescheduled.note||'Your appointment has been rescheduled by Admin.'):confirmed?'Your appointment has been confirmed by SAHAYSETU Admin.':'Your appointment request is awaiting confirmation.';
+ const completionEvent=appointmentEvents.find(e=>['appointment_done','consultation_completed'].includes(e.event_key))||null;
+ const done=item.status==='completed'||!!completionEvent,latest=appointmentEvents[appointmentEvents.length-1]||null;
+ const rescheduleEvents=appointmentEvents.filter(e=>String(e.event_key||'').startsWith('appointment_rescheduled:'));
+ const rescheduledAfterCompletion=!!(done&&completionEvent&&rescheduleEvents.some(e=>String(e.created_at||'')>String(completionEvent.created_at||'')));
+ const rescheduled=done?null:(rescheduleEvents.at(-1)||null);
+ const rejected=item.status==='rejected',confirmed=['accepted','confirmed','completed'].includes(item.status)||done,inClinic=item.care_type==='in_person',started=!!item.consultation_started_at;
+ const decisionLabel=rejected?'Rejected':rescheduled?'Rescheduled':confirmed?'Confirmed':'Awaiting decision';
+ const decisionNote=rejected?(latest?.note||'Your appointment request was not accepted.'):rescheduled?(rescheduled.note||'Your appointment has been rescheduled by Admin.'):'Your appointment has been confirmed by SAHAYSETU Admin.';
  const stages=[
   {label:'Appointment Requested',state:'complete',time:item.created_at||'Request received',detail:'Your appointment request has been received.'},
   {label:decisionLabel,state:rejected?'current':confirmed?'complete':'current',time:latest?.created_at||(confirmed||rejected?'Decision recorded':'Awaiting confirmation'),detail:decisionNote},
   {label:item.receipt?'Payment Received':'Payment Pending',state:item.receipt?'complete':'upcoming',time:item.receipt?.paidAt||'Awaiting Admin confirmation',detail:item.receipt?'Payment confirmed by SAHAYSETU Admin. Your receipt is available below.':'Admin will confirm payment and issue your receipt.'},
-  {label:'Appointment Scheduled',state:confirmed?'complete':'upcoming',time:confirmed?(item.preferred_date||'Schedule confirmed'):'Awaiting confirmation',detail:inClinic?'Clinic: '+(item.clinic_name||'Details will be shared after confirmation')+(item.clinic_locality?' · '+item.clinic_locality:''):'Your teleconsultation date and time are confirmed.'},
+  {label:'Appointment Scheduled',state:confirmed?'complete':'upcoming',time:confirmed?(rescheduledAfterCompletion?'Completed before later reschedule entry':(item.preferred_date||'Schedule confirmed')):'Awaiting confirmation',detail:rescheduledAfterCompletion?'The consultation was already completed. The later reschedule entry does not change the completed appointment.':inClinic?'Clinic: '+(item.clinic_name||'Details will be shared after confirmation')+(item.clinic_locality?' · '+item.clinic_locality:''):'Your teleconsultation date and time are confirmed.'},
   ...(!inClinic?[{label:'Consultation in Progress',state:done?'complete':started?'current':'upcoming',time:started?(item.consultation_started_at||'Started'):'Upcoming',detail:'Your Doctor will connect with you for the video consultation.'}]:[]),
   {label:'Appointment Completed',state:done?'current':'upcoming',time:done?(appointmentEvents.find(e=>['appointment_done','consultation_completed'].includes(e.event_key))?.created_at||'Completed'):'Upcoming',detail:done?'Your consultation has been completed.':'This stage updates after your Doctor completes the consultation.'}
  ];
