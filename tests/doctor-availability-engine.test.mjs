@@ -160,7 +160,8 @@ test("clinic closure handling is scoped to OPD calculation and telemedicine uses
   const availabilityEnd = worker.indexOf('if(p==="/api/v1/account/provider/telemedicine-link"', availabilityStart);
   const route = worker.slice(availabilityStart, availabilityEnd);
   const videoStart = route.indexOf('if(mode==="video"){');
-  const clinicStart = route.indexOf('const weekday=new Date(date+"T12:00:00Z").getUTCDay();', videoStart);
+  const videoReturn = route.indexOf('return json({date,mode:"video",clinicId:null,slots,slotInventory:', videoStart);
+  const clinicStart = route.indexOf('const weekday=new Date(date+"T12:00:00Z").getUTCDay();', videoReturn);
   const videoRoute = route.slice(videoStart, clinicStart);
   assert.ok(videoStart >= 0 && clinicStart > videoStart);
   assert.doesNotMatch(videoRoute, /clinic_closures|calculateClinicOpdSlots/);
