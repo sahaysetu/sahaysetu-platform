@@ -36,12 +36,12 @@ test("published doctor clinic schedule is bookable without a duplicate clinic op
   ]);
 });
 
-test("clinic sessions still restrict doctor slots when configured for the weekday", () => {
+test("obsolete clinic sessions do not restrict the doctor's own published clinic availability", () => {
   const slots = calculateClinicOpdSlots({
     ...base,
     sessions: [{ clinic_id: "clinic-1", weekday: 1, start_time: "10:00", end_time: "11:00", slot_capacity: 2, is_active: 1 }],
   });
-  assert.deepEqual(slots, ["10:00", "10:30"]);
+  assert.deepEqual(slots, ["09:00", "09:30", "10:00", "10:30"]);
 });
 
 test("doctor schedule fallback still respects clinic closures and doctor blocked periods", () => {
