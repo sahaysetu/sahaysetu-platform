@@ -307,7 +307,7 @@ if(p==="/api/v1/doctors/availability"&&m==="GET"){
   return json({date,slots:[...new Set(slots)].sort(),message:slots.length?undefined:"No published slots are available for this date."});
  }
  const weekday=new Date(date+"T12:00:00Z").getUTCDay();
- const [doctor,clinic,affiliation,schedules,sessions,closures,exceptions,bookings]=await Promise.all([
+ const [doctor,clinic,affiliation,schedules,closures,exceptions,bookings]=await Promise.all([
   env.DB.prepare("SELECT id,provider_type,verification_status,is_active FROM providers WHERE id=?").bind(provider).first(),
   env.DB.prepare("SELECT id,is_active,is_verified FROM clinics WHERE id=?").bind(clinicId).first(),
   env.DB.prepare("SELECT provider_id,clinic_id,is_active,effective_from,effective_to FROM provider_clinics WHERE provider_id=? AND clinic_id=? AND is_active=1").bind(provider,clinicId).first(),
