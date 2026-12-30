@@ -532,7 +532,7 @@ test("telemedicine stale version rejection cannot revoke the previously valid pr
   const route = worker.slice(start, end);
   assert.match(route, /UPDATE telemedicine_record_versions SET revoked_at=datetime\('now'\)[\s\S]*?AND EXISTS\(SELECT 1 FROM telemedicine_record_versions WHERE request_ref=\? AND version=\? AND doctor_user_id=\? AND access_token_hash=\?\)/);
   assert.match(route, /INSERT INTO telemedicine_events[\s\S]*?access_token_hash=\?/);
-  assert.match(route, /if\(!\(results\[0\]\?\.meta\?\.changes>0\)\|\|!\(results\[1\]\?\.meta\?\.changes>0\)\)return json\([\s\S]*?,409\)/);
+  assert.match(route, /if\(!\(results\[0\]\?\.meta\?\.changes>0\)\|\|!\(results\[1\]\?\.meta\?\.changes>0\)\|\|!\(results\[7\]\?\.meta\?\.changes>0\)\)return json\([\s\S]*?,409\)/);
 });
 
 test("provider home-collection cancellation reconciles the diagnostic order even without a collection-job row", () => {
