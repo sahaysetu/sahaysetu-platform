@@ -22,8 +22,12 @@ const candidateRoutes = routeKeys(worker);
 const addedRoutes = [...candidateRoutes].filter((route) => !baselineRoutes.has(route)).sort();
 
 test("candidate Worker retains every explicit v112 route/method condition", () => {
-  const missing = [...baselineRoutes].filter((route) => !candidateRoutes.has(route));
-  assert.deepEqual(missing, [], "A deployed v112 route condition disappeared without an explicit replacement.");
+  const intentionallyRetired = new Set([
+    "GET /api/v1/admin/clinic-sessions",
+    "POST /api/v1/admin/clinic-sessions",
+  ]);
+  const missing = [...baselineRoutes].filter((route) => !candidateRoutes.has(route) && !intentionallyRetired.has(route));
+  assert.deepEqual(missing, [], "Only the explicitly retired Clinic OPD session routes may disappear.");
 });
 
 test("candidate-only route conditions are limited to the documented V2 lifecycle additions", () => {
@@ -93,16 +97,17 @@ test("candidate-only route conditions are limited to the documented V2 lifecycle
 test("changed Admin and Doctor lifecycle route families have named regression coverage", () => {
   const titles = [...allTestTitles(lifecycleTests), ...allTestTitles(securityTests), ...allTestTitles(feeTests)];
   const required = [
-    "clinic OPD session creation and actor audit are one atomic batch",
-    "Admin clinic OPD session editing is exposed and connected to the PATCH API",
-    "clinic OPD session edits cannot invalidate existing in-person appointments",
-    "clinic OPD session deactivation is audited and blocked while active appointments remain",
+    "retired Clinic OPD session creation route and table writes are absent",
+    "Admin clinic workspace has no obsolete OPD session editing controls or PATCH caller",
+    "in-person appointment safety is enforced by Doctor availability and clinic closures",
+    "clinic closures and Doctor exceptions remain appointment-safe scheduling safeguards",
     "clinic closure update and removal are Admin-gated, audited and appointment-safe",
     "Doctor exception update and removal are Admin-gated and protect existing appointments",
     "clinic closures and Doctor exceptions validate future calendar dates and valid time ranges",
     "clinic update checks the conditional write and only audits a changed clinic",
     "clinic verification and audit are atomic and only record a new verification",
     "appointment clinic reassignment is conditional on the previous clinic and atomically audited",
+    "clinic slots use Doctor-published clinic schedules and Doctor capacity",
     "privacy request list and review require Super Admin at the API boundary",
     "patient anonymisation, request completion and audit are committed in one D1 batch",
     "provider document decision and audit are atomic and conditional on pending status",
