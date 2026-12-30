@@ -416,9 +416,8 @@ test("patient-facing booking entry points replace the retired generic service-re
   assert.match(html, /Track your booking/);
   assert.ok(html.includes("<b>My Bookings</b>"));
   assert.ok(html.includes("<small>My bookings</small>"));
-  assert.ok(app.includes("<h2>Start a booking</h2>"));
-  assert.match(app, /data-patient-home-target="care">Find a Doctor/);
-  assert.match(app, /data-patient-home-target="diagnostics">Search Tests/);
+  assert.doesNotMatch(app, /<h2>Start a booking<\/h2>/);
+  assert.doesNotMatch(app, /patient-quick-actions/);
   assert.doesNotMatch(app, /data-patient-home-target="request"/);
   assert.match(app, /Total bookings/);
   assert.ok(app.includes('<span>▣</span>My Bookings'));
