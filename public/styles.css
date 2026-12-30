@@ -2543,3 +2543,7 @@ body.patient-account-active{overflow:hidden}
  .doctor-journey-stage:not(:last-child):before{left:14px;top:29px}
  .doctor-journey-state{grid-column:2;justify-self:start;margin-top:2px}
 }
+
+/* Consultation availability returned by the selected-date Doctor discovery filter. */
+.doctor-card-availability{display:block;margin-top:7px;padding:6px 8px;border-radius:7px;background:#eaf6f2;color:#145c52;font-size:.76rem;font-weight:700;line-height:1.35;text-align:left}
+.doctor-card-availability-note{display:block;margin-top:3px;color:#856404;font-size:.7rem;line-height:1.3;text-align:left}
