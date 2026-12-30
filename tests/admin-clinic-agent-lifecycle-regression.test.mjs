@@ -40,19 +40,13 @@ test("Admin Doctor availability opens the same shared Doctor availability engine
   assert.match(worker, /admin_doctor_schedule_exception_deleted/);
 });
 
-test("Admin clinic workspace loads and renders sessions, closures and Doctor exceptions", () => {
-  for (const endpoint of [
-    "/api/v1/admin/clinic-sessions",
-    "/api/v1/admin/clinic-closures",
-    "/api/v1/admin/doctor-exceptions"
-  ]) assert.ok(adminUi.includes(endpoint), "missing Admin data endpoint " + endpoint);
-
-  for (const control of [
-    "data-session-edit", "data-session-deactivate",
-    "data-closure-edit", "data-closure-remove"
-  ]) assert.ok(adminUi.includes(control), "missing lifecycle control " + control);
+test("Admin clinic workspace loads saved closures and Doctor exceptions while Doctor Availability owns scheduling", () => {
+  for (const endpoint of ["/api/v1/admin/clinic-closures", "/api/v1/admin/doctor-exceptions"]) assert.ok(adminUi.includes(endpoint));
+  assert.doesNotMatch(adminUi, /\/api\/v1\/admin\/clinic-sessions/);
+  assert.doesNotMatch(adminUi, /data-session-edit|data-session-deactivate/);
+  assert.match(adminUi, /id="adminAvailabilityDoctor"/);
+  assert.match(adminUi, /window\.DoctorAvailabilityAdminContext/);
 });
-
 test("Staff Admin is not shown Super Admin-only closure and Doctor-exception mutations", () => {
   assert.match(adminUi, /role==='super_admin'\?'<button type="button" data-closure-edit=/);
   assert.doesNotMatch(adminUi, /data-exception-edit=/);
@@ -63,21 +57,11 @@ test("Staff Admin is not shown Super Admin-only closure and Doctor-exception mut
   assert.match(exceptionUpdate, /requireAdmin\(true\)/);
 });
 
-test("Clinic OPD session edit and deactivation are appointment-conflict guarded and audited", () => {
-  const update = route('if(p==="/api/v1/admin/clinic-sessions"&&m==="PATCH")', 'if(p==="/api/v1/admin/clinic-sessions/deactivate"');
-  const deactivate = route('if(p==="/api/v1/admin/clinic-sessions/deactivate"', 'if(p==="/api/v1/admin/clinic-closures"&&m==="GET")');
-  assert.match(update, /requireAdmin\(true\)/);
-  assert.match(update, /EXISTS\(SELECT 1 FROM service_requests/);
-  assert.match(update, /NOT \(\(/);
-  assert.match(update, /clinic_opd_session_updated/);
-  assert.match(update, /await env\.DB\.batch\(/);
-  assert.match(deactivate, /NOT EXISTS\(SELECT 1 FROM service_requests/);
-  assert.match(deactivate, /clinic_opd_session_deactivated/);
-  assert.match(deactivate, /await env\.DB\.batch\(/);
-  assert.match(adminUi, /\/api\/v1\/admin\/clinic-sessions['"],\{method:'PATCH'/);
-  assert.match(adminUi, /\/api\/v1\/admin\/clinic-sessions\/deactivate/);
+test("retired Clinic OPD session edit and deactivation APIs are absent", () => {
+  assert.doesNotMatch(worker, /\/api\/v1\/admin\/clinic-sessions/);
+  assert.doesNotMatch(adminUi, /\/api\/v1\/admin\/clinic-sessions/);
+  assert.doesNotMatch(adminUi, /data-session-edit|data-session-deactivate/);
 });
-
 test("Creating a clinic closure or Doctor exception refreshes the saved-record list", () => {
   const closureCreate = adminUi.slice(adminUi.indexOf("const form=e.target.closest('#clinicClosureForm')"), adminUi.indexOf("const form=e.target.closest('#doctorExceptionForm')"));
   const exceptionCreate = adminUi.slice(adminUi.indexOf("const form=e.target.closest('#doctorExceptionForm')"), adminUi.indexOf("const form=e.target.closest('#newStaffForm')"));
