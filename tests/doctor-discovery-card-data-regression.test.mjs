@@ -17,7 +17,7 @@ test("doctor directory exposes the active Admin-managed teleconsultation fee and
   assert.ok(route.includes("pc.consultation_fee"));
 });
 
-test("Doctor discovery cards defer all consultation options and fees until Book appointment", () => {
+test("Doctor discovery cards show selected-date availability without exposing consultation fees or booking controls", () => {
   const start = app.indexOf("function renderDoctorCard(x,index){");
   const end = app.indexOf("function openDoctorBooking(", start);
   assert.ok(start >= 0 && end > start, "Doctor card renderer must exist");
@@ -25,6 +25,9 @@ test("Doctor discovery cards defer all consultation options and fees until Book 
   assert.ok(!card.includes("telemedicine_fee_paise"));
   assert.ok(!card.includes("Clinic Consultation"));
   assert.ok(!card.includes("doctor-card-fees"));
+  assert.ok(card.includes("Available on selected date:"));
+  assert.ok(card.includes("Teleconsultation"));
+  assert.ok(card.includes("In-clinic"));
   assert.ok(card.includes("Book appointment"));
   assert.ok(card.includes("Special interests"));
   assert.ok(!card.includes("doctor-card-clinic-count"));
