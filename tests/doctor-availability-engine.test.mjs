@@ -181,3 +181,15 @@ test("clinic availability query results stay aligned after the retired clinic se
   assert.match(clinicRoute, /bookings:bookings\.results\|\|\[\]/);
   assert.doesNotMatch(clinicRoute, /\bsessions\b/);
 });
+
+
+test("in-clinic booking submission aligns all seven availability query results after clinic sessions retirement", () => {
+  const worker = readFileSync(new URL("../src/worker.js", import.meta.url), "utf8");
+  const start = worker.indexOf('if(p==="/api/v1/requests"&&m==="POST"){');
+  const end = worker.indexOf('let appointmentFeePaise=null', start);
+  const route = worker.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(route, /const \[doctor,clinic,affiliation,schedules,closures,exceptions,bookings\]=await Promise\.all\(\[/);
+  assert.match(route, /bookings:bookings\.results\|\|\[\]/);
+  assert.doesNotMatch(route, /\bsessions\b/);
+});
