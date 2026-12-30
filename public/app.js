@@ -824,26 +824,30 @@ function doctorAppointmentJourneyMarkup(item){
  const events=Array.isArray(item.service_journey)?item.service_journey:[];
  const appointmentEvents=events.filter(e=>String(e.event_key||'').startsWith('admin_status:')||String(e.event_key||'').startsWith('appointment_rescheduled:')||['appointment_done','consultation_completed'].includes(e.event_key));
  const completionEvent=appointmentEvents.find(e=>['appointment_done','consultation_completed'].includes(e.event_key))||null;
- const done=item.status==='completed'||!!completionEvent,latest=appointmentEvents[appointmentEvents.length-1]||null;
+ const done=item.status==='completed'||!!completionEvent;
+ const latest=appointmentEvents[appointmentEvents.length-1]||null;
  const rescheduleEvents=appointmentEvents.filter(e=>String(e.event_key||'').startsWith('appointment_rescheduled:'));
- const rescheduledAfterCompletion=!!(done&&completionEvent&&rescheduleEvents.some(e=>String(e.created_at||'')>String(completionEvent.created_at||'')));
- const rescheduled=done?null:(rescheduleEvents.at(-1)||null);
- const rejected=item.status==='rejected',confirmed=['accepted','confirmed','completed'].includes(item.status)||done,inClinic=item.care_type==='in_person',started=!!item.consultation_started_at;
+ const latestIsReschedule=!!latest&&String(latest.event_key||'').startsWith('appointment_rescheduled:');
+ const rescheduled=latestIsReschedule?latest:null;
+ const rejected=item.status==='rejected';
+ const confirmed=['accepted','confirmed','completed'].includes(item.status)||done;
+ const inClinic=item.care_type==='in_person',started=!!item.consultation_started_at;
+ const paid=!!item.receiptAvailable;
  const decisionLabel=rejected?'Rejected':rescheduled?'Rescheduled':confirmed?'Confirmed':'Awaiting decision';
- const decisionNote=rejected?(latest?.note||'Your appointment request was not accepted.'):rescheduled?(rescheduled.note||'Your appointment has been rescheduled by Admin.'):'Your appointment has been confirmed by SAHAYSETU Admin.';
+ const decisionNote=rejected?(latest?.note||'Your appointment request was not accepted.'):rescheduled?(rescheduled.note||'Your appointment has been rescheduled by SAHAYSETU Admin.'):confirmed?(rescheduleEvents.length?'SAHAYSETU Admin confirmed the updated appointment.':'Your appointment has been confirmed by SAHAYSETU Admin.'):'Awaiting SAHAYSETU Admin coordination and decision.';
+ const scheduledAt=[item.preferred_date,item.preferred_time].filter(Boolean).join(' · ')||'Schedule details pending';
  const stages=[
   {label:'Appointment Requested',state:'complete',time:item.created_at||'Request received',detail:'Your appointment request has been received.'},
   {label:decisionLabel,state:rejected?'current':confirmed?'complete':'current',time:latest?.created_at||(confirmed||rejected?'Decision recorded':'Awaiting confirmation'),detail:decisionNote},
-  {label:item.receipt?'Payment Received':'Payment Pending',state:item.receipt?'complete':'upcoming',time:item.receipt?.paidAt||'Awaiting Admin confirmation',detail:item.receipt?'Payment confirmed by SAHAYSETU Admin. Your receipt is available below.':'Admin will confirm payment and issue your receipt.'},
-  {label:'Appointment Scheduled',state:confirmed?'complete':'upcoming',time:confirmed?(rescheduledAfterCompletion?'Completed before later reschedule entry':(item.preferred_date||'Schedule confirmed')):'Awaiting confirmation',detail:rescheduledAfterCompletion?'The consultation was already completed. The later reschedule entry does not change the completed appointment.':inClinic?'Clinic: '+(item.clinic_name||'Details will be shared after confirmation')+(item.clinic_locality?' · '+item.clinic_locality:''):'Your teleconsultation date and time are confirmed.'},
+  {label:paid?'Payment Received':'Payment Pending',state:paid?'complete':'upcoming',time:paid?(item.receiptIssuedAt||'Payment recorded'):'Awaiting Admin confirmation',detail:paid?'Payment confirmed by SAHAYSETU Admin. Your payment receipt is available below.':'Admin will confirm payment and issue your receipt.'},
+  {label:'Appointment Scheduled',state:confirmed?'complete':'upcoming',time:confirmed?scheduledAt:'Awaiting confirmation',detail:inClinic?'Clinic: '+(item.clinic_name||'Details will be shared after confirmation')+(item.clinic_locality?' · '+item.clinic_locality:''):'Your teleconsultation date and time are confirmed.'},
   ...(!inClinic?[{label:'Consultation in Progress',state:done?'complete':started?'current':'upcoming',time:started?(item.consultation_started_at||'Started'):'Upcoming',detail:'Your Doctor will connect with you for the video consultation.'}]:[]),
-  {label:'Appointment Completed',state:done?'current':'upcoming',time:done?(appointmentEvents.find(e=>['appointment_done','consultation_completed'].includes(e.event_key))?.created_at||'Completed'):'Upcoming',detail:done?'Your consultation has been completed.':'This stage updates after your Doctor completes the consultation.'}
+  {label:'Appointment Completed',state:done?'current':'upcoming',time:done?(completionEvent?.created_at||'Completed'):'Upcoming',detail:done?'Your consultation has been completed.':'This stage updates after your Doctor completes the consultation.'}
  ];
- if(done)stages[stages.length-1].state='current';
- if(rejected)for(const stage of stages.slice(2))stage.state='upcoming';
  const markup=stages.map(stage=>'<li class="doctor-journey-stage '+stage.state+'"><span class="doctor-journey-marker" aria-hidden="true">'+(stage.state==='complete'?'✓':stage.state==='current'?'●':'')+'</span><span class="doctor-journey-copy"><b>'+esc(stage.label)+'</b><small>'+esc(stage.time)+'</small><p>'+esc(stage.detail)+'</p></span><span class="doctor-journey-state">'+(stage.state==='complete'?'Completed':stage.state==='current'?'Current':'Upcoming')+'</span></li>').join('');
  const stageCount=stages.length+' stages';
- return '<section class="doctor-appointment-journey" aria-live="polite"><div class="doctor-journey-heading"><b>Appointment Journey</b><span>'+stages.filter(x=>x.state==='complete'||x.state==='current').length+' / '+stageCount+'</span></div><ol>'+markup+'</ol>'+(rescheduled?'<p class="doctor-journey-note"><strong>Rescheduling note:</strong> '+esc(rescheduled.note||'Please check your updated appointment date and time above.')+'</p>':'')+'</section>';
+ const rescheduleNote=rescheduleEvents.length?'<p class="doctor-journey-note"><strong>Rescheduling note:</strong> '+esc(rescheduleEvents[rescheduleEvents.length-1].note||'The appointment was rescheduled. The updated date and time are shown above.')+'</p>':'';
+ return '<section class="doctor-appointment-journey" aria-live="polite"><div class="doctor-journey-heading"><b>Appointment Journey</b><span>'+stages.filter(x=>x.state==='complete'||x.state==='current').length+' / '+stageCount+'</span></div><ol>'+markup+'</ol>'+rescheduleNote+'</section>';
 }
 function diagnosticProgressLabel(status){
  const labels={requested:'Awaiting confirmation',accepted:'Service Confirmed',confirmed:'Service Confirmed',agent_assigned:'Agent Assignment',en_route:'On the way',arrived:'Arrived',sample_collected:'Procedure done',sample_received:'Test going on at Diagnostic centre',sampling_done:'Procedure done',processing:'Test going on at Diagnostic centre',test_done:'Test going on at Diagnostic centre',report_ready:'Report Ready',completed:'Service complete',rejected:'Rejected',cancelled:'Cancelled'};
