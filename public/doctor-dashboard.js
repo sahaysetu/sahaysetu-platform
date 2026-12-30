@@ -627,7 +627,8 @@ async function signOut(){
  try{if(token)await fetch('/api/v1/auth/logout',{method:'POST',headers:{Authorization:'Bearer '+token},cache:'no-store'})}catch{}
  sessionStorage.removeItem(TOKEN_KEY);sessionStorage.removeItem(USER_KEY);
  window.sahaysetuAccountUser=null;window.accountUser=null;window.doctorSignOut=null;
- location.replace('/#join');
+ fetch('/?public_refresh='+Date.now(),{credentials:'omit',cache:'no-store'}).catch(()=>{});
+ location.replace('/#home');
 }
 async function boot(){
  if(busy)return;busy=true;
