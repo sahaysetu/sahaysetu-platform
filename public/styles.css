@@ -2661,3 +2661,55 @@ body.patient-account-active{overflow:hidden}
 .ss-action-feedback__next{color:#52636d;font-size:12px}
 @media(prefers-reduced-motion:no-preference){.ss-action-feedback{animation:ss-feedback-in .16s ease-out}@keyframes ss-feedback-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}}
 @media(max-width:640px){.ss-action-feedback-region{right:10px;bottom:10px;width:calc(100vw - 20px)}}
+
+/* Cross-device feedback placement: safe areas, short landscape viewports, zoom and long messages. */
+.ss-action-feedback-region{
+ box-sizing:border-box;
+ right:max(10px,env(safe-area-inset-right,0px));
+ bottom:max(10px,env(safe-area-inset-bottom,0px));
+ left:auto;
+ max-height:min(46vh,360px);
+ overflow-y:auto;
+ overscroll-behavior:contain;
+ scrollbar-width:thin;
+}
+.ss-action-feedback{
+ box-sizing:border-box;
+ width:100%;
+ max-width:100%;
+ max-height:min(42vh,320px);
+ overflow-wrap:anywhere;
+ word-break:normal;
+ white-space:normal;
+}
+.ss-action-feedback *{min-width:0;max-width:100%}
+@media(max-width:640px){
+ .ss-action-feedback-region{
+  right:max(10px,env(safe-area-inset-right,0px));
+  bottom:max(10px,env(safe-area-inset-bottom,0px));
+  left:max(10px,env(safe-area-inset-left,0px));
+  width:auto;
+  max-height:40dvh;
+ }
+ .ss-action-feedback{font-size:14px;line-height:1.5;padding:12px 14px;max-height:36dvh}
+}
+@media(orientation:landscape) and (max-height:520px){
+ .ss-action-feedback-region{
+  top:max(8px,env(safe-area-inset-top,0px));
+  bottom:auto;
+  max-height:calc(100dvh - 16px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
+ }
+ .ss-action-feedback{max-height:calc(100dvh - 32px);font-size:13px}
+}
+@media(min-width:641px){
+ .ss-action-feedback-region{
+  right:max(16px,env(safe-area-inset-right,0px));
+  bottom:max(16px,env(safe-area-inset-bottom,0px));
+  width:min(390px,calc(100vw - 32px));
+ }
+}
+@supports not (height:1dvh){
+ @media(max-width:640px){.ss-action-feedback-region{max-height:40vh}.ss-action-feedback{max-height:36vh}}
+ @media(orientation:landscape) and (max-height:520px){.ss-action-feedback-region{max-height:calc(100vh - 16px)}.ss-action-feedback{max-height:calc(100vh - 32px)}}
+}
+@media(prefers-reduced-motion:reduce){.ss-action-feedback{animation:none!important}}
