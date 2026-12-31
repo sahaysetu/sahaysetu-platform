@@ -42,14 +42,32 @@ async function handle(req,env){const u=new URL(req.url),p=u.pathname,m=req.metho
 if(p==="/api/v1/location/reverse"&&m==="GET"){
  const lat=Number(u.searchParams.get("lat")),lon=Number(u.searchParams.get("lon"));
  if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)return json({ok:false,message:"Valid GPS coordinates are required."},400);
- try{
-  const target="https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat="+encodeURIComponent(lat)+"&lon="+encodeURIComponent(lon)+"&zoom=18&addressdetails=1";
-  const response=await fetch(target,{headers:{Accept:"application/json","Accept-Language":"en","User-Agent":"SAHAYSETU-Preview/1.0"},cf:{cacheTtl:86400,cacheEverything:true}});
-  if(!response.ok)return json({ok:false,message:"Detailed locality lookup is temporarily unavailable."},502);
-  const data=await response.json(),a=data.address||{},area=a.neighbourhood||a.suburb||a.quarter||a.residential||a.hamlet||a.village||a.city_district||a.town||a.municipality||a.city||a.county||a.state_district||"",state=a.state||"";
-  const areaName=[area,state].filter(Boolean).filter((x,i,all)=>all.indexOf(x)===i).join(", ");
-  return new Response(JSON.stringify({ok:!!areaName,areaName,displayName:data.display_name||""}),{headers:{...H,"Cache-Control":"public, max-age=86400"}});
- }catch{return json({ok:false,message:"Detailed locality lookup is temporarily unavailable."},502);}
+ const headers={Accept:"application/json","Accept-Language":"en","User-Agent":"SAHAYSETU-Preview/1.0"};
+ const requests=[
+  fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat="+encodeURIComponent(lat)+"&lon="+encodeURIComponent(lon)+"&zoom=18&addressdetails=1",{headers,cf:{cacheTtl:86400,cacheEverything:true}}).then(async r=>r.ok?{provider:"nominatim",data:await r.json()}:null).catch(()=>null),
+  fetch("https://photon.komoot.io/reverse?lat="+encodeURIComponent(lat)+"&lon="+encodeURIComponent(lon)+"&lang=en",{headers:{Accept:"application/json"},cf:{cacheTtl:86400,cacheEverything:true}}).then(async r=>r.ok?{provider:"photon",data:await r.json()}:null).catch(()=>null)
+ ];
+ const results=(await Promise.all(requests)).filter(Boolean);
+ const candidates=[];
+ for(const result of results){
+  if(result.provider==="nominatim"){
+   const a=result.data.address||{};
+   for(const key of ["neighbourhood","suburb","quarter","residential","hamlet","village","city_district","town","municipality","city","county","state_district"]){
+    if(a[key])candidates.push({name:String(a[key]).trim(),rank:["neighbourhood","suburb","quarter","residential","hamlet","village"].includes(key)?3:["city_district","town","municipality"].includes(key)?2:1,source:"nominatim"});
+   }
+  }else{
+   const p=result.data.features?.[0]?.properties||{};
+   for(const key of ["locality","name","district","city","county"]){
+    if(p[key])candidates.push({name:String(p[key]).trim(),rank:key==="locality"||key==="name"?3:key==="district"?2:1,source:"photon"});
+   }
+  }
+ }
+ const state=results.map(r=>r.provider==="nominatim"?r.data.address?.state:r.data.features?.[0]?.properties?.state).find(Boolean)||"";
+ const unique=candidates.filter((x,i,all)=>x.name&&all.findIndex(y=>y.name.toLowerCase()===x.name.toLowerCase())===i);
+ unique.sort((a,b)=>b.rank-a.rank);
+ const area=unique[0]?.name||"";
+ const areaName=[area,state].filter(Boolean).filter((x,i,all)=>all.indexOf(x)===i).join(", ");
+ return new Response(JSON.stringify({ok:!!areaName,areaName,locality:area,state,displayName:results.find(r=>r.provider==="nominatim")?.data?.display_name||"",sources:results.map(r=>r.provider)}),{headers:{...H,"Cache-Control":"public, max-age=86400"}});
 }
 if(p.startsWith("/api/v1/location/pincode/")&&m==="GET"){
  const pin=p.slice("/api/v1/location/pincode/".length);
