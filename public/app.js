@@ -367,19 +367,27 @@ let sahaysetuDiscoveryLocation=readSahaysetuDiscoveryLocation();
 function currentSahaysetuDiscoveryLocation(){return sahaysetuDiscoveryLocation?{lat:sahaysetuDiscoveryLocation.lat,lon:sahaysetuDiscoveryLocation.lon,source:sahaysetuDiscoveryLocation.source,pincode:sahaysetuDiscoveryLocation.pincode||''}:null}
 function renderSahaysetuLocationBar(){const status=$('#sahaysetuLocationStatus'),detail=$('#sahaysetuLocationDetail'),clear=$('#sahaysetuClearLocation'),use=$('#sahaysetuUseLocation');if(!status)return;const value=sahaysetuDiscoveryLocation;if(!value){status.textContent='Location not selected';detail.textContent='Use GPS to prioritise nearby healthcare services. Without location access, normal discovery remains available.';clear.hidden=true;if(use){use.hidden=false;use.disabled=false;use.textContent='⌖ Use my current location';}return;}status.textContent=value.source==='gps'?(value.areaName||'Finding your area…'):'Using PIN code '+value.pincode;detail.textContent=value.source==='gps'?'Using your current location · Nearby services first, all other eligible services afterwards.':'Nearby eligible services first; all other available services remain visible.';clear.hidden=false;if(use){use.hidden=false;use.disabled=false;use.textContent='⌖ Update location';}}
 function saveSahaysetuDiscoveryLocation(value){const point=validDiscoveryPoint(value?.lat,value?.lon);if(!point)return false;sahaysetuDiscoveryLocation={...point,source:value.source==='gps'?'gps':'pincode',pincode:value.pincode||'',areaName:String(value.areaName||'').slice(0,120),accuracy:Number.isFinite(Number(value.accuracy))?Number(value.accuracy):null};try{sessionStorage.setItem(SAHAYSETU_DISCOVERY_LOCATION_KEY,JSON.stringify(sahaysetuDiscoveryLocation))}catch{}renderSahaysetuLocationBar();refreshSahaysetuLocationAwareResults();return true;}
+const sahaysetuGpsAreaRequests=new Map();
 async function resolveSahaysetuGpsArea(point){
- try{
-  const response=await fetch('/api/v1/location/reverse?lat='+encodeURIComponent(point.lat)+'&lon='+encodeURIComponent(point.lon),{headers:{Accept:'application/json'},cache:'force-cache'});
-  if(!response.ok)throw Error('Location name lookup unavailable');
-  const data=await response.json(),areaName=String(data.areaName||'').slice(0,120);
-  if(!data.ok||!areaName)throw Error('Detailed area name unavailable');
-  if(sahaysetuDiscoveryLocation&&sahaysetuDiscoveryLocation.source==='gps'&&sahaysetuDiscoveryLocation.lat===point.lat&&sahaysetuDiscoveryLocation.lon===point.lon){
-   sahaysetuDiscoveryLocation.areaName=areaName;
-   try{sessionStorage.setItem(SAHAYSETU_DISCOVERY_LOCATION_KEY,JSON.stringify(sahaysetuDiscoveryLocation))}catch{}
-   renderSahaysetuLocationBar();
-  }
-  return areaName;
- }catch{return '';}
+ const key=point.lat.toFixed(5)+','+point.lon.toFixed(5);
+ if(sahaysetuGpsAreaRequests.has(key))return sahaysetuGpsAreaRequests.get(key);
+ const pending=(async()=>{
+  try{
+   const response=await fetch('/api/v1/location/reverse?lat='+encodeURIComponent(point.lat)+'&lon='+encodeURIComponent(point.lon),{headers:{Accept:'application/json'},cache:'force-cache',signal:AbortSignal.timeout(6000)});
+   if(!response.ok)throw Error('Location name lookup unavailable');
+   const data=await response.json(),areaName=String(data.areaName||'').slice(0,120);
+   if(!data.ok||!areaName)throw Error('Detailed area name unavailable');
+   if(sahayasetuDiscoveryLocation&&sahayasetuDiscoveryLocation.source==='gps'&&sahayasetuDiscoveryLocation.lat===point.lat&&sahayasetuDiscoveryLocation.lon===point.lon){
+    sahaysetuDiscoveryLocation.areaName=areaName;
+    try{sessionStorage.setItem(SAHAYSETU_DISCOVERY_LOCATION_KEY,JSON.stringify(sahayasetuDiscoveryLocation))}catch{}
+    renderSahayasetuLocationBar();
+   }
+   return areaName;
+  }catch{return '';}
+  finally{sahaysetuGpsAreaRequests.delete(key);}
+ })();
+ sahaysetuGpsAreaRequests.set(key,pending);
+ return pending;
 }
 function clearSahaysetuDiscoveryLocation(){sahaysetuDiscoveryLocation=null;try{sessionStorage.removeItem(SAHAYSETU_DISCOVERY_LOCATION_KEY)}catch{}renderSahaysetuLocationBar();refreshSahaysetuLocationAwareResults();}
 function refreshSahaysetuLocationAwareResults(){if($('#doctorSearch'))loadDoctors();if($('#doctorClinicDirectory')&&clinicDirectoryItems.length)applyClinicDirectoryFilters();if($('#labSearch'))loadLabs();if($('#testSearch')&&(testSearchResultsActive||testOfferFilters.pincode||testOfferFilters.locality||sahaysetuDiscoveryLocation))compareTests();if(diagnosticDepartmentActive)applyDepartmentOfferFilters();}
