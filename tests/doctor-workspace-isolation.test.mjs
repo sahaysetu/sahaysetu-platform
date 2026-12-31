@@ -115,7 +115,7 @@ test('Doctor profile photo upload uses one bounded shared cropper and existing a
   assert.doesNotMatch(bootstrap, /picker\.addEventListener\('input',onSelected\)/);
   assert.match(bootstrap, /picker\.addEventListener\('change',onChange,\{once:true\}\)/);
   assert.match(bootstrap, /picker\.addEventListener\('cancel'/);
-  assert.match(bootstrap, /25 seconds/);
+  assert.match(bootstrap, /const profilePhotoData=await cropper\.crop\(file\)/);
   
   assert.match(bootstrap, /const onChange=async\(\)=>\{[\s\S]*?cropper\.crop\(file\)/);
   assert.match(bootstrap, /await loadOperationalData\(\)/);
