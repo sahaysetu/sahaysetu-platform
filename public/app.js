@@ -385,6 +385,7 @@ async function applyNearestDiagnosticPinFallback(rows,pin,getCandidatePins=row=>
   let nearest=Infinity;
   const direct=validDiscoveryPoint(candidate.row.branch_latitude??candidate.row.latitude??candidate.row.lat,candidate.row.branch_longitude??candidate.row.longitude??candidate.row.lon);
   if(direct)nearest=diagnosticHaversineKm(origin,direct);
+  for(const clinic of (Array.isArray(candidate.row.clinics)?candidate.row.clinics:[])){const point=validDiscoveryPoint(clinic.clinic_latitude??clinic.latitude,clinic.clinic_longitude??clinic.longitude);if(point)nearest=Math.min(nearest,diagnosticHaversineKm(origin,point));}
   for(const candidatePin of candidate.pins){const point=await lookupDiagnosticPinCoordinates(candidatePin);if(point)nearest=Math.min(nearest,diagnosticHaversineKm(origin,point));}
   const isExact=!!effectivePin&&candidate.pins.includes(effectivePin);
   if(isExact)return {...candidate.row,...(Number.isFinite(nearest)?{_distance:nearest}:{}),_location_match:'exact'};
