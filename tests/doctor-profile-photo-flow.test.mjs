@@ -7,7 +7,7 @@ const read = path => readFile(new URL(path, import.meta.url), 'utf8');
 test('Doctor profile photo has one delegated event owner and opens the native picker directly', async () => {
   const page = await read('../public/doctor-dashboard.html');
   const source = await read('../public/doctor-dashboard.js');
-  assert.match(page, /doctor-dashboard\.js\?v=admin-picker-parity-20261231-1/);
+  assert.match(page, /doctor-dashboard\.js\?v=admin-picker-diagnostics-20261231-2/);
   const renderStart = source.indexOf('function renderDoctorProfilePhoto(');
   const cropStart = source.indexOf('async function saveDoctorProfilePhoto(', renderStart);
   const render = source.slice(renderStart, cropStart);
@@ -15,7 +15,7 @@ test('Doctor profile photo has one delegated event owner and opens the native pi
   assert.match(source, /document\.addEventListener\('click',[\s\S]{0,500}data-doctor-profile-photo-upload/);
   assert.match(source, /picker\.accept='image\/\*'/);
   assert.doesNotMatch(source, /picker\.addEventListener\('input',onSelected\)/);
-  assert.match(source, /picker\.addEventListener\('change',onSelected,\{once:true\}\)/);
+  assert.match(source, /picker\.addEventListener\('change',onChange,\{once:true\}\)/);
   assert.match(source, /picker\.click\(\)/);
   assert.match(page, /profile-photo-upload\.js\?v=photo-crop-v6/);
   assert.match(source, /window\.SahaysetuProfilePhoto\.crop\(file\)/);
