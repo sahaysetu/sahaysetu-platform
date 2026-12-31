@@ -73,9 +73,9 @@ test("all diagnostic PIN filters use geographic distance and a 100 km radius", (
   assert.match(app, /applyNearestDiagnosticPinFallback\(services,filters\.pincode\)/);
   assert.match(app, /const pinResult=await filterTestOfferResults\(services\)/);
   assert.match(app, /const pinResult=await applyNearestDiagnosticPinFallback\(rows,pin\)/);
-  assert.match(app, /Nearby Diagnostic Centres within 100 km/);
-  assert.match(app, /Nearby test offers within 100 km/);
-  assert.match(app, /nearest eligible branch/);
+  assert.match(app, /nearby branches first; all other eligible branches follow/);
+  assert.match(app, /nearby branches first; all other eligible branches follow/);
+  assert.match(app, /all other eligible branches follow/);
 });
 
 test("nearest PIN lookup uses a same-origin Worker proxy compatible with the site's connect-src policy", () => {
@@ -97,7 +97,7 @@ test("doctor search and clinic directory use the same 100 km nearest PIN fallbac
   assert.match(app, /pinResult=await applyNearestDiagnosticPinFallback\(d\.items\|\|\[\],filters\.pincode,doctor=>Array\.isArray\(doctor\.clinics\)/);
   assert.match(app, /applyNearestDiagnosticPinFallback\(localityRows,filters\.pincode,clinic=>\[clinic\.pincode\]\)/);
   assert.match(app, /nearest clinic/);
-  assert.match(app, /within 100 km, nearest first/);
+  assert.match(app, /Other doctors beyond 100 km are included afterwards/);
 });
 
 test("patient GPS discovery is permitted by the Worker and remains opt-in in the homepage", () => {
@@ -136,4 +136,11 @@ test("location-aware discovery never hides otherwise available services outside 
   assert.match(app, /const outsideRows=scored\.filter\(x=>x&&x\._location_match==='outside_radius'\)/);
   assert.match(app, /const unmappedRows=scored\.filter\(x=>x&&x\._location_match==='location_unmapped'\)/);
   assert.match(app, /\.\.\.outsideRows,\.\.\.unmappedRows/);
+});
+
+
+test("unresolved location lookup retains every otherwise eligible result after exact matches", () => {
+  assert.match(app, /if\(!origin\)\{const exactRows=exact\.map/);
+  assert.match(app, /\.\.\.exactRows,\.\.\.remaining\.map/);
+  assert.match(app, /Location lookup is unavailable\. Exact matches appear first, followed by all other eligible clinics\./);
 });
