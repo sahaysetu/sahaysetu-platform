@@ -40,7 +40,7 @@ async function sign(secret,payload){const k=await crypto.subtle.importKey("raw",
 async function verify(req,env){try{if(!env.ADMIN_SECRET)return false;const t=(req.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");const [p,s]=t.split(".");if(!p||!s||await sign(env.ADMIN_SECRET,p)!==s)return false;const x=JSON.parse(new TextDecoder().decode(dec(p)));return x.role==="admin"&&x.exp>Date.now()}catch{return false}}
 async function handle(req,env){const u=new URL(req.url),p=u.pathname,m=req.method;if((m==="GET"||m==="HEAD")&&(p==="/app.js"||p==="/laboratory-dashboard.js")){const body=p==="/app.js"?APP_JS:LABORATORY_DASHBOARD_JS;return new Response(m==="HEAD"?null:body,{headers:{"Content-Type":"application/javascript; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"strict-origin-when-cross-origin"}})}if(req.headers.has("Origin")&&req.headers.get("Origin")!==u.origin)return json({ok:false,message:"Cross-origin request blocked."},403);if(m==="OPTIONS")return new Response(null,{status:204,headers:{Allow:"GET, POST, PATCH, DELETE, OPTIONS"}});
 if(p==="/api/v1/location/reverse"&&m==="GET"){
- const lat=Number(url.searchParams.get("lat")),lon=Number(url.searchParams.get("lon"));
+ const lat=Number(u.searchParams.get("lat")),lon=Number(u.searchParams.get("lon"));
  if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)return json({ok:false,message:"Valid GPS coordinates are required."},400);
  try{
   const target="https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat="+encodeURIComponent(lat)+"&lon="+encodeURIComponent(lon)+"&zoom=15&addressdetails=1";
