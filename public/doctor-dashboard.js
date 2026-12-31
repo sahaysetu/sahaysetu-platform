@@ -568,22 +568,22 @@ async function saveDoctorProfilePhoto(button,remove=false){
   }catch(error){status.textContent='Photo could not be removed: '+error.message;button.disabled=false;}
   return;
  }
- // Keep the native file input mounted until the selected file has been read.
- // Some Android document providers dispatch input/change after the chooser closes;
- // removing the element immediately can discard the selected File on some builds.
+ // Match the working Admin picker lifecycle: process only the native change event.
+ // Android may dispatch input before the document provider has finished supplying the File.
  const picker=document.createElement('input');
- picker.type='file';picker.accept='image/*';picker.setAttribute('aria-label','Choose Doctor profile photo');
- picker.style.cssText='position:fixed;left:-10000px;top:0;width:1px;height:1px;opacity:0;z-index:-1';
+ picker.type='file';picker.accept='image/*';picker.hidden=true;
  document.body.append(picker);
- let finished=false,processing=false;
- const cleanup=()=>{picker.removeEventListener('input',onSelected);picker.removeEventListener('change',onSelected);picker.remove();};
+ let finished=false;
+ const cleanup=()=>{picker.removeEventListener('change',onSelected);picker.remove();};
  const onSelected=async()=>{
-  if(finished||processing)return;
-  const file=picker.files&&picker.files[0];
-  if(!file)return;
-  processing=true;finished=true;
+  if(finished)return;
+  finished=true;
+  const file=picker.files?.[0]||null;
+  cleanup();
+  if(!file){status.textContent='No photo was selected.';return;}
   status.textContent='Photo selected. Preparing the crop editor…';
   try{
+   if(!window.SahaysetuProfilePhoto?.crop)throw Error('The shared photo editor did not load. Refresh the page and try again.');
    const profilePhotoData=await window.SahaysetuProfilePhoto.crop(file);
    if(!profilePhotoData){status.textContent='Photo editing cancelled.';return;}
    button.disabled=true;status.textContent='Saving cropped photo…';
@@ -594,12 +594,10 @@ async function saveDoctorProfilePhoto(button,remove=false){
   }catch(error){
    status.textContent='Photo could not be processed: '+(error.message||'Please choose another image.');
    button.disabled=false;
-  }finally{cleanup();}
+  }
  };
- picker.addEventListener('input',onSelected);
- picker.addEventListener('change',onSelected);
+ picker.addEventListener('change',onSelected,{once:true});
  try{
-  // click() is the most compatible path for Android Chrome's document providers.
   picker.click();
   status.textContent='Choose a photo. The crop editor will open when selection returns.';
  }catch(error){
