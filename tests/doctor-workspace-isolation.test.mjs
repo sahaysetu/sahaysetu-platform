@@ -111,7 +111,7 @@ test('Doctor profile photo upload uses one bounded shared cropper and existing a
   assert.match(bootstrap, /window\.SahaysetuProfilePhoto\.crop\(file\)/);
   assert.match(bootstrap, /\/api\/v1\/account\/provider\/profile-photo/);
   assert.match(bootstrap, /profile_photo_data\|\|provider\?\.profile_photo_url/);
-  assert.match(bootstrap, /const picker=document\.createElement\('input'\);[\s\S]*?picker\.style\.cssText=/);
+  assert.match(bootstrap, /const picker=document\.createElement\('input'\);[\s\S]*?picker\.hidden=true/);
   assert.doesNotMatch(bootstrap, /picker\.addEventListener\('input',onSelected\)/);
   assert.match(bootstrap, /picker\.addEventListener\('change',onSelected,\{once:true\}\)/);
   
