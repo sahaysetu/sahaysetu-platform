@@ -66,7 +66,7 @@ test("department offer PIN filter keeps six-digit validation and uses shared nea
 test("all diagnostic PIN filters use geographic distance and a 100 km radius", () => {
   assert.match(app, /const NEARBY_PIN_RADIUS_KM=100/);
   assert.match(app, /async function lookupDiagnosticPinCoordinates\(pin\)/);
-  assert.match(app, /https:\/\/pincodeindia\.net\.in\/api\/pincode\//);
+  assert.match(app, /fetch\('\/api\/v1\/location\/pincode\/'\+encodeURIComponent\(key\)/);
   assert.match(app, /function diagnosticHaversineKm\(a,b\)/);
   assert.match(app, /nearest<=NEARBY_PIN_RADIUS_KM/);
   assert.match(app, /sort\(\(x,y\)=>x\._distance-y\._distance\)/);
