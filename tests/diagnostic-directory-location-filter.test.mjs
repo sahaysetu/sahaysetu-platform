@@ -114,7 +114,7 @@ test("PIN coordinate route validates six digits and shared discovery puts exact 
   assert.match(app, /const NEARBY_PIN_RADIUS_KM=100/);
   assert.match(app, /_location_match:'exact'/);
   assert.match(app, /_location_match:'nearby'/);
-  assert.ok(app.includes('[...exactRows,...nearbyRows]'));
+  assert.ok(app.includes('const rowsOut=effectivePin?[...exactRows,...nearbyRows,...remoteRows]'));
   assert.match(app, /currentSahaysetuDiscoveryLocation/);
 });
 
