@@ -61,3 +61,12 @@ test("test price comparison uses optional PIN and locality filters instead of ge
   assert.match(app, /if\(q.length<2&&!testOfferFilters.pincode&&!testOfferFilters.locality\)/);
   assert.match(app, /testOfferFilterMessage.*compareTests\(\);/);
 });
+
+test("department offer filters accept a real six-digit PIN and compare exact branch PIN", () => {
+  const start = app.indexOf("async function applyDepartmentOfferFilters()");
+  const end = app.indexOf("async function selectDiagnosticDepartmentTest", start);
+  assert.ok(start >= 0 && end > start);
+  const handler = app.slice(start, end);
+  assert.ok(handler.includes(String.raw`if(pin&&!/^\d{6}$/.test(pin))`));
+  assert.match(handler, /if\(pin&&pincode!==pin\)return false/);
+});
