@@ -68,7 +68,7 @@ test("all diagnostic PIN filters use geographic distance and a 100 km radius", (
   assert.match(app, /async function lookupDiagnosticPinCoordinates\(pin\)/);
   assert.match(app, /https:\/\/pincodeindia\.net\.in\/api\/pincode\//);
   assert.match(app, /function diagnosticHaversineKm\(a,b\)/);
-  assert.match(app, /distance<=NEARBY_PIN_RADIUS_KM/);
+  assert.match(app, /nearest<=NEARBY_PIN_RADIUS_KM/);
   assert.match(app, /sort\(\(x,y\)=>x\._distance-y\._distance\)/);
   assert.match(app, /applyNearestDiagnosticPinFallback\(services,filters\.pincode\)/);
   assert.match(app, /const pinResult=await filterTestOfferResults\(services\)/);
