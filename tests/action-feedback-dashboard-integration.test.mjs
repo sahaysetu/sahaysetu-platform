@@ -26,3 +26,16 @@ test('embedded customer and laboratory assets exactly match their public source 
   assert.equal(JSON.parse(appLiteral), publicApp);
   assert.equal(JSON.parse(labLiteral), laboratory);
 });
+
+test('feedback remains readable and reachable on narrow, notched and short landscape viewports', async () => {
+  const css = await read('../public/styles.css');
+  assert.match(css, /env\(safe-area-inset-right/);
+  assert.match(css, /env\(safe-area-inset-bottom/);
+  assert.match(css, /env\(safe-area-inset-left/);
+  assert.match(css, /orientation:landscape\) and \(max-height:520px\)/);
+  assert.match(css, /max-height:min\(40dvh/);
+  assert.match(css, /overflow-y:auto/);
+  assert.match(css, /overflow-wrap:anywhere/);
+  assert.match(css, /prefers-reduced-motion:reduce/);
+  assert.match(css, /@supports not \(height:1dvh\)/);
+});
