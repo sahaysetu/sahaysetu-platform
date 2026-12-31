@@ -77,3 +77,26 @@ test("all diagnostic PIN filters use geographic distance and a 100 km radius", (
   assert.match(app, /Nearby test offers within 100 km/);
   assert.match(app, /nearest eligible branch/);
 });
+
+test("nearest PIN lookup uses a same-origin Worker proxy compatible with the site's connect-src policy", () => {
+  const worker = readFileSync(new URL("../src/worker.js", import.meta.url), "utf8");
+  assert.match(app, /fetch\('\/api\/v1\/location\/pincode\/'\+encodeURIComponent\(key\)/);
+  assert.doesNotMatch(app, /fetch\('https:\/\/pincodeindia\.net\.in/);
+  assert.match(worker, /if\(p\.startsWith\("\/api\/v1\/location\/pincode\/"\)&&m==="GET"\)/);
+  assert.match(worker, /https:\/\/pincodeindia\.net\.in\/api\/pincode\//);
+  assert.match(worker, /https:\/\/api\.pincodeapi\.in\/api\/v1\/pincode\//);
+  assert.match(worker, /Cache-Control":"public, max-age=86400/);
+});
+
+test("nearby fallback geocodes candidate branch PINs when branch coordinates are not stored", () => {
+  assert.match(app, /async function applyNearestDiagnosticPinFallback\(rows,pin,getCandidatePins=row=>\[row\.branch_pincode\]\)/);
+  assert.match(app, /for\(const candidatePin of candidate\.pins\)/);
+  assert.match(app, /distance<=NEARBY_PIN_RADIUS_KM/);
+});
+
+test("doctor search and clinic directory use the same 100 km nearest PIN fallback", () => {
+  assert.match(app, /pinResult=await applyNearestDiagnosticPinFallback\(d\.items\|\|\[\],filters\.pincode,doctor=>Array\.isArray\(doctor\.clinics\)/);
+  assert.match(app, /applyNearestDiagnosticPinFallback\(localityRows,filters\.pincode,clinic=>\[clinic\.pincode\]\)/);
+  assert.match(app, /nearest clinic/);
+  assert.match(app, /within 100 km, nearest first/);
+});
