@@ -40,10 +40,10 @@ test('Doctor profile photo uses one delegated click path and a native mobile pic
   assert.ok(doctor.includes('picker.click()'));
   assert.ok(doctor.includes("picker.addEventListener('change',onChange,{once:true})"));
   assert.ok(doctor.includes("Photo received ("));
-  assert.ok(doctor.includes('cropper.crop(file)'));
+  assert.ok(doctor.includes('cropper.crop(file,message=>{status.textContent=message;})'));
   assert.ok(doctor.includes('/api/v1/account/provider/profile-photo'));
   assert.equal(doctor.includes('Choose profile photo'),false,'The redundant custom source dialog must stay removed');
-  assert.ok(html.includes('profile-photo-upload.js?v=photo-crop-v3'),'Doctor page must load the shared crop editor');
+  assert.ok(html.includes('profile-photo-upload.js?v=photo-crop-v4'),'Doctor page must load the shared crop editor');
 });
 test('Doctor photo endpoint resolves linked ID or matching account email without relaxing Doctor authorization', async () => {
   const worker = await read('../src/worker.js');
