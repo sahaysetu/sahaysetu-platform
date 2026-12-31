@@ -9,7 +9,7 @@ test('Doctor profile photo has one delegated event owner and opens the native pi
   const source = await read('../public/doctor-dashboard.js');
   assert.match(page, /doctor-dashboard\.js\?v=shared-photo-crop-20261230-1/);
   const renderStart = source.indexOf('function renderDoctorProfilePhoto(');
-  const cropStart = source.indexOf('async function cropDoctorWorkspacePhoto(', renderStart);
+  const cropStart = source.indexOf('async function saveDoctorProfilePhoto(', renderStart);
   const render = source.slice(renderStart, cropStart);
   assert.doesNotMatch(render, /addEventListener\(['"]click['"]/);
   assert.match(source, /document\.addEventListener\('click',[\s\S]{0,500}data-doctor-profile-photo-upload/);
