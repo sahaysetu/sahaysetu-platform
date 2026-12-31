@@ -553,41 +553,6 @@ function renderDoctorProfilePhoto(provider){
  const initials=String(provider?.name||'Doctor').trim().split(/\\s+/).map(x=>x[0]||'').slice(0,2).join('').toUpperCase();
  host.innerHTML='<div class="doctor-profile-photo-editor"><div class="doctor-profile-photo-current">'+(photo?'<img src="'+escapeHtml(photo)+'" alt="Doctor profile photo">':'<span aria-hidden="true">'+escapeHtml(initials||'DR')+'</span>')+'</div><div class="doctor-profile-photo-copy"><b>Profile photo</b><p>Upload or replace the photo shown on your public Doctor profile and appointment cards. Your photo is cropped and compressed before saving.</p><div class="doctor-profile-photo-actions"><button type="button" class="btn primary small" data-doctor-profile-photo-upload>'+(photo?'Change photo':'Upload photo')+'</button>'+(photo?'<button type="button" class="btn light small" data-doctor-profile-photo-remove>Remove photo</button>':'')+'</div><p class="doctor-profile-photo-status" data-doctor-profile-photo-status role="status"></p></div></div>';
 }
-async function cropDoctorWorkspacePhoto(file){
- if(!file||(!file.type.startsWith('image/')&&!/\\.(jpe?g|png|webp|gif|heic|heif)$/i.test(file.name||'')))throw Error('The selected file is not a supported image. Please choose a JPG, PNG or WebP photo.');
- if(file.size>12*1024*1024)throw Error('Original photo must be 12 MB or smaller.');
- let img;
- try{
-  if(typeof createImageBitmap==='function')img=await createImageBitmap(file);
- }catch(_){}
- if(!img){
-  img=await new Promise((resolve,reject)=>{
-   const image=new Image(),url=URL.createObjectURL(file),timer=setTimeout(()=>{URL.revokeObjectURL(url);reject(Error('Photo loading timed out. Please choose a JPG or PNG image and try again.'))},15000);
-   image.onload=()=>{clearTimeout(timer);URL.revokeObjectURL(url);resolve(image)};
-   image.onerror=()=>{clearTimeout(timer);URL.revokeObjectURL(url);reject(Error('This image format could not be opened. Please choose a JPG or PNG image.'))};
-   image.src=url;
-  });
- }
- if(!img||!img.width||!img.height)throw Error('The selected photo has no readable image data. Please choose another photo.');
- return new Promise(resolve=>{
-  let zoom=1,rotation=0,offsetX=0,offsetY=0,drag=null;
-  const modal=document.createElement('div');modal.className='doctor-own-photo-modal';modal.style.cssText='position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:14px;background:#102a36cc;font:16px system-ui;color:#173d50';
-  modal.innerHTML='<section style="background:#fff;width:min(100%,460px);max-height:96dvh;overflow:auto;border-radius:18px;padding:20px;box-shadow:0 20px 70px #0005"><h2 style="margin:0 0 8px">Position profile photo</h2><p style="color:#526773;margin:6px 0 14px">Drag to move the image. Zoom to frame your face. The circle shows how it appears on patient cards.</p><div class="doctor-own-photo-stage" style="width:min(80vw,320px);height:min(80vw,320px);margin:14px auto;overflow:hidden;touch-action:none;border:2px solid #16877f;border-radius:12px;position:relative;background:#edf4f5"><canvas width="512" height="512" style="width:100%;height:100%;display:block"></canvas><div style="position:absolute;inset:0;border:2px dashed #fff;border-radius:50%;pointer-events:none;box-shadow:0 0 0 100vmax #0002"></div></div><div style="display:flex;align-items:center;gap:10px;margin:12px 0"><label style="flex:1">Zoom <input class="doctor-own-photo-zoom" type="range" min="1" max="3" step=".01" value="1" style="width:100%"></label><button type="button" class="doctor-own-photo-rotate">Rotate 90°</button></div><p class="doctor-own-photo-status" role="status" style="min-height:20px;color:#a22"></p><div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap"><button type="button" class="doctor-own-photo-cancel">Cancel</button><button type="button" class="doctor-own-photo-reset">Reset position</button><button type="button" class="doctor-own-photo-save" style="background:#16877f;color:#fff">Save cropped photo</button></div></section>';
-  document.body.append(modal);
-  const canvas=modal.querySelector('canvas'),ctx=canvas.getContext('2d'),stage=modal.querySelector('.doctor-own-photo-stage'),slider=modal.querySelector('.doctor-own-photo-zoom'),status=modal.querySelector('.doctor-own-photo-status');
-  function draw(){ctx.clearRect(0,0,512,512);ctx.fillStyle='#fff';ctx.fillRect(0,0,512,512);ctx.save();ctx.translate(256+offsetX,256+offsetY);ctx.rotate(rotation*Math.PI/180);const scale=Math.max(512/img.width,512/img.height)*zoom;ctx.drawImage(img,-img.width*scale/2,-img.height*scale/2,img.width*scale,img.height*scale);ctx.restore()}
-  function finish(value){modal.remove();resolve(value)}
-  stage.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,ox:offsetX,oy:offsetY};stage.setPointerCapture(e.pointerId)});
-  stage.addEventListener('pointermove',e=>{if(!drag)return;const r=stage.getBoundingClientRect();offsetX=drag.ox+(e.clientX-drag.x)*512/r.width;offsetY=drag.oy+(e.clientY-drag.y)*512/r.height;draw()});
-  stage.addEventListener('pointerup',()=>drag=null);stage.addEventListener('pointercancel',()=>drag=null);
-  slider.addEventListener('input',()=>{zoom=Number(slider.value);draw()});
-  modal.querySelector('.doctor-own-photo-rotate').onclick=()=>{rotation=(rotation+90)%360;offsetX=0;offsetY=0;draw()};
-  modal.querySelector('.doctor-own-photo-reset').onclick=()=>{zoom=1;rotation=0;offsetX=0;offsetY=0;slider.value='1';draw()};
-  modal.querySelector('.doctor-own-photo-cancel').onclick=()=>finish(null);
-  modal.querySelector('.doctor-own-photo-save').onclick=async e=>{const btn=e.currentTarget;btn.disabled=true;status.textContent='Compressing cropped photo…';try{let blob=null;for(let quality=.86;quality>=.3;quality-=.07){blob=await new Promise(r=>canvas.toBlob(r,'image/jpeg',quality));if(blob&&blob.size<=40000)break}if(!blob||blob.size>40000)throw Error('Could not compress photo under 40 KB. Choose another image.');const data=await new Promise((r,j)=>{const reader=new FileReader();reader.onload=()=>r(reader.result);reader.onerror=()=>j(Error('Cropped photo could not be read.'));reader.readAsDataURL(blob)});finish(data)}catch(error){status.textContent=error.message;btn.disabled=false}};
-  draw();
- });
-}
 async function saveDoctorProfilePhoto(button,remove=false){
  const host=$('#doctorProfilePhotoControl');
  const status=host?.querySelector('[data-doctor-profile-photo-status]');
