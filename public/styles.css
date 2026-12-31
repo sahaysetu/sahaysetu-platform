@@ -2713,3 +2713,12 @@ body.patient-account-active{overflow:hidden}
  @media(orientation:landscape) and (max-height:520px){.ss-action-feedback-region{max-height:calc(100vh - 16px)}.ss-action-feedback{max-height:calc(100vh - 32px)}}
 }
 @media(prefers-reduced-motion:reduce){.ss-action-feedback{animation:none!important}}
+
+
+/* Test price comparison filters mirror the Diagnostic Centre directory filter interaction. */
+.test-offer-search{display:flex;align-items:center;gap:10px;flex-wrap:nowrap}
+.test-offer-search input{flex:1 1 auto;min-width:0}
+.test-offer-search .btn{flex:0 0 auto;white-space:nowrap}
+.test-offer-filter-toggle{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.test-offer-filter-panel{margin:0 0 14px}
+@media(max-width:520px){.test-offer-search{flex-wrap:wrap}.test-offer-search input{flex:1 1 100%;width:100%}.test-offer-search .btn{flex:1 1 auto}}
