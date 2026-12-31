@@ -43,15 +43,19 @@ test("Diagnostic Centre cards collect branch PIN and locality and filter styling
   assert.match(css, /\.lab-filter-fields\{grid-template-columns:1fr\}/);
 });
 
-test("diagnostic location panel safely handles a detached comparison target", () => {
-  const start = app.indexOf("function ensureDiagnosticLocationPanel(target)");
-  const end = app.indexOf("async function compareTests()", start);
-  assert.ok(start >= 0 && end > start);
-  const helper = app.slice(start, end);
-  assert.ok(helper.includes("const originalParent=target?.parentNode"));
-  assert.ok(helper.includes("document.documentElement.contains(originalParent)"));
-  assert.ok(helper.includes("const container=liveParent||document.querySelector('#compare-tests')"));
-  assert.ok(helper.includes("if(!container||!document.documentElement.contains(container))return null"));
-  assert.ok(helper.includes("container.insertBefore(panel,liveParent?target:null)"));
-  assert.ok(!helper.includes("target.parentNode.insertBefore"));
+test("test price comparison uses optional PIN and locality filters instead of geolocation", () => {
+  const search = html.slice(html.indexOf('class="search test-offer-search"'), html.indexOf('id="featuredTestOffers"'));
+  assert.match(search, /id="testOfferFilterToggle"/);
+  assert.match(search, /id="testOfferFilterPanel" hidden/);
+  assert.match(search, /id="testOfferFilterPincode"[^>]*maxlength="6"/);
+  assert.match(search, /id="testOfferFilterLocality"/);
+  assert.match(search, /id="testOfferFilterClear"/);
+  assert.match(search, /id="testOfferFilterApply"/);
+  assert.match(app, /function filterTestOfferResults\(items\)/);
+  assert.match(app, /item\.branch_pincode/);
+  assert.match(app, /item\.branch_locality\|\|item\.locality/);
+  assert.match(app, /testOfferFilterApply.*addEventListener\('click'/);
+  assert.match(app, /testOfferFilterClear.*addEventListener\('click'/);
+  assert.doesNotMatch(app, /navigator\.geolocation/);
+  assert.doesNotMatch(app, /diagnosticLocationPanel/);
 });
