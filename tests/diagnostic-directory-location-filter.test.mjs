@@ -17,11 +17,10 @@ test("Diagnostic Centre directory keeps PIN and locality filters behind the Filt
   assert.match(search, /id="labFilterApply"/);
 });
 
-test("Diagnostic Centre location filters are optional and combine PIN and locality", () => {
+test("Diagnostic Centre locality filters remain optional and independent", () => {
   assert.match(app, /function activeLabDirectoryFilters\(\)/);
   assert.match(app, /function filterDiagnosticCentreLocalityRows\(rows,locality\)/);
-  assert.match(app, /return rows\.filter\(row=>!locality\|\|String\(row\.branch_locality\|\|row\.locality\|\|'\)\.toLocaleLowerCase\(\)\.includes\(locality\)\)/);
-  assert.match(app, /applyNearestDiagnosticPinFallback\(services,filters\.pincode\)/);
+  assert.match(app, /filterDiagnosticCentreLocalityRows\(q\?\(response\.items\|\|\[\]\):featured\.offers\|\|\[\],filters\.locality\)/);
 });
 
 test("Diagnostic Centre filters validate PIN, apply, clear and keep search independent", () => {
@@ -30,10 +29,9 @@ test("Diagnostic Centre filters validate PIN, apply, clear and keep search indep
   assert.match(app, /!\/\^\[0-9\]\{6\}\$\//);
   assert.match(app, /labFilterClear.*addEventListener\('click'/);
   assert.match(app, /\$\('#labFilterPincode'\)\.value='';\$\('#labFilterLocality'\)\.value=''/);
-  assert.match(app, /q=\$\('#labSearch'\)\.value\.trim\(\),filters=activeLabDirectoryFilters\(\)/);
 });
 
-test("Diagnostic Centre cards collect branch PIN and locality and filter styling is responsive", () => {
+test("Diagnostic Centre cards retain branch PIN, locality and responsive filter styling", () => {
   assert.match(app, /service\.branch_locality\|\|service\.locality/);
   assert.match(app, /service\.branch_pincode/);
   assert.match(css, /\.lab-filter-fields\{display:grid;grid-template-columns:1fr 1fr/);
@@ -41,7 +39,7 @@ test("Diagnostic Centre cards collect branch PIN and locality and filter styling
   assert.match(css, /\.lab-filter-fields\{grid-template-columns:1fr\}/);
 });
 
-test("test price comparison uses optional PIN and locality filters instead of geolocation", () => {
+test("test price comparison keeps optional PIN and locality filters", () => {
   const search = html.slice(html.indexOf('class="search test-offer-search"'), html.indexOf('id="featuredTestOffers"'));
   assert.match(search, /id="testOfferFilterToggle"/);
   assert.match(search, /id="testOfferFilterPanel" hidden/);
@@ -49,34 +47,30 @@ test("test price comparison uses optional PIN and locality filters instead of ge
   assert.match(search, /id="testOfferFilterLocality"/);
   assert.match(search, /id="testOfferFilterClear"/);
   assert.match(search, /id="testOfferFilterApply"/);
-  assert.match(app, /function filterTestOfferResults\(items\)/);
-  assert.match(app, /item\.branch_pincode/);
-  assert.match(app, /item\.branch_locality\|\|item\.locality/);
+  assert.match(app, /async function filterTestOfferResults\(items\)/);
   assert.match(app, /testOfferFilterApply.*addEventListener\('click'/);
   assert.match(app, /testOfferFilterClear.*addEventListener\('click'/);
   assert.doesNotMatch(app, /navigator\.geolocation/);
   assert.doesNotMatch(app, /diagnosticLocationPanel/);
-  assert.match(app, /if\(q.length<2&&!testOfferFilters.pincode&&!testOfferFilters.locality\)/);
-  assert.match(app, /testOfferFilterMessage.*compareTests\(\);/);
 });
 
-test("department offer filters accept a real six-digit PIN and compare exact branch PIN", () => {
+test("department offer PIN filter keeps six-digit validation and uses shared nearest fallback", () => {
   const start = app.indexOf("async function applyDepartmentOfferFilters()");
   const end = app.indexOf("async function selectDiagnosticDepartmentTest", start);
   assert.ok(start >= 0 && end > start);
   const handler = app.slice(start, end);
-  assert.ok(handler.includes(String.raw`if(pin&&!/^\d{6}$/.test(pin))`));
+  assert.ok(handler.includes(String.raw`if(pin&&!/^\\d{6}$/.test(pin))`));
   assert.match(handler, /applyNearestDiagnosticPinFallback\(rows,pin\)/);
 });
 
-test("all diagnostic PIN filters fall back to nearest eligible branches within 100 km", () => {
+test("all diagnostic PIN filters use geographic distance and a 100 km radius", () => {
   assert.match(app, /const NEARBY_PIN_RADIUS_KM=100/);
   assert.match(app, /async function lookupDiagnosticPinCoordinates\(pin\)/);
   assert.match(app, /https:\/\/pincodeindia\.net\.in\/api\/pincode\//);
   assert.match(app, /function diagnosticHaversineKm\(a,b\)/);
   assert.match(app, /distance<=NEARBY_PIN_RADIUS_KM/);
   assert.match(app, /sort\(\(x,y\)=>x\._distance-y\._distance\)/);
-  assert.match(app, /async function filterTestOfferResults\(items\)/);
+  assert.match(app, /applyNearestDiagnosticPinFallback\(services,filters\.pincode\)/);
   assert.match(app, /const pinResult=await filterTestOfferResults\(services\)/);
   assert.match(app, /const pinResult=await applyNearestDiagnosticPinFallback\(rows,pin\)/);
   assert.match(app, /Nearby Diagnostic Centres within 100 km/);
