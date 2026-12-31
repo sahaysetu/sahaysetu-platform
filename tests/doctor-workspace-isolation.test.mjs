@@ -34,7 +34,7 @@ test('retired Doctor browser endpoints are not exposed and workspace modules sta
 test('Doctor profile photo uses one delegated click path and a native mobile picker, cropper and authenticated save API', async () => {
   const doctor = await read('../public/doctor-dashboard.js');
   const html = await read('../public/doctor-dashboard.html');
-  assert.match(doctor,/async function cropDoctorWorkspacePhoto\(file\)/);
+  assert.match(doctor,/window\.SahaysetuProfilePhoto\.crop\(file\)/);
   assert.ok(doctor.includes("picker.type='file';picker.accept='image/*'"));
   assert.ok(doctor.includes("picker.addEventListener('input',onSelected)"));
   assert.ok(doctor.includes('picker.click()'));
@@ -107,16 +107,16 @@ test('Doctor profile photo upload uses its own cropper and existing authenticate
   assert.match(html, /id="doctorProfilePhotoControl"/);
   assert.match(html, /src="\/doctor-dashboard\.js/);
   assert.equal((html.match(/<script[^>]+src=["']\/doctor-dashboard\.js/g)||[]).length,1);
-  assert.match(bootstrap, /async function cropDoctorWorkspacePhoto\(file\)/);
+  assert.match(bootstrap, /window\.SahaysetuProfilePhoto\.crop\(file\)/);
   assert.match(bootstrap, /\/api\/v1\/account\/provider\/profile-photo/);
   assert.match(bootstrap, /profile_photo_data\|\|provider\?\.profile_photo_url/);
   assert.match(bootstrap, /const picker=document\.createElement\('input'\);[\s\S]*?picker\.style\.cssText=/);
   assert.match(bootstrap, /picker\.addEventListener\('input',onSelected\)/);
   assert.match(bootstrap, /picker\.addEventListener\('change',onSelected\)/);
   
-  assert.match(bootstrap, /const onSelected=async\(\)=>\{[\s\S]*?cropDoctorWorkspacePhoto\(file\)/);
+  assert.match(bootstrap, /const onSelected=async\(\)=>\{[\s\S]*?SahaysetuProfilePhoto\.crop\(file\)/);
   assert.match(bootstrap, /await loadOperationalData\(\)/);
-  assert.match(bootstrap, /blob\.size<=40000/);
+  assert.match(await read('../public/profile-photo-upload.js'), /blob\.size<=40000/);
 });
 
 test('the canonical Doctor dashboard loads the shared availability engine before its integrated controller', async () => {
