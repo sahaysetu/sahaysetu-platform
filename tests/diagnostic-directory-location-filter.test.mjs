@@ -117,3 +117,9 @@ test("PIN coordinate route validates six digits and shared discovery puts exact 
   assert.ok(app.includes('[...exactRows,...nearbyRows]'));
   assert.match(app, /currentSahaysetuDiscoveryLocation/);
 });
+
+test("location selector is injected when Preview's static HTML is still on its previous asset version", () => {
+  assert.ok(app.includes('function ensureSahaysetuLocationBar()'));
+  assert.ok(app.includes("header.insertAdjacentHTML('afterend'"));
+  assert.ok(app.includes("sahaysetuLocationStyles"));
+});
