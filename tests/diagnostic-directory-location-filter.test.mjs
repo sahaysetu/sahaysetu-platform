@@ -91,7 +91,7 @@ test("nearest PIN lookup uses a same-origin Worker proxy compatible with the sit
 test("nearby fallback geocodes candidate branch PINs when branch coordinates are not stored", () => {
   assert.match(app, /async function applyNearestDiagnosticPinFallback\(rows,pin,getCandidatePins=row=>\[row\.branch_pincode\]\)/);
   assert.match(app, /for\(const candidatePin of candidate\.pins\)/);
-  assert.match(app, /distance<=NEARBY_PIN_RADIUS_KM/);
+  assert.match(app, /nearest<=NEARBY_PIN_RADIUS_KM/);
 });
 
 test("doctor search and clinic directory use the same 100 km nearest PIN fallback", () => {
