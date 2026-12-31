@@ -54,6 +54,7 @@
    detail.textContent=String(nextStep);
    node.appendChild(detail);
   }
+  node.hidden=false;
   if(type==='success'||type==='failure'||type==='unconfirmed'){
    timers.set(node,setTimeout(()=>{node.replaceChildren();node.hidden=true},8000));
   }else node.hidden=false;
