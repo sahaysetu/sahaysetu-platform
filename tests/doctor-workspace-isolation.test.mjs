@@ -40,11 +40,10 @@ test('Doctor profile photo uses one delegated click path and a native mobile pic
   assert.ok(doctor.includes('picker.click()'));
   assert.ok(doctor.includes("picker.addEventListener('change',onSelected)"));
   assert.ok(doctor.includes("status.textContent='Photo selected. Preparing the crop editor…'"));
-  assert.ok(doctor.includes('cropDoctorWorkspacePhoto(file)'));
+  assert.ok(doctor.includes('window.SahaysetuProfilePhoto.crop(file)'));
   assert.ok(doctor.includes('/api/v1/account/provider/profile-photo'));
   assert.equal(doctor.includes('Choose profile photo'),false,'The redundant custom source dialog must stay removed');
-  assert.equal(doctor.includes('SahaysetuProfilePhoto'),false,'Doctor must not call the retired shared Admin photo workflow');
-  assert.equal(html.includes('profile-photo-upload.js'),false,'Doctor HTML must not load the shared Admin cropper');
+  assert.ok(html.includes('profile-photo-upload.js?v=photo-crop-v3'),'Doctor page must load the shared crop editor');
 });
 test('Doctor photo endpoint resolves linked ID or matching account email without relaxing Doctor authorization', async () => {
   const worker = await read('../src/worker.js');
@@ -123,7 +122,7 @@ test('Doctor profile photo upload uses its own cropper and existing authenticate
 test('the canonical Doctor dashboard loads the shared availability engine before its integrated controller', async () => {
   const html = await read('../public/doctor-dashboard.html');
   const bundle = await read('../public/doctor-dashboard.js');
-  assert.equal((html.match(/<script[^>]+src=/g)||[]).length,2,'Doctor page loads shared availability and integrated dashboard controller');
+  assert.equal((html.match(/<script[^>]+src=/g)||[]).length,3,'Doctor page loads shared photo cropper, availability engine and integrated dashboard controller');
   assert.ok(html.indexOf('src="/doctor-clinic-workspace.js')<html.indexOf('src="/doctor-dashboard.js'), 'availability engine must load before dashboard controller');
   assert.ok(html.includes('src="/doctor-dashboard.js?v=shared-photo-crop-20261230-1"'));
   for (const marker of ['doctor-api.js','doctor-workspace.js','telemedicine.js','doctor-dashboard-bootstrap.js']) {
