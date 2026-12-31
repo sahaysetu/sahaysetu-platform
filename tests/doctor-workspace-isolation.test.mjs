@@ -124,7 +124,7 @@ test('Doctor profile photo upload uses one bounded shared cropper and existing a
   assert.match(cropper, /bitmapTimer=setTimeout/);
   assert.match(cropper, /Image bitmap decoding timed out/);
   assert.doesNotMatch(doctor, /async function cropDoctorWorkspacePhoto/);
-  assert.match(cropper, /URL\.createObjectURL\(file\)/);
+  assert.match(cropper, /reader\.readAsDataURL\(file\)/);
   assert.match(cropper, /blob\.size<=40000/);
 });
 
