@@ -581,11 +581,7 @@ async function saveDoctorProfilePhoto(button,remove=false){
   try{
    const cropper=window.SahaysetuProfilePhoto;
    if(!cropper||typeof cropper.crop!=='function')throw Error('Shared photo cropper is unavailable. Reload the Doctor Dashboard.');
-   let timeoutId;
-   const profilePhotoData=await Promise.race([
-    cropper.crop(file),
-    new Promise((_,reject)=>{timeoutId=setTimeout(()=>reject(Error('The crop editor did not finish opening within 25 seconds. Image type: '+(file.type||'unknown')+'. Please choose a JPG or PNG photo.')),25000)})
-   ]).finally(()=>clearTimeout(timeoutId));
+   const profilePhotoData=await cropper.crop(file);
    if(!profilePhotoData){status.textContent='Photo editing cancelled.';return;}
    status.textContent='Cropped photo ready. Saving securely…';button.disabled=true;
    await request('/api/v1/account/provider/profile-photo',{method:'PATCH',body:JSON.stringify({profilePhotoData})});
