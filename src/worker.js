@@ -45,9 +45,9 @@ if(p==="/api/v1/location/reverse"&&m==="GET"){
  const headers={Accept:"application/json","Accept-Language":"en","User-Agent":"SAHAYSETU/1.0"};
  const enc=(v)=>encodeURIComponent(v);
  const requests=[
-  fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat="+enc(lat)+"&lon="+enc(lon)+"&zoom=18&addressdetails=1",{headers,cf:{cacheTtl:3600,cacheEverything:true}}).then(async r=>r.ok?{provider:"nominatim",data:await r.json()}:null).catch(()=>null),
-  fetch("https://photon.komoot.io/reverse?lat="+enc(lat)+"&lon="+enc(lon)+"&lang=en",{headers:{Accept:"application/json"},cf:{cacheTtl:3600,cacheEverything:true}}).then(async r=>r.ok?{provider:"photon",data:await r.json()}:null).catch(()=>null),
-  fetch("https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/reverseGeocode?location="+enc(lon+","+lat)+"&f=pjson&featureTypes=Neighborhood,POI,StreetAddress,Locality,Postal",{headers:{Accept:"application/json"},cf:{cacheTtl:3600,cacheEverything:true}}).then(async r=>r.ok?{provider:"arcgis",data:await r.json()}:null).catch(()=>null)
+  fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat="+enc(lat)+"&lon="+enc(lon)+"&zoom=18&addressdetails=1",{headers,cf:{cacheTtl:86400,cacheEverything:true}}).then(async r=>r.ok?{provider:"nominatim",data:await r.json()}:null).catch(()=>null),
+  fetch("https://photon.komoot.io/reverse?lat="+enc(lat)+"&lon="+enc(lon)+"&lang=en",{headers:{Accept:"application/json"},cf:{cacheTtl:86400,cacheEverything:true}}).then(async r=>r.ok?{provider:"photon",data:await r.json()}:null).catch(()=>null),
+  fetch("https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/reverseGeocode?location="+enc(lon+","+lat)+"&f=pjson&featureTypes=Neighborhood,POI,StreetAddress,Locality,Postal",{headers:{Accept:"application/json"},cf:{cacheTtl:86400,cacheEverything:true}}).then(async r=>r.ok?{provider:"arcgis",data:await r.json()}:null).catch(()=>null)
  ];
  const results=(await Promise.all(requests)).filter(Boolean);
  const precise=[];
@@ -72,7 +72,7 @@ if(p==="/api/v1/location/reverse"&&m==="GET"){
  const locality=uniq[0]?.name||"";
  const state=results.map(r=>r.provider==="nominatim"?r.data.address?.state:r.provider==="arcgis"?r.data.address?.Region:r.data.features?.[0]?.properties?.state).find(Boolean)||"";
  const areaName=[locality||broader,state].filter(Boolean).filter((x,i,a)=>a.indexOf(x)===i).join(", ");
- return new Response(JSON.stringify({ok:!!areaName,areaName,locality,broaderArea:broader,state,precision:locality?"locality":"broader",sources:results.map(r=>r.provider)}),{headers:{...H,"Cache-Control":"public, max-age=3600"}});
+ return new Response(JSON.stringify({ok:!!areaName,areaName,locality,broaderArea:broader,state,precision:locality?"locality":"broader",sources:results.map(r=>r.provider)}),{headers:{...H,"Cache-Control":"public, max-age=86400, stale-while-revalidate=86400"}});
 }
 if(p.startsWith("/api/v1/location/pincode/")&&m==="GET"){
  const pin=p.slice("/api/v1/location/pincode/".length);
