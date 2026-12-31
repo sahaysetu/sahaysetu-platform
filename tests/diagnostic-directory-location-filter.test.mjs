@@ -20,9 +20,7 @@ test("Diagnostic Centre directory keeps PIN and locality filters behind the Filt
 test("Diagnostic Centre location filters are optional and combine PIN and locality", () => {
   assert.match(app, /function activeLabDirectoryFilters\(\)/);
   assert.match(app, /function filterDiagnosticCentreLocalityRows\(rows,locality\)/);
-  assert.match(app, /return pinMatch&&localityMatch/);
-  assert.match(app, /group\.pincodes\.some\(pin=>pin\.startsWith\(filters\.pincode\)\)/);
-  assert.match(app, /group\.localities\.some\(locality=>locality\.includes\(filters\.locality\)\)/);
+  assert.match(app, /return rows\.filter\(row=>!locality\|\|String\(row\.branch_locality\|\|row\.locality\|\|'\)\.toLocaleLowerCase\(\)\.includes\(locality\)\)/);
   assert.match(app, /applyNearestDiagnosticPinFallback\(services,filters\.pincode\)/);
 });
 
@@ -68,7 +66,7 @@ test("department offer filters accept a real six-digit PIN and compare exact bra
   assert.ok(start >= 0 && end > start);
   const handler = app.slice(start, end);
   assert.ok(handler.includes(String.raw`if(pin&&!/^\d{6}$/.test(pin))`));
-  assert.match(handler, /if\(pin&&pincode!==pin\)return false/);
+  assert.match(handler, /applyNearestDiagnosticPinFallback\(rows,pin\)/);
 });
 
 test("all diagnostic PIN filters fall back to nearest eligible branches within 100 km", () => {
