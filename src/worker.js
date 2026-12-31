@@ -43,10 +43,10 @@ if(p==="/api/v1/location/reverse"&&m==="GET"){
  const lat=Number(u.searchParams.get("lat")),lon=Number(u.searchParams.get("lon"));
  if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)return json({ok:false,message:"Valid GPS coordinates are required."},400);
  try{
-  const target="https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat="+encodeURIComponent(lat)+"&lon="+encodeURIComponent(lon)+"&zoom=15&addressdetails=1";
+  const target="https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat="+encodeURIComponent(lat)+"&lon="+encodeURIComponent(lon)+"&zoom=18&addressdetails=1";
   const response=await fetch(target,{headers:{Accept:"application/json","Accept-Language":"en","User-Agent":"SAHAYSETU-Preview/1.0"},cf:{cacheTtl:86400,cacheEverything:true}});
   if(!response.ok)return json({ok:false,message:"Detailed locality lookup is temporarily unavailable."},502);
-  const data=await response.json(),a=data.address||{},area=a.neighbourhood||a.suburb||a.quarter||a.residential||a.hamlet||a.village||a.town||a.city_district||a.city||a.municipality||a.county||a.state_district||"",state=a.state||"";
+  const data=await response.json(),a=data.address||{},area=a.neighbourhood||a.suburb||a.quarter||a.residential||a.hamlet||a.village||a.city_district||a.town||a.municipality||a.city||a.county||a.state_district||"",state=a.state||"";
   const areaName=[area,state].filter(Boolean).filter((x,i,all)=>all.indexOf(x)===i).join(", ");
   return new Response(JSON.stringify({ok:!!areaName,areaName,displayName:data.display_name||""}),{headers:{...H,"Cache-Control":"public, max-age=86400"}});
  }catch{return json({ok:false,message:"Detailed locality lookup is temporarily unavailable."},502);}
