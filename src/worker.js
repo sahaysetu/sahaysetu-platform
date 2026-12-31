@@ -39,6 +39,18 @@ const dec=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")+"=".repe
 async function sign(secret,payload){const k=await crypto.subtle.importKey("raw",new TextEncoder().encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);return enc(await crypto.subtle.sign("HMAC",k,new TextEncoder().encode(payload)))}
 async function verify(req,env){try{if(!env.ADMIN_SECRET)return false;const t=(req.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");const [p,s]=t.split(".");if(!p||!s||await sign(env.ADMIN_SECRET,p)!==s)return false;const x=JSON.parse(new TextDecoder().decode(dec(p)));return x.role==="admin"&&x.exp>Date.now()}catch{return false}}
 async function handle(req,env){const u=new URL(req.url),p=u.pathname,m=req.method;if((m==="GET"||m==="HEAD")&&(p==="/app.js"||p==="/laboratory-dashboard.js")){const body=p==="/app.js"?APP_JS:LABORATORY_DASHBOARD_JS;return new Response(m==="HEAD"?null:body,{headers:{"Content-Type":"application/javascript; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"strict-origin-when-cross-origin"}})}if(req.headers.has("Origin")&&req.headers.get("Origin")!==u.origin)return json({ok:false,message:"Cross-origin request blocked."},403);if(m==="OPTIONS")return new Response(null,{status:204,headers:{Allow:"GET, POST, PATCH, DELETE, OPTIONS"}});
+if(p==="/api/v1/location/reverse"&&m==="GET"){
+ const lat=Number(url.searchParams.get("lat")),lon=Number(url.searchParams.get("lon"));
+ if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)return json({ok:false,message:"Valid GPS coordinates are required."},400);
+ try{
+  const target="https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat="+encodeURIComponent(lat)+"&lon="+encodeURIComponent(lon)+"&zoom=15&addressdetails=1";
+  const response=await fetch(target,{headers:{Accept:"application/json","Accept-Language":"en","User-Agent":"SAHAYSETU-Preview/1.0"},cf:{cacheTtl:86400,cacheEverything:true}});
+  if(!response.ok)return json({ok:false,message:"Detailed locality lookup is temporarily unavailable."},502);
+  const data=await response.json(),a=data.address||{},area=a.neighbourhood||a.suburb||a.quarter||a.residential||a.hamlet||a.village||a.town||a.city_district||a.city||a.municipality||a.county||a.state_district||"",state=a.state||"";
+  const areaName=[area,state].filter(Boolean).filter((x,i,all)=>all.indexOf(x)===i).join(", ");
+  return new Response(JSON.stringify({ok:!!areaName,areaName,displayName:data.display_name||""}),{headers:{...H,"Cache-Control":"public, max-age=86400"}});
+ }catch{return json({ok:false,message:"Detailed locality lookup is temporarily unavailable."},502);}
+}
 if(p.startsWith("/api/v1/location/pincode/")&&m==="GET"){
  const pin=p.slice("/api/v1/location/pincode/".length);
  if(!/^\d{6}$/.test(pin))return json({ok:false,message:"Enter a valid six-digit PIN code."},400);
