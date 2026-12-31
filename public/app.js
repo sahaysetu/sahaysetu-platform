@@ -346,7 +346,7 @@ function renderCompactDiagnosticServiceCard(x){
 function renderDiagnosticCentreCards(target,groups){
  const node=$(target);if(!node)return;
  if(!groups.length){node.innerHTML='<p class="muted">No verified Diagnostic Centres currently have published generic service offers.</p>';return}
- node.innerHTML=groups.map(group=>'<article class="provider-card"><span class="verified">✓ Verified listing</span><h3>'+esc(group.name)+'</h3><p class="centre-card-description">Diagnostic laboratory profile. Browse available tests and packages from this centre.</p><small class="centre-card-locality">'+esc(group.locality||'Location details available in centre profile.')+'</small><details class="centre-service-details"><summary><span>Browse tests &amp; packages</span><small>'+group.services.length+' available</small></summary><div class="centre-service-search"><button type="button" class="btn light small centre-test-search-toggle" data-centre-test-search-toggle aria-expanded="false"><span aria-hidden="true">⌕</span> Search tests in this centre</button><label class="centre-test-search-field" hidden><span class="sr-only">Search tests in '+esc(group.name)+'</span><input type="search" data-centre-test-search placeholder="Search tests and packages..." autocomplete="off"></label></div><div class="centre-service-list">'+group.services.map(x=>renderCompactDiagnosticServiceCard(x)).join('')+'<p class="muted centre-test-no-results" hidden>No tests or packages match your search in this centre.</p></div></details></article>').join('');
+ node.innerHTML=groups.map(group=>'<article class="provider-card"><span class="verified">✓ Verified listing</span><h3>'+esc(group.name)+'</h3><p class="centre-card-description">Diagnostic laboratory profile. Browse available tests and packages from this centre.</p><small class="centre-card-locality">'+esc(group.locality||'Location details available in centre profile.')+'</small>'+(Number.isFinite(group.nearestDistance)?'<small class="muted">'+(group.nearestDistance<1?Math.round(group.nearestDistance*1000)+' m away':group.nearestDistance.toFixed(1)+' km away')+' · nearest eligible branch</small>':'')+'<details class="centre-service-details"><summary><span>Browse tests &amp; packages</span><small>'+group.services.length+' available</small></summary><div class="centre-service-search"><button type="button" class="btn light small centre-test-search-toggle" data-centre-test-search-toggle aria-expanded="false"><span aria-hidden="true">⌕</span> Search tests in this centre</button><label class="centre-test-search-field" hidden><span class="sr-only">Search tests in '+esc(group.name)+'</span><input type="search" data-centre-test-search placeholder="Search tests and packages..." autocomplete="off"></label></div><div class="centre-service-list">'+group.services.map(x=>renderCompactDiagnosticServiceCard(x)).join('')+'<p class="muted centre-test-no-results" hidden>No tests or packages match your search in this centre.</p></div></details></article>').join('');
 }
 async function loadFeaturedDiagnostics(){
  try{
@@ -357,14 +357,30 @@ async function loadFeaturedDiagnostics(){
   return featuredDiagnosticsCache;
  }catch(error){if(!$('#testSearch').value.trim())$('#featuredTestOffers').textContent='Diagnostic Centre services could not be loaded: '+error.message;return {labs:[],offers:[]}}
 }
+const NEARBY_PIN_RADIUS_KM=100;
+const diagnosticPinCoordinateCache=new Map();
+function diagnosticHaversineKm(a,b){const rad=x=>x*Math.PI/180,dLat=rad(b.lat-a.lat),dLon=rad(b.lon-a.lon),h=Math.sin(dLat/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLon/2)**2;return 6371*2*Math.asin(Math.min(1,Math.sqrt(h)))}
+async function lookupDiagnosticPinCoordinates(pin){
+ if(!/^[0-9]{6}$/.test(String(pin||'')))return null;
+ if(diagnosticPinCoordinateCache.has(pin))return diagnosticPinCoordinateCache.get(pin);
+ const pending=(async()=>{try{const response=await fetch('https://pincodeindia.net.in/api/pincode/'+encodeURIComponent(pin),{headers:{Accept:'application/json'},cache:'force-cache'});if(!response.ok)return null;const payload=await response.json(),offices=payload.post_offices||payload.data?.post_offices||payload.offices||[];const points=offices.map(o=>({lat:Number(o.latitude??o.lat),lon:Number(o.longitude??o.lng??o.lon)})).filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lon)&&Math.abs(p.lat)<=90&&Math.abs(p.lon)<=180);if(!points.length)return null;return {lat:points.reduce((n,p)=>n+p.lat,0)/points.length,lon:points.reduce((n,p)=>n+p.lon,0)/points.length};}catch{return null}})();
+ diagnosticPinCoordinateCache.set(pin,pending);return pending;
+}
+async function applyNearestDiagnosticPinFallback(rows,pin){
+ const requested=String(pin||'').trim();if(!requested)return {rows,nearby:false,lookupFailed:false};
+ const exact=rows.filter(row=>String(row.branch_pincode||'').trim()===requested);if(exact.length)return {rows:exact,nearby:false,lookupFailed:false};
+ const origin=await lookupDiagnosticPinCoordinates(requested);if(!origin)return {rows:[],nearby:false,lookupFailed:true};
+ const nearby=rows.map(row=>{const lat=Number(row.branch_latitude),lon=Number(row.branch_longitude);if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)return null;const distance=diagnosticHaversineKm(origin,{lat,lon});return distance<=NEARBY_PIN_RADIUS_KM?{...row,_distance:distance,_nearby_match:true}:null}).filter(Boolean).sort((x,y)=>x._distance-y._distance);
+ return {rows:nearby,nearby:true,lookupFailed:false};
+}
 function activeLabDirectoryFilters(){return {pincode:($('#labFilterPincode')?.value||'').trim(),locality:($('#labFilterLocality')?.value||'').trim().toLocaleLowerCase()}}
-function filterDiagnosticCentres(groups,filters){return groups.filter(group=>{const pinMatch=!filters.pincode||group.pincodes.some(pin=>pin.startsWith(filters.pincode));const localityMatch=!filters.locality||group.localities.some(locality=>locality.includes(filters.locality))||String(group.locality||'').toLocaleLowerCase().includes(filters.locality);return pinMatch&&localityMatch})}
+function filterDiagnosticCentreLocalityRows(rows,locality){return rows.filter(row=>!locality||String(row.branch_locality||row.locality||'').toLocaleLowerCase().includes(locality))}
 async function loadLabs(){
  const host=$('#labList'),featuredHost=$('#featuredLabCards'),moreHost=$('#moreLabCards'),moreButton=$('#labsViewMore'),q=$('#labSearch').value.trim(),filters=activeLabDirectoryFilters();
  try{
-  const featured=await loadFeaturedDiagnostics(),response=q?await api('/api/v1/diagnostic-services/search?q='+encodeURIComponent(q)):null;let groups=groupDiagnosticCentres(q?(response.items||[]):featured.offers||[]);groups=filterDiagnosticCentres(groups,filters);
+  const featured=await loadFeaturedDiagnostics(),response=q?await api('/api/v1/diagnostic-services/search?q='+encodeURIComponent(q)):null;let services=filterDiagnosticCentreLocalityRows(q?(response.items||[]):featured.offers||[],filters.locality),pinResult=await applyNearestDiagnosticPinFallback(services,filters.pincode);let groups=groupDiagnosticCentres(pinResult.rows);if(pinResult.nearby)groups=groups.map(group=>({...group,nearestDistance:Math.min(...group.services.map(x=>x._distance).filter(Number.isFinite))})).sort((x,y)=>x.nearestDistance-y.nearestDistance);
   const filtered=!!(filters.pincode||filters.locality);
-  if(q||filtered){renderDiagnosticCentreCards('#featuredLabCards',groups);moreHost.innerHTML='';moreHost.hidden=true;moreButton.hidden=true;$('#find-labs h3').textContent=q?'Diagnostic Centre search results ('+groups.length+')':'Filtered Diagnostic Centres ('+groups.length+')';if(!groups.length)featuredHost.innerHTML='<p class="muted">No verified Diagnostic Centres match the selected search and filters. Try changing or clearing your filters.</p>';return;}
+  if(q||filtered){renderDiagnosticCentreCards('#featuredLabCards',groups);moreHost.innerHTML='';moreHost.hidden=true;moreButton.hidden=true;$('#find-labs h3').textContent=pinResult.nearby?'Nearby Diagnostic Centres within 100 km ('+groups.length+')':q?'Diagnostic Centre search results ('+groups.length+')':'Filtered Diagnostic Centres ('+groups.length+')';if(!groups.length)featuredHost.innerHTML='<p class="muted">'+(pinResult.lookupFailed?'Could not locate that PIN code for nearby search. Please check the PIN or try a locality.':'No verified Diagnostic Centres match the selected filters or fall within 100 km. Try changing or clearing a filter.')+'</p>';return;}
   $('#find-labs h3').textContent='Featured Diagnostic Centres';
   renderDiagnosticCentreCards('#featuredLabCards',groups.slice(0,2));
   if(groups.length>2){renderDiagnosticCentreCards('#moreLabCards',groups.slice(2));moreButton.hidden=false;moreButton.textContent=labsExpanded?'Show fewer Diagnostic Centres':'View more Diagnostic Centres ('+(groups.length-2)+')';moreHost.hidden=!labsExpanded}else{moreHost.innerHTML='';moreButton.hidden=true;moreHost.hidden=true}
@@ -400,15 +416,15 @@ function restoreFeaturedTestView(){
  $('#moreTestOffers').hidden=true;$('#testOffersViewMore').hidden=true;
 }
 let testOfferFilters={pincode:'',locality:''};
-function filterTestOfferResults(items){const pin=testOfferFilters.pincode.trim(),locality=testOfferFilters.locality.trim().toLocaleLowerCase();return items.filter(item=>{const itemPin=String(item.branch_pincode||'').trim(),itemLocality=String(item.branch_locality||item.locality||'').toLocaleLowerCase();return (!pin||itemPin.startsWith(pin))&&(!locality||itemLocality.includes(locality));});}
+async function filterTestOfferResults(items){const locality=testOfferFilters.locality.trim().toLocaleLowerCase(),localRows=items.filter(item=>!locality||String(item.branch_locality||item.locality||'').toLocaleLowerCase().includes(locality));return applyNearestDiagnosticPinFallback(localRows,testOfferFilters.pincode);}
 async function compareTests(){
  const q=$('#testSearch').value.trim(),target=$('#featuredTestOffers'),more=$('#moreTestOffers'),button=$('#testOffersViewMore');
  if(q.length<2&&!testOfferFilters.pincode&&!testOfferFilters.locality){if(!q){restoreFeaturedTestView();return}target.innerHTML='<p class="muted">Enter at least two letters to compare available Diagnostic Centre services.</p>';more.hidden=true;button.hidden=true;return;}
  target.innerHTML='<p class="muted">Searching the Diagnostic Centre Platform catalogue…</p>';more.hidden=true;button.hidden=true;
  let services=[];try{const response=await api('/api/v1/diagnostic-services/search?q='+encodeURIComponent(q));services=response.items||[]}catch(error){testSearchResultsActive=true;target.innerHTML='<p class="muted">Diagnostic Centre catalogue is temporarily unavailable: '+esc(error.message)+'</p>';return}
- testSearchResultsActive=true;const filteredServices=filterTestOfferResults(services);const hasFilters=!!(testOfferFilters.pincode||testOfferFilters.locality);$('#compare-tests h3').textContent=q?'Search results for “'+esc(q)+'”':(hasFilters?'Filtered test offers':'Featured test offers');$('#compare-tests .muted').textContent=filteredServices.length+' matching published Diagnostic Centre offers'+(hasFilters?' after filters.':'.');$('#featuredSearchDivider').hidden=true;
- if(!filteredServices.length){target.innerHTML='<p class="muted">No published Diagnostic Centre services match “'+esc(q)+'” and the selected filters. Try changing or clearing your filters.</p>';return;}
- target.innerHTML=filteredServices.map(x=>renderGenericServiceCard(x)).join('');
+ testSearchResultsActive=true;const pinResult=await filterTestOfferResults(services),filteredServices=pinResult.rows,hasFilters=!!(testOfferFilters.pincode||testOfferFilters.locality);$('#compare-tests h3').textContent=pinResult.nearby?'Nearby test offers within 100 km':q?'Search results for “'+esc(q)+'”':(hasFilters?'Filtered test offers':'Featured test offers');$('#compare-tests .muted').textContent=filteredServices.length+' matching published Diagnostic Centre offers'+(pinResult.nearby?' · nearest branches first.':hasFilters?' after filters.':'.');$('#featuredSearchDivider').hidden=true;
+ if(!filteredServices.length){target.innerHTML='<p class="muted">'+(pinResult.lookupFailed?'Could not locate that PIN code. Check it or try a locality.':'No published Diagnostic Centre services match the filters or fall within 100 km. Try changing a filter.')+'</p>';return;}
+ target.innerHTML=filteredServices.map((x,i)=>renderGenericServiceCard(x,i===0)).join('');
 }
 $('#testOffersViewMore').addEventListener('click',()=>{testOffersExpanded=!testOffersExpanded;$('#moreTestOffers').hidden=!testOffersExpanded;$('#testOffersViewMore').textContent=testOffersExpanded?'Show fewer test offers':'View more test offers'});
 $('#testSearchBtn').onclick=compareTests;
@@ -1402,7 +1418,7 @@ async function openDiagnosticDepartment(id){
 let diagnosticDepartmentOfferRows=[];
 const diagnosticDepartmentDateCache=new Map();
 function departmentFilterMarkupToday(){return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata'}).format(new Date())}
-function renderDepartmentOfferRows(rows){const rail=$('#diagnosticDepartmentOfferRail');if(!rail)return;rail.innerHTML=rows.length?rows.map((x,i)=>renderGenericServiceCard(x,i===0)).join(''):'<p class="muted">No centres match these filters. Clear or adjust a filter to see more offers.</p>';const count=$('#departmentFilterResultCount');if(count){count.hidden=false;count.textContent=rows.length+' of '+diagnosticDepartmentOfferRows.length+' centres shown';}}
+function renderDepartmentOfferRows(rows){const rail=$('#diagnosticDepartmentOfferRail');if(!rail)return;rail.innerHTML=rows.length?rows.map((x,i)=>renderGenericServiceCard(x,i===0)).join(''):'<p class="muted">No centres match these filters. Clear or adjust a filter to see more offers.</p>';const count=$('#departmentFilterResultCount');if(count){count.hidden=false;count.textContent=(rows.some(x=>x._nearby_match)?'Nearby alternatives within 100 km: ':'')+rows.length+' of '+diagnosticDepartmentOfferRows.length+' offers shown';}}
 async function applyDepartmentOfferFilters(){
  const locality=$('#departmentFilterLocality')?.value.trim().toLocaleLowerCase()||'',pin=$('#departmentFilterPin')?.value.trim()||'',minRaw=$('#departmentFilterMinPrice')?.value.trim()||'',maxRaw=$('#departmentFilterMaxPrice')?.value.trim()||'',mode=$('#departmentFilterMode')?.value||'',date=$('#departmentFilterDate')?.value||'',sort=$('#departmentFilterSort')?.value||'default';
  const min=minRaw===''?null:Number(minRaw)*100,max=maxRaw===''?null:Number(maxRaw)*100;
@@ -1411,10 +1427,9 @@ async function applyDepartmentOfferFilters(){
  if(min!==null&&max!==null&&min>max){showCartToast('Minimum price cannot exceed maximum price.',false);return}
  if(date&&date<departmentFilterMarkupToday()){showCartToast('Choose today or a future date.',false);return}
  let rows=diagnosticDepartmentOfferRows.filter(x=>{
-  const place=String(x.branch_locality||x.locality||'').toLocaleLowerCase(),pincode=String(x.branch_pincode||'');
+  const place=String(x.branch_locality||x.locality||'').toLocaleLowerCase();
   const price=Number(x.final_price_paise??Math.round(Number(x.price_paise||0)*(100-Number(x.discount_percent||0))/100));
   if(locality&&!place.includes(locality))return false;
-  if(pin&&pincode!==pin)return false;
   if(min!==null&&price<min)return false;
   if(max!==null&&price>max)return false;
   if(mode==='visit'&&!x.centre_visit_available)return false;
@@ -1422,6 +1437,7 @@ async function applyDepartmentOfferFilters(){
   return true;
  });
  const rail=$('#diagnosticDepartmentOfferRail');if(rail)rail.innerHTML='<p class="muted">Applying filters…</p>';
+ const pinResult=await applyNearestDiagnosticPinFallback(rows,pin);rows=pinResult.rows;
  if(date){
   rows=await Promise.all(rows.map(async x=>{
    const methods=mode?[mode]:[...(x.centre_visit_available?['visit']:[]),...(x.home_collection_available?['home']:[])];
@@ -1439,6 +1455,7 @@ async function applyDepartmentOfferFilters(){
   }));
   rows=rows.filter(Boolean);
  }
+ if(pinResult.nearby&&rail)rail.insertAdjacentHTML('afterbegin','<p class="muted">No exact PIN match. Showing eligible alternatives within 100 km, nearest first.</p>');if(pinResult.lookupFailed&&rail)rail.insertAdjacentHTML('afterbegin','<p class="muted">Could not locate that PIN code for nearby search. Check the PIN or try a locality.</p>');
  if(sort==='price')rows.sort((a,b)=>Number(a.final_price_paise??a.price_paise)-Number(b.final_price_paise??b.price_paise));
  if(sort==='discount')rows.sort((a,b)=>Number(b.discount_percent||0)-Number(a.discount_percent||0));
  renderDepartmentOfferRows(rows);
