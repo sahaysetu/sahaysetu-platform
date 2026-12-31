@@ -32,7 +32,7 @@ function renderDoctorCard(x,index){
  const availableModes=availability?[...(availability.teleconsultation?['Teleconsultation']:[]),...(availability.in_clinic?['In-clinic']:[])]:[];
  const availabilityMarkup=availability?'<span class="doctor-card-availability">'+(availableModes.length?'Available on selected date: '+esc(availableModes.join(' · ')):'Availability check incomplete — please retry')+'</span>'+(availability.check_incomplete&&availableModes.length?'<span class="doctor-card-availability-note">Some other availability sources could not be checked.</span>':''):'';
  const initials=String(x.name||'Doctor').split(/\s+/).map(n=>n[0]).slice(0,2).join('').toUpperCase();
- return '<article class="doctor-carousel-card"><button type="button" class="doctor-card-profile" data-doctor-book-index="'+index+'" aria-label="View profile for '+esc(x.name)+'"><span class="doctor-card-photo">'+(photo?'<img src="'+esc(photo)+'" alt="" loading="lazy">':'<span class="doctor-avatar-fallback" aria-hidden="true">'+esc(initials)+'</span>')+'</span><span class="doctor-card-trust"><span class="doctor-card-verified"><span aria-hidden="true">✓</span> Verified</span></span><span class="doctor-card-name">'+esc(x.name)+'</span><span class="doctor-card-specialty">'+esc(x.specialty||'Medical practitioner')+'</span>'+(credentials?'<span class="doctor-card-qualification">'+esc(credentials)+'</span>':'')+(locality?'<span class="doctor-card-location"><span aria-hidden="true">⌖</span> '+esc(locality)+'</span>':'')+availabilityMarkup+(specialInterest?'<span class="doctor-card-special-interest"><span class="doctor-card-interest-label">Special interests</span> '+esc(specialInterest)+'</span>':'')+'</button><button type="button" class="doctor-card-cta" data-doctor-book-index="'+index+'">Book appointment <span aria-hidden="true">→</span></button></article>';
+ return '<article class="doctor-carousel-card"><button type="button" class="doctor-card-profile" data-doctor-book-index="'+index+'" aria-label="View profile for '+esc(x.name)+'"><span class="doctor-card-photo">'+(photo?'<img src="'+esc(photo)+'" alt="" loading="lazy">':'<span class="doctor-avatar-fallback" aria-hidden="true">'+esc(initials)+'</span>')+'</span><span class="doctor-card-trust"><span class="doctor-card-verified"><span aria-hidden="true">✓</span> Verified</span></span><span class="doctor-card-name">'+esc(x.name)+'</span><span class="doctor-card-specialty">'+esc(x.specialty||'Medical practitioner')+'</span>'+(credentials?'<span class="doctor-card-qualification">'+esc(credentials)+'</span>':'')+(locality?'<span class="doctor-card-location"><span aria-hidden="true">⌖</span> '+esc(locality)+'</span>':'')+(Number.isFinite(x._distance)?'<span class="doctor-card-location">'+(x._distance<1?Math.round(x._distance*1000)+' m away':x._distance.toFixed(1)+' km away')+' · nearest clinic</span>':'')+availabilityMarkup+(specialInterest?'<span class="doctor-card-special-interest"><span class="doctor-card-interest-label">Special interests</span> '+esc(specialInterest)+'</span>':'')+'</button><button type="button" class="doctor-card-cta" data-doctor-book-index="'+index+'">Book appointment <span aria-hidden="true">→</span></button></article>';
 }
 function openDoctorBooking(index,selectedClinicId=''){
  const doctor=typeof index==='object'&&index?index:doctorDirectoryItems[index];if(!doctor)return;
@@ -143,18 +143,15 @@ async function applyClinicDirectoryFilters(){
  const root=$('#doctorClinicDirectory');if(!root)return;
  const filters=clinicFilterValues(),run=++clinicDirectoryFilterRun;
  if(filters.date)clinicDirectoryDateResults={};
- const applyLocal=()=>{
-  let visible=0;
-  document.querySelectorAll('.doctor-clinic-card').forEach(card=>{
-   const clinic=clinicDirectoryItems.find(x=>String(x.id)===String(card.dataset.clinicCard));if(!clinic)return;
-   const matchesText=!filters.query||(clinic.name+' '+clinic.locality+' '+clinic.pincode).toLowerCase().includes(filters.query);
-   const matchesLocality=!filters.locality||String(clinic.locality||'').toLowerCase().includes(filters.locality);
-   const matchesPin=!filters.pincode||String(clinic.pincode||'').startsWith(filters.pincode);
-   const show=matchesText&&matchesLocality&&matchesPin;card.hidden=!show;if(show)visible++;
-  });
-  const count=$('#doctorClinicCount');if(count)count.textContent=visible+' of '+clinicDirectoryItems.length+' clinics';
- };
- applyLocal();
+ const localityRows=clinicDirectoryItems.filter(clinic=>(!filters.query||(clinic.name+' '+clinic.locality+' '+clinic.pincode).toLowerCase().includes(filters.query))&&(!filters.locality||String(clinic.locality||'').toLowerCase().includes(filters.locality)));
+ const pinResult=await applyNearestDiagnosticPinFallback(localityRows,filters.pincode,clinic=>[clinic.pincode]);
+ if(run!==clinicDirectoryFilterRun)return;
+ const visibleIds=new Set(pinResult.rows.map(clinic=>String(clinic.id)));
+ const rootCards=new Map([...root.querySelectorAll('.doctor-clinic-card')].map(card=>[String(card.dataset.clinicCard),card]));
+ pinResult.rows.forEach(clinic=>{const card=rootCards.get(String(clinic.id));if(card)root.append(card);});
+ rootCards.forEach((card,id)=>{card.hidden=!visibleIds.has(id);const clinic=clinicDirectoryItems.find(x=>String(x.id)===id),distance=pinResult.rows.find(x=>String(x.id)===id)?._distance;let distanceNode=card.querySelector('.doctor-clinic-nearest-distance');if(distance!==undefined){if(!distanceNode){distanceNode=document.createElement('small');distanceNode.className='doctor-clinic-nearest-distance';card.querySelector('.doctor-clinic-location')?.after(distanceNode);}distanceNode.textContent=(distance<1?Math.round(distance*1000)+' m away':distance.toFixed(1)+' km away')+' · nearest clinic';}else if(distanceNode)distanceNode.remove();});
+ const count=$('#doctorClinicCount');if(count)count.textContent=pinResult.rows.length+' of '+clinicDirectoryItems.length+' clinics'+(pinResult.nearby?' within 100 km':'');
+ const pinNote=$('#doctorClinicFilterStatus');if(pinNote&&filters.pincode){pinNote.hidden=false;pinNote.textContent=pinResult.nearby?'No exact PIN match. Showing clinics within 100 km, nearest first.':pinResult.lookupFailed?'Could not locate this PIN code for nearby clinic search. Please retry or use locality.':'';}else if(pinNote&&!filters.date)pinNote.hidden=true;
  if(!filters.date){
   document.querySelectorAll('.doctor-clinic-card').forEach(card=>{const clinic=clinicDirectoryItems.find(x=>String(x.id)===String(card.dataset.clinicCard));card.querySelectorAll('.doctor-clinic-item').forEach(item=>{item.hidden=false;const status=item.querySelector('.doctor-clinic-availability-status');if(status)status.hidden=true;});const small=card.querySelector('.doctor-clinic-toggle small');if(small&&clinic){const n=clinic.doctors.length;small.textContent=n+' doctor'+(n===1?'':'s');}const empty=card.querySelector('.doctor-clinic-empty');if(empty)empty.hidden=true;});
   return;
@@ -282,13 +279,20 @@ async function loadDoctors(){
   if(filters.pincode)params.set('pincode',filters.pincode);
   if(filters.date)params.set('date',filters.date);
   if(filters.date&&note){note.hidden=false;note.textContent='Checking doctor availability on '+filters.date+'…';}
-  const d=await api('/api/v1/doctors?'+params.toString());
+  let d=await api('/api/v1/doctors?'+params.toString()),items=d.items||[],pinResult={rows:items,nearby:false,lookupFailed:false};
+  if(filters.pincode&&!items.length){
+   params.delete('pincode');d=await api('/api/v1/doctors?'+params.toString());
+   if(run!==doctorSearchFilterRun)return;
+   pinResult=await applyNearestDiagnosticPinFallback(d.items||[],filters.pincode,doctor=>Array.isArray(doctor.clinics)?doctor.clinics.map(clinic=>clinic.pincode):[]);
+   items=pinResult.rows;
+  }
   if(run!==doctorSearchFilterRun)return;
-  const items=d.items||[];
   if(filters.date&&note){
    const incomplete=items.filter(item=>item.date_availability?.check_incomplete).length;
    note.textContent=items.length?'Showing '+items.length+' doctor'+(items.length===1?'':'s')+' with published availability or an incomplete availability check on '+filters.date+'.'+(incomplete?' '+incomplete+' availability check'+(incomplete===1?'':'s')+' need retrying.':''):'No doctors have published bookable slots on '+filters.date+'.';
   }else if(note)note.hidden=true;
+  if(filters.pincode&&note&&pinResult.nearby){note.hidden=false;note.textContent='No exact PIN match. Showing doctors with affiliated clinics within 100 km, nearest first.';}
+  else if(filters.pincode&&note&&pinResult.lookupFailed){note.hidden=false;note.textContent='Could not locate this PIN code for nearby doctor search. Please retry or use locality.';}
   renderCards('#doctorList',items,'doctor');
  }catch(e){
   if(run!==doctorSearchFilterRun)return;
@@ -361,16 +365,23 @@ const NEARBY_PIN_RADIUS_KM=100;
 const diagnosticPinCoordinateCache=new Map();
 function diagnosticHaversineKm(a,b){const rad=x=>x*Math.PI/180,dLat=rad(b.lat-a.lat),dLon=rad(b.lon-a.lon),h=Math.sin(dLat/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLon/2)**2;return 6371*2*Math.asin(Math.min(1,Math.sqrt(h)))}
 async function lookupDiagnosticPinCoordinates(pin){
- if(!/^[0-9]{6}$/.test(String(pin||'')))return null;
- if(diagnosticPinCoordinateCache.has(pin))return diagnosticPinCoordinateCache.get(pin);
- const pending=(async()=>{try{const response=await fetch('https://pincodeindia.net.in/api/pincode/'+encodeURIComponent(pin),{headers:{Accept:'application/json'},cache:'force-cache'});if(!response.ok)return null;const payload=await response.json(),offices=payload.post_offices||payload.data?.post_offices||payload.offices||[];const points=offices.map(o=>({lat:Number(o.latitude??o.lat),lon:Number(o.longitude??o.lng??o.lon)})).filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lon)&&Math.abs(p.lat)<=90&&Math.abs(p.lon)<=180);if(!points.length)return null;return {lat:points.reduce((n,p)=>n+p.lat,0)/points.length,lon:points.reduce((n,p)=>n+p.lon,0)/points.length};}catch{return null}})();
- diagnosticPinCoordinateCache.set(pin,pending);return pending;
+ const key=String(pin||'').trim();if(!/^[0-9]{6}$/.test(key))return null;
+ if(diagnosticPinCoordinateCache.has(key))return diagnosticPinCoordinateCache.get(key);
+ const pending=(async()=>{try{const response=await fetch('/api/v1/location/pincode/'+encodeURIComponent(key),{headers:{Accept:'application/json'},cache:'force-cache'});if(!response.ok)return null;const payload=await response.json(),lat=Number(payload.lat),lon=Number(payload.lon);return payload.ok&&Number.isFinite(lat)&&Number.isFinite(lon)&&Math.abs(lat)<=90&&Math.abs(lon)<=180?{lat,lon}:null}catch{return null}})();
+ diagnosticPinCoordinateCache.set(key,pending);return pending;
 }
-async function applyNearestDiagnosticPinFallback(rows,pin){
+async function applyNearestDiagnosticPinFallback(rows,pin,getCandidatePins=row=>[row.branch_pincode]){
  const requested=String(pin||'').trim();if(!requested)return {rows,nearby:false,lookupFailed:false};
- const exact=rows.filter(row=>String(row.branch_pincode||'').trim()===requested);if(exact.length)return {rows:exact,nearby:false,lookupFailed:false};
+ const candidates=rows.map(row=>({row,pins:[...new Set((getCandidatePins(row)||[]).map(x=>String(x||'').trim()).filter(x=>/^[0-9]{6}$/.test(x)))]}));
+ const exact=candidates.filter(x=>x.pins.includes(requested)).map(x=>x.row);if(exact.length)return {rows:exact,nearby:false,lookupFailed:false};
  const origin=await lookupDiagnosticPinCoordinates(requested);if(!origin)return {rows:[],nearby:false,lookupFailed:true};
- const nearby=rows.map(row=>{const lat=Number(row.branch_latitude),lon=Number(row.branch_longitude);if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)return null;const distance=diagnosticHaversineKm(origin,{lat,lon});return distance<=NEARBY_PIN_RADIUS_KM?{...row,_distance:distance,_nearby_match:true}:null}).filter(Boolean).sort((x,y)=>x._distance-y._distance);
+ const nearby=(await Promise.all(candidates.map(async candidate=>{
+  let nearest=Infinity;
+  const directLat=Number(candidate.row.branch_latitude),directLon=Number(candidate.row.branch_longitude);
+  if(Number.isFinite(directLat)&&Number.isFinite(directLon)&&Math.abs(directLat)<=90&&Math.abs(directLon)<=180)nearest=diagnosticHaversineKm(origin,{lat:directLat,lon:directLon});
+  else for(const candidatePin of candidate.pins){const point=await lookupDiagnosticPinCoordinates(candidatePin);if(point)nearest=Math.min(nearest,diagnosticHaversineKm(origin,point));}
+  return nearest<=NEARBY_PIN_RADIUS_KM?{...candidate.row,_distance:nearest,_nearby_match:true}:null;
+ }))).filter(Boolean).sort((x,y)=>x._distance-y._distance);
  return {rows:nearby,nearby:true,lookupFailed:false};
 }
 function activeLabDirectoryFilters(){return {pincode:($('#labFilterPincode')?.value||'').trim(),locality:($('#labFilterLocality')?.value||'').trim().toLocaleLowerCase()}}
