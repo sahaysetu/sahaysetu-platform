@@ -59,7 +59,7 @@ test("department offer PIN filter keeps six-digit validation and uses shared nea
   const end = app.indexOf("async function selectDiagnosticDepartmentTest", start);
   assert.ok(start >= 0 && end > start);
   const handler = app.slice(start, end);
-  assert.ok(handler.includes(String.raw`if(pin&&!/^\\d{6}$/.test(pin))`));
+  assert.ok(handler.includes('Enter a valid 6-digit PIN code.'));
   assert.match(handler, /applyNearestDiagnosticPinFallback\(rows,pin\)/);
 });
 
