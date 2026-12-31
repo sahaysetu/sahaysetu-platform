@@ -1406,7 +1406,7 @@ function renderDepartmentOfferRows(rows){const rail=$('#diagnosticDepartmentOffe
 async function applyDepartmentOfferFilters(){
  const locality=$('#departmentFilterLocality')?.value.trim().toLocaleLowerCase()||'',pin=$('#departmentFilterPin')?.value.trim()||'',minRaw=$('#departmentFilterMinPrice')?.value.trim()||'',maxRaw=$('#departmentFilterMaxPrice')?.value.trim()||'',mode=$('#departmentFilterMode')?.value||'',date=$('#departmentFilterDate')?.value||'',sort=$('#departmentFilterSort')?.value||'default';
  const min=minRaw===''?null:Number(minRaw)*100,max=maxRaw===''?null:Number(maxRaw)*100;
- if(pin&&!/^\\d{6}$/.test(pin)){showCartToast('Enter a valid 6-digit PIN code.',false);return}
+ if(pin&&!/^\d{6}$/.test(pin)){showCartToast('Enter a valid 6-digit PIN code.',false);return}
  if(min!==null&&(!Number.isFinite(min)||min<0)||max!==null&&(!Number.isFinite(max)||max<0)){showCartToast('Enter a valid non-negative price.',false);return}
  if(min!==null&&max!==null&&min>max){showCartToast('Minimum price cannot exceed maximum price.',false);return}
  if(date&&date<departmentFilterMarkupToday()){showCartToast('Choose today or a future date.',false);return}
