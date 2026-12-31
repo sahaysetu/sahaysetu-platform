@@ -114,7 +114,7 @@ test("PIN coordinate route validates six digits and shared discovery puts exact 
   assert.match(app, /const NEARBY_PIN_RADIUS_KM=100/);
   assert.match(app, /_location_match:'exact'/);
   assert.match(app, /_location_match:'nearby'/);
-  assert.ok(app.includes('const rowsOut=effectivePin?[...exactRows,...nearbyRows,...remoteRows]'));
+  assert.ok(app.includes('const rowsOut=effectivePin?[...exactRows,...nearbyRows,...remoteRows,...outsideRows,...unmappedRows]'));
   assert.match(app, /currentSahaysetuDiscoveryLocation/);
 });
 
@@ -128,4 +128,12 @@ test("location ranking preserves remote teleconsultation doctors outside the phy
   assert.ok(app.includes("candidate.row.telemedicine_enabled?"));
   assert.ok(app.includes("_location_match:'remote'"));
   assert.ok(app.includes("Teleconsultation · available remotely"));
+});
+
+
+test("location-aware discovery never hides otherwise available services outside 100 km or without coordinates", () => {
+  assert.match(app, /_location_match:Number\.isFinite\(nearest\)\?'outside_radius':'location_unmapped'/);
+  assert.match(app, /const outsideRows=scored\.filter\(x=>x&&x\._location_match==='outside_radius'\)/);
+  assert.match(app, /const unmappedRows=scored\.filter\(x=>x&&x\._location_match==='location_unmapped'\)/);
+  assert.match(app, /\.\.\.outsideRows,\.\.\.unmappedRows/);
 });
