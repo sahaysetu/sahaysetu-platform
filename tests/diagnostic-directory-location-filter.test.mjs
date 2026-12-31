@@ -125,7 +125,7 @@ test("location selector is injected when Preview's static HTML is still on its p
 });
 
 test("location ranking preserves remote teleconsultation doctors outside the physical 100 km radius", () => {
-  assert.ok(app.includes("candidate.row.telemedicine_enabled?"));
+  assert.ok(app.includes("if(candidate.row.telemedicine_enabled)return"));
   assert.ok(app.includes("_location_match:'remote'"));
   assert.ok(app.includes("Teleconsultation · available remotely"));
 });
