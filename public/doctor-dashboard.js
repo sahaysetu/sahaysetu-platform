@@ -568,41 +568,39 @@ async function saveDoctorProfilePhoto(button,remove=false){
   }catch(error){status.textContent='Photo could not be removed: '+error.message;button.disabled=false;}
   return;
  }
- // Match the working Admin picker lifecycle: process only the native change event.
- // Android may dispatch input before the document provider has finished supplying the File.
+ // Match the Admin's native picker lifecycle, including cancel handling.
  const picker=document.createElement('input');
- picker.type='file';picker.accept='image/*';picker.hidden=true;
- document.body.append(picker);
- let finished=false;
- const cleanup=()=>{picker.removeEventListener('change',onSelected);picker.remove();};
- const onSelected=async()=>{
-  if(finished)return;
-  finished=true;
-  const file=picker.files?.[0]||null;
-  cleanup();
+ picker.type='file';picker.accept='image/*';picker.hidden=true;document.body.append(picker);
+ let settled=false;
+ const cleanup=()=>{picker.remove();};
+ const onChange=async()=>{
+  if(settled)return;settled=true;
+  const file=picker.files?.[0]||null;cleanup();
   if(!file){status.textContent='No photo was selected.';return;}
-  status.textContent='Photo selected. Preparing the crop editor…';
+  status.textContent='Photo received ('+Math.round(file.size/1024)+' KB, '+(file.type||'unknown format')+'). Opening image decoder…';
   try{
-   if(!window.SahaysetuProfilePhoto?.crop)throw Error('The shared photo editor did not load. Refresh the page and try again.');
-   const profilePhotoData=await window.SahaysetuProfilePhoto.crop(file);
+   const cropper=window.SahaysetuProfilePhoto;
+   if(!cropper||typeof cropper.crop!=='function')throw Error('Shared photo cropper is unavailable. Reload the Doctor Dashboard.');
+   let timeoutId;
+   const profilePhotoData=await Promise.race([
+    cropper.crop(file),
+    new Promise((_,reject)=>{timeoutId=setTimeout(()=>reject(Error('The crop editor did not finish opening within 25 seconds. Image type: '+(file.type||'unknown')+'. Please choose a JPG or PNG photo.')),25000)})
+   ]).finally(()=>clearTimeout(timeoutId));
    if(!profilePhotoData){status.textContent='Photo editing cancelled.';return;}
-   button.disabled=true;status.textContent='Saving cropped photo…';
+   status.textContent='Cropped photo ready. Saving securely…';button.disabled=true;
    await request('/api/v1/account/provider/profile-photo',{method:'PATCH',body:JSON.stringify({profilePhotoData})});
    await loadOperationalData();
    const next=$('#doctorProfilePhotoControl [data-doctor-profile-photo-status]');
    if(next)next.textContent='Profile photo saved successfully.';
   }catch(error){
-   status.textContent='Photo could not be processed: '+(error.message||'Please choose another image.');
+   status.textContent='Photo editor: '+(error.message||'The selected photo could not be processed.');
    button.disabled=false;
   }
  };
- picker.addEventListener('change',onSelected,{once:true});
- try{
-  picker.click();
-  status.textContent='Choose a photo. The crop editor will open when selection returns.';
- }catch(error){
-  cleanup();status.textContent='Your browser could not open the photo picker. Please try again.';
- }
+ picker.addEventListener('change',onChange,{once:true});
+ picker.addEventListener('cancel',()=>{if(settled)return;settled=true;cleanup();status.textContent='Photo selection cancelled.'},{once:true});
+ try{picker.click();}catch(error){cleanup();status.textContent='Photo picker could not open: '+error.message;}
+
 }
 async function refresh(){if(refreshing)return;refreshing=true;const statusLine=$('#doctorWorkspaceRefreshStatus');try{await loadOperationalData();message('Your Doctor workspace is up to date.',true);if(statusLine)statusLine.textContent='Updated just now · operational data refreshed'}catch(e){message('Workspace data refresh failed: '+e.message);if(statusLine)statusLine.textContent='Appointments could not be refreshed: '+e.message}finally{refreshing=false}}
 window.sahaysetuDoctorRefresh=refresh;
