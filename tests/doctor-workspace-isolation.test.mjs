@@ -36,9 +36,9 @@ test('Doctor profile photo uses one delegated click path and a native mobile pic
   const html = await read('../public/doctor-dashboard.html');
   assert.match(doctor,/window\.SahaysetuProfilePhoto\.crop\(file\)/);
   assert.ok(doctor.includes("picker.type='file';picker.accept='image/*'"));
-  assert.ok(doctor.includes("picker.addEventListener('input',onSelected)"));
+  assert.ok(!doctor.includes("picker.addEventListener('input',onSelected)"));
   assert.ok(doctor.includes('picker.click()'));
-  assert.ok(doctor.includes("picker.addEventListener('change',onSelected)"));
+  assert.ok(doctor.includes("picker.addEventListener('change',onSelected,{once:true})"));
   assert.ok(doctor.includes("status.textContent='Photo selected. Preparing the crop editor…'"));
   assert.ok(doctor.includes('window.SahaysetuProfilePhoto.crop(file)'));
   assert.ok(doctor.includes('/api/v1/account/provider/profile-photo'));
