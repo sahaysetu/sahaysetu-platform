@@ -18,7 +18,7 @@ test('Doctor profile photo has one delegated event owner and opens the native pi
   assert.match(source, /picker\.addEventListener\('change',onChange,\{once:true\}\)/);
   assert.match(source, /picker\.click\(\)/);
   assert.match(page, /profile-photo-upload\.js\?v=photo-crop-v6/);
-  assert.match(source, /cropper\\.crop\\(file\\)/);
+  assert.match(source, /cropper\.crop\(file\)/);
   assert.match(source, /\/api\/v1\/account\/provider\/profile-photo/);
   assert.match(source, /await loadOperationalData\(\)/);
 });
