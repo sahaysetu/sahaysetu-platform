@@ -7,21 +7,23 @@ async function resolveGoogleMapsCoordinates(value){
  if(!value)return {latitude:null,longitude:null};
  const allowed=new Set(["maps.app.goo.gl","goo.gl","google.com","www.google.com","maps.google.com","google.co.in","www.google.co.in","maps.google.co.in"]);
  const extract=input=>{
-  const patterns=[/@(-?\\d+(?:\\.\\d+)?),(-?\\d+(?:\\.\\d+)?)/,/!3d(-?\\d+(?:\\.\\d+)?)!4d(-?\\d+(?:\\.\\d+)?)/];
-  for(const re of patterns){const m=input.match(re);if(m){const latitude=Number(m[1]),longitude=Number(m[2]);if(Number.isFinite(latitude)&&Number.isFinite(longitude)&&Math.abs(latitude)<=90&&Math.abs(longitude)<=180)return {latitude,longitude};}}
-  try{const u=new URL(input);for(const key of ["q","query","ll","center"]){const m=(u.searchParams.get(key)||"").match(/^\\s*(-?\\d+(?:\\.\\d+)?)\\s*,\\s*(-?\\d+(?:\\.\\d+)?)\\s*$/);if(m){const latitude=Number(m[1]),longitude=Number(m[2]);if(Number.isFinite(latitude)&&Number.isFinite(longitude)&&Math.abs(latitude)<=90&&Math.abs(longitude)<=180)return {latitude,longitude};}}}catch{}
+  const text=String(input||"");
+  const patterns=[/@(-?\\d+(?:\\.\\d+)?),(-?\\d+(?:\\.\\d+)?)/,/!3d(-?\\d+(?:\\.\\d+)?)!4d(-?\\d+(?:\\.\\d+)?)/,/\\bll=(-?\\d+(?:\\.\\d+)?),(-?\\d+(?:\\.\\d+)?)/];
+  for(const re of patterns){const m=text.match(re);if(m){const latitude=Number(m[1]),longitude=Number(m[2]);if(Number.isFinite(latitude)&&Number.isFinite(longitude)&&Math.abs(latitude)<=90&&Math.abs(longitude)<=180)return {latitude,longitude};}}
+  try{const u=new URL(text);for(const key of ["q","query","ll","center","destination"]){const raw=u.searchParams.get(key)||"",m=raw.match(/^\\s*(-?\\d+(?:\\.\\d+)?)\\s*,\\s*(-?\\d+(?:\\.\\d+)?)\\s*$/);if(m){const latitude=Number(m[1]),longitude=Number(m[2]);if(Number.isFinite(latitude)&&Number.isFinite(longitude)&&Math.abs(latitude)<=90&&Math.abs(longitude)<=180)return {latitude,longitude};}}}catch{}
   return null;
  };
  try{
-  let current=new URL(value);if(current.protocol!=="https:"||!allowed.has(current.hostname.toLowerCase()))return null;
-  for(let hop=0;hop<6;hop++){
-   const direct=extract(current.href);if(direct)return direct;
-   const response=await fetch(current.href,{method:"GET",redirect:"manual",headers:{Accept:"text/html,application/xhtml+xml"},signal:AbortSignal.timeout(8000)});
-   if(response.status>=300&&response.status<400){const location=response.headers.get("Location");if(!location)return null;const next=new URL(location,current);if(next.protocol!=="https:"||!allowed.has(next.hostname.toLowerCase()))return null;current=next;continue;}
-   if(!response.ok)return null;const body=(await response.text()).slice(0,1500000),found=extract(body);if(found)return found;return extract(response.url||current.href);
-  }
- }catch{}
- return null;
+  const initial=new URL(value);
+  if(initial.protocol!=="https:"||!allowed.has(initial.hostname.toLowerCase()))return null;
+  const direct=extract(initial.href);if(direct)return direct;
+  const response=await fetch(initial.href,{method:"GET",redirect:"follow",headers:{Accept:"text/html,application/xhtml+xml"},signal:AbortSignal.timeout(12000)});
+  let finalUrl;try{finalUrl=new URL(response.url||initial.href)}catch{return null}
+  if(finalUrl.protocol!=="https:"||!allowed.has(finalUrl.hostname.toLowerCase())||!response.ok)return null;
+  const fromUrl=extract(finalUrl.href);if(fromUrl)return fromUrl;
+  const body=(await response.text()).slice(0,2000000);
+  return extract(body);
+ }catch{return null}
 }
 
 // Add canonical Diagnostic Centre identity fields without changing legacy provider, role, or database identifiers.
