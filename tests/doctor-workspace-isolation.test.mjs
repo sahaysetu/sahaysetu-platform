@@ -104,6 +104,7 @@ test('Doctor workspace keeps its header compact and profile photo editor full wi
 test('Doctor profile photo upload uses one bounded shared cropper and existing authenticated photo API', async () => {
   const html = await read('../public/doctor-dashboard.html');
   const bootstrap = await read('../public/doctor-dashboard.js');
+  const doctor = bootstrap;
   assert.match(html, /id="doctorProfilePhotoControl"/);
   assert.match(html, /src="\/doctor-dashboard\.js/);
   assert.equal((html.match(/<script[^>]+src=["']\/doctor-dashboard\.js/g)||[]).length,1);
