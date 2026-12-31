@@ -2689,7 +2689,7 @@ body.patient-account-active{overflow:hidden}
   bottom:max(10px,env(safe-area-inset-bottom,0px));
   left:max(10px,env(safe-area-inset-left,0px));
   width:auto;
-  max-height:40dvh;
+  max-height:min(40dvh,360px);
  }
  .ss-action-feedback{font-size:14px;line-height:1.5;padding:12px 14px;max-height:36dvh}
 }
