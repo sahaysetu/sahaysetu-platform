@@ -2648,3 +2648,16 @@ body.patient-account-active{overflow:hidden}
 #doctorWorkspaceShell .doctor-clinical-note-form label{display:grid;gap:6px;color:#24495a;font-size:12px;font-weight:700}
 #doctorWorkspaceShell .doctor-clinical-note-form textarea{width:100%;min-height:90px;padding:11px 12px;border:1px solid #cfdddd;border-radius:9px;background:#fff;color:#18384b;font:inherit;font-size:14px;resize:vertical}
 #doctorWorkspaceShell .doctor-clinical-note-form .form-message{margin:0}
+
+
+/* Shared, lightweight action outcome feedback */
+.ss-action-feedback-region{position:fixed;z-index:1000000;right:16px;bottom:16px;width:min(390px,calc(100vw - 32px));pointer-events:none}
+.ss-action-feedback{display:flex;flex-direction:column;gap:4px;margin:6px 0;padding:11px 14px;border:1px solid #cbd8df;border-left:4px solid #547386;border-radius:10px;background:#fff;color:#18384b;box-shadow:0 8px 28px rgba(20,45,60,.14);font-size:13px;line-height:1.45;overflow-wrap:anywhere}
+.ss-action-feedback[hidden]{display:none}
+.ss-action-feedback--pending{border-left-color:#547386}
+.ss-action-feedback--success{border-left-color:#16845b}
+.ss-action-feedback--failure{border-left-color:#b43c38}
+.ss-action-feedback--unconfirmed{border-left-color:#a36b16}
+.ss-action-feedback__next{color:#52636d;font-size:12px}
+@media(prefers-reduced-motion:no-preference){.ss-action-feedback{animation:ss-feedback-in .16s ease-out}@keyframes ss-feedback-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}}
+@media(max-width:640px){.ss-action-feedback-region{right:10px;bottom:10px;width:calc(100vw - 20px)}}
