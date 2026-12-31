@@ -343,7 +343,7 @@ test("Doctor workspace is a standalone application with a single isolated authen
   assert.ok(doctorPage.includes('id="doctorWorkspaceRoot"'));
   assert.ok(doctorPage.includes('id="doctorOperations"'));
   assert.match(doctorPage, /doctor-dashboard\.js\?v=admin-picker-diagnostics-20261231-2/);
-  assert.equal((doctorPage.match(/<script[^>]+src=/g)||[]).length,3);
+  assert.equal((doctorPage.match(/<script[^>]+src=/g)||[]).length,4);
   assert.ok(doctorPage.indexOf("doctor-clinic-workspace.js") < doctorPage.indexOf("doctor-dashboard.js"));
   const integratedDoctor = readFileSync(new URL("../public/doctor-dashboard.js", import.meta.url), "utf8");
   for (const moduleName of ["doctor-dashboard-bootstrap.js","doctor-workspace.js","doctor-api.js","telemedicine.js"]) assert.ok(integratedDoctor.includes("public/"+moduleName));
