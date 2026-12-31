@@ -32,7 +32,7 @@ function renderDoctorCard(x,index){
  const availableModes=availability?[...(availability.teleconsultation?['Teleconsultation']:[]),...(availability.in_clinic?['In-clinic']:[])]:[];
  const availabilityMarkup=availability?'<span class="doctor-card-availability">'+(availableModes.length?'Available on selected date: '+esc(availableModes.join(' · ')):'Availability check incomplete — please retry')+'</span>'+(availability.check_incomplete&&availableModes.length?'<span class="doctor-card-availability-note">Some other availability sources could not be checked.</span>':''):'';
  const initials=String(x.name||'Doctor').split(/\s+/).map(n=>n[0]).slice(0,2).join('').toUpperCase();
- return '<article class="doctor-carousel-card"><button type="button" class="doctor-card-profile" data-doctor-book-index="'+index+'" aria-label="View profile for '+esc(x.name)+'"><span class="doctor-card-photo">'+(photo?'<img src="'+esc(photo)+'" alt="" loading="lazy">':'<span class="doctor-avatar-fallback" aria-hidden="true">'+esc(initials)+'</span>')+'</span><span class="doctor-card-trust"><span class="doctor-card-verified"><span aria-hidden="true">✓</span> Verified</span></span><span class="doctor-card-name">'+esc(x.name)+'</span><span class="doctor-card-specialty">'+esc(x.specialty||'Medical practitioner')+'</span>'+(credentials?'<span class="doctor-card-qualification">'+esc(credentials)+'</span>':'')+(locality?'<span class="doctor-card-location"><span aria-hidden="true">⌖</span> '+esc(locality)+'</span>':'')+(Number.isFinite(x._distance)?'<span class="doctor-card-location">'+(x._distance<1?Math.round(x._distance*1000)+' m away':x._distance.toFixed(1)+' km away')+' · nearest clinic</span>':'')+availabilityMarkup+(specialInterest?'<span class="doctor-card-special-interest"><span class="doctor-card-interest-label">Special interests</span> '+esc(specialInterest)+'</span>':'')+'</button><button type="button" class="doctor-card-cta" data-doctor-book-index="'+index+'">Book appointment <span aria-hidden="true">→</span></button></article>';
+ return '<article class="doctor-carousel-card"><button type="button" class="doctor-card-profile" data-doctor-book-index="'+index+'" aria-label="View profile for '+esc(x.name)+'"><span class="doctor-card-photo">'+(photo?'<img src="'+esc(photo)+'" alt="" loading="lazy">':'<span class="doctor-avatar-fallback" aria-hidden="true">'+esc(initials)+'</span>')+'</span><span class="doctor-card-trust"><span class="doctor-card-verified"><span aria-hidden="true">✓</span> Verified</span></span><span class="doctor-card-name">'+esc(x.name)+'</span><span class="doctor-card-specialty">'+esc(x.specialty||'Medical practitioner')+'</span>'+(credentials?'<span class="doctor-card-qualification">'+esc(credentials)+'</span>':'')+(locality?'<span class="doctor-card-location"><span aria-hidden="true">⌖</span> '+esc(locality)+'</span>':'')+(Number.isFinite(x._distance)?'<span class="doctor-card-location">'+(x._distance<1?Math.round(x._distance*1000)+' m away':x._distance.toFixed(1)+' km away')+' · nearest clinic</span>':x._location_match==='exact'?'<span class="doctor-card-location">Exact PIN match</span>':'')+availabilityMarkup+(specialInterest?'<span class="doctor-card-special-interest"><span class="doctor-card-interest-label">Special interests</span> '+esc(specialInterest)+'</span>':'')+'</button><button type="button" class="doctor-card-cta" data-doctor-book-index="'+index+'">Book appointment <span aria-hidden="true">→</span></button></article>';
 }
 function openDoctorBooking(index,selectedClinicId=''){
  const doctor=typeof index==='object'&&index?index:doctorDirectoryItems[index];if(!doctor)return;
@@ -149,9 +149,9 @@ async function applyClinicDirectoryFilters(){
  const visibleIds=new Set(pinResult.rows.map(clinic=>String(clinic.id)));
  const rootCards=new Map([...root.querySelectorAll('.doctor-clinic-card')].map(card=>[String(card.dataset.clinicCard),card]));
  pinResult.rows.forEach(clinic=>{const card=rootCards.get(String(clinic.id));if(card)root.append(card);});
- rootCards.forEach((card,id)=>{card.hidden=!visibleIds.has(id);const clinic=clinicDirectoryItems.find(x=>String(x.id)===id),distance=pinResult.rows.find(x=>String(x.id)===id)?._distance;let distanceNode=card.querySelector('.doctor-clinic-nearest-distance');if(distance!==undefined){if(!distanceNode){distanceNode=document.createElement('small');distanceNode.className='doctor-clinic-nearest-distance';card.querySelector('.doctor-clinic-location')?.after(distanceNode);}distanceNode.textContent=(distance<1?Math.round(distance*1000)+' m away':distance.toFixed(1)+' km away')+' · nearest clinic';}else if(distanceNode)distanceNode.remove();});
+ rootCards.forEach((card,id)=>{card.hidden=!visibleIds.has(id);const clinic=clinicDirectoryItems.find(x=>String(x.id)===id),match=pinResult.rows.find(x=>String(x.id)===id),distance=match?._distance;let distanceNode=card.querySelector('.doctor-clinic-nearest-distance');if(distance!==undefined||match?._location_match==='exact'){if(!distanceNode){distanceNode=document.createElement('small');distanceNode.className='doctor-clinic-nearest-distance';card.querySelector('.doctor-clinic-location')?.after(distanceNode);}distanceNode.textContent=match?._location_match==='exact'?'Exact PIN match':(distance<1?Math.round(distance*1000)+' m away':distance.toFixed(1)+' km away')+' · nearest clinic';}else if(distanceNode)distanceNode.remove();});
  const count=$('#doctorClinicCount');if(count)count.textContent=pinResult.rows.length+' of '+clinicDirectoryItems.length+' clinics'+(pinResult.nearby?' within 100 km':'');
- const pinNote=$('#doctorClinicFilterStatus');if(pinNote&&filters.pincode){pinNote.hidden=false;pinNote.textContent=pinResult.nearby?'No exact PIN match. Showing clinics within 100 km, nearest first.':pinResult.lookupFailed?'Could not locate this PIN code for nearby clinic search. Please retry or use locality.':'';}else if(pinNote&&!filters.date)pinNote.hidden=true;
+ const pinNote=$('#doctorClinicFilterStatus');if(pinNote&&pinResult.lookupFailed){pinNote.hidden=false;pinNote.textContent='Could not resolve the selected PIN code. Exact matches, if any, are retained; nearby ranking is unavailable.';}else if(pinNote&&pinResult.locationApplied){pinNote.hidden=false;pinNote.textContent=(pinResult.exactCount?'Exact PIN matches are shown first. ':'')+(pinResult.nearbyCount?'Additional eligible clinics within 100 km are sorted nearest first.':'No additional nearby clinics were found.');}else if(pinNote&&!filters.date)pinNote.hidden=true;
  if(!filters.date){
   document.querySelectorAll('.doctor-clinic-card').forEach(card=>{const clinic=clinicDirectoryItems.find(x=>String(x.id)===String(card.dataset.clinicCard));card.querySelectorAll('.doctor-clinic-item').forEach(item=>{item.hidden=false;const status=item.querySelector('.doctor-clinic-availability-status');if(status)status.hidden=true;});const small=card.querySelector('.doctor-clinic-toggle small');if(small&&clinic){const n=clinic.doctors.length;small.textContent=n+' doctor'+(n===1?'':'s');}const empty=card.querySelector('.doctor-clinic-empty');if(empty)empty.hidden=true;});
   return;
@@ -276,23 +276,19 @@ async function loadDoctors(){
   const filters=doctorFilterValues(),params=new URLSearchParams({q:$('#doctorSearch').value});
   if(selectedDoctorSpecialty)params.set('specialtyId',selectedDoctorSpecialty);
   if(filters.locality)params.set('locality',filters.locality);
-  if(filters.pincode)params.set('pincode',filters.pincode);
   if(filters.date)params.set('date',filters.date);
   if(filters.date&&note){note.hidden=false;note.textContent='Checking doctor availability on '+filters.date+'…';}
-  let d=await api('/api/v1/doctors?'+params.toString()),items=d.items||[],pinResult={rows:items,nearby:false,lookupFailed:false};
-  if(filters.pincode&&!items.length){
-   params.delete('pincode');d=await api('/api/v1/doctors?'+params.toString());
-   if(run!==doctorSearchFilterRun)return;
-   pinResult=await applyNearestDiagnosticPinFallback(d.items||[],filters.pincode,doctor=>Array.isArray(doctor.clinics)?doctor.clinics.map(clinic=>clinic.pincode):[]);
-   items=pinResult.rows;
-  }
+  const d=await api('/api/v1/doctors?'+params.toString());
+  if(run!==doctorSearchFilterRun)return;
+  const pinResult=await applyNearestDiagnosticPinFallback(d.items||[],filters.pincode,doctor=>Array.isArray(doctor.clinics)?doctor.clinics.map(clinic=>clinic.pincode):[]);
+  const items=pinResult.rows;
   if(run!==doctorSearchFilterRun)return;
   if(filters.date&&note){
    const incomplete=items.filter(item=>item.date_availability?.check_incomplete).length;
    note.textContent=items.length?'Showing '+items.length+' doctor'+(items.length===1?'':'s')+' with published availability or an incomplete availability check on '+filters.date+'.'+(incomplete?' '+incomplete+' availability check'+(incomplete===1?'':'s')+' need retrying.':''):'No doctors have published bookable slots on '+filters.date+'.';
   }else if(note)note.hidden=true;
-  if(filters.pincode&&note&&pinResult.nearby){note.hidden=false;note.textContent='No exact PIN match. Showing doctors with affiliated clinics within 100 km, nearest first.';}
-  else if(filters.pincode&&note&&pinResult.lookupFailed){note.hidden=false;note.textContent='Could not locate this PIN code for nearby doctor search. Please retry or use locality.';}
+  if(note&&pinResult.lookupFailed){note.hidden=false;note.textContent='Could not resolve the selected PIN code. Exact matches, if any, are retained; nearby ranking is unavailable.';}
+  else if(note&&pinResult.locationApplied){note.hidden=false;note.textContent=(pinResult.exactCount?'Showing '+pinResult.exactCount+' exact PIN match'+(pinResult.exactCount===1?'':'es')+' first. ':'')+(pinResult.nearbyCount?'Showing '+pinResult.nearbyCount+' additional eligible doctors within 100 km, nearest first.':pinResult.exactCount?'No additional nearby doctors found.':'Showing eligible doctors within 100 km, nearest first.');}
   renderCards('#doctorList',items,'doctor');
  }catch(e){
   if(run!==doctorSearchFilterRun)return;
@@ -328,7 +324,7 @@ let testSearchResultsActive=false;
 function renderGenericServiceCard(x,nearest=false){
  const price=x.price_paise===null?'Price on request':'₹'+(Number(x.price_paise||0)/100).toFixed(2),discount=Number(x.discount_percent||0),final=x.price_paise===null?'Price on request':'₹'+(Number(x.final_price_paise??Math.round(Number(x.price_paise||0)*(100-discount)/100))/100).toFixed(2);
  const distance=x._distance,bookable=x.price_paise!==null&&(!!x.centre_visit_available||!!x.home_collection_available);
- return '<article class="comparison-card"><span class="featured-lab-label">'+esc(x.diagnostic_centre_name||diagnosticCentreName(x))+'</span>'+(distance!==undefined&&distance!==null?'<small class="muted">'+(distance<1?Math.round(distance*1000)+' m away':distance.toFixed(1)+' km away')+(nearest?' · nearest eligible branch':'')+'</small>':'')+'<b>'+esc(x.service_name||x.name||'Diagnostic service')+'</b><small>'+esc([x.locality,x.branch_name].filter(Boolean).join(' · '))+'</small>'+(discount>0?'<span class="discount-bubble">'+discount+'% OFF</span>':'')+(discount>0?'<span class="old-price">'+esc(price)+'</span>':'')+'<strong class="final-price">'+esc(final)+'</strong><small class="offer-fulfilment">'+(x.centre_visit_available?'Centre Visit':'')+(x.centre_visit_available&&x.home_collection_available?' · ':'')+(x.home_collection_available?'Home Collection':'')+'</small><button class="btn primary small" '+(bookable?'':'disabled')+' data-service-add data-service-id="'+esc(x.service_id||x.id)+'" data-lab="'+esc(x.provider_id)+'" data-branch="'+esc(x.branch_id||'')+'" data-branch-name="'+esc(x.branch_name||'')+'" data-service-name="'+esc(x.service_name||x.name||'Diagnostic service')+'" data-centre-name="'+esc(x.diagnostic_centre_name||diagnosticCentreName(x))+'" data-price-paise="'+Number(x.price_paise||0)+'" data-discount="'+discount+'" data-home="'+(x.home_collection_available?1:0)+'" data-visit="'+(x.centre_visit_available?1:0)+'" data-requirement-revision="'+Number(x.requirement_revision||0)+'" data-preparation="'+esc(x.preparation_instructions||'')+'" data-screening="'+esc(x.screening_information||'')+'" data-acknowledgement="'+esc(x.acknowledgement_text||'')+'">Add to cart</button></article>';
+ return '<article class="comparison-card"><span class="featured-lab-label">'+esc(x.diagnostic_centre_name||diagnosticCentreName(x))+'</span>'+(x._location_match==='exact'?'<small class="muted">Exact PIN match</small>':distance!==undefined&&distance!==null?'<small class="muted">'+(distance<1?Math.round(distance*1000)+' m away':distance.toFixed(1)+' km away')+(nearest?' · nearest eligible branch':'')+'</small>':'')+'<b>'+esc(x.service_name||x.name||'Diagnostic service')+'</b><small>'+esc([x.locality,x.branch_name].filter(Boolean).join(' · '))+'</small>'+(discount>0?'<span class="discount-bubble">'+discount+'% OFF</span>':'')+(discount>0?'<span class="old-price">'+esc(price)+'</span>':'')+'<strong class="final-price">'+esc(final)+'</strong><small class="offer-fulfilment">'+(x.centre_visit_available?'Centre Visit':'')+(x.centre_visit_available&&x.home_collection_available?' · ':'')+(x.home_collection_available?'Home Collection':'')+'</small><button class="btn primary small" '+(bookable?'':'disabled')+' data-service-add data-service-id="'+esc(x.service_id||x.id)+'" data-lab="'+esc(x.provider_id)+'" data-branch="'+esc(x.branch_id||'')+'" data-branch-name="'+esc(x.branch_name||'')+'" data-service-name="'+esc(x.service_name||x.name||'Diagnostic service')+'" data-centre-name="'+esc(x.diagnostic_centre_name||diagnosticCentreName(x))+'" data-price-paise="'+Number(x.price_paise||0)+'" data-discount="'+discount+'" data-home="'+(x.home_collection_available?1:0)+'" data-visit="'+(x.centre_visit_available?1:0)+'" data-requirement-revision="'+Number(x.requirement_revision||0)+'" data-preparation="'+esc(x.preparation_instructions||'')+'" data-screening="'+esc(x.screening_information||'')+'" data-acknowledgement="'+esc(x.acknowledgement_text||'')+'">Add to cart</button></article>';
 }
 function renderFeaturedTestOffers(offers){
  const host=$('#featuredTestOffers');
@@ -350,7 +346,7 @@ function renderCompactDiagnosticServiceCard(x){
 function renderDiagnosticCentreCards(target,groups){
  const node=$(target);if(!node)return;
  if(!groups.length){node.innerHTML='<p class="muted">No verified Diagnostic Centres currently have published generic service offers.</p>';return}
- node.innerHTML=groups.map(group=>'<article class="provider-card"><span class="verified">✓ Verified listing</span><h3>'+esc(group.name)+'</h3><p class="centre-card-description">Diagnostic laboratory profile. Browse available tests and packages from this centre.</p><small class="centre-card-locality">'+esc(group.locality||'Location details available in centre profile.')+'</small>'+(Number.isFinite(group.nearestDistance)?'<small class="muted">'+(group.nearestDistance<1?Math.round(group.nearestDistance*1000)+' m away':group.nearestDistance.toFixed(1)+' km away')+' · nearest eligible branch</small>':'')+'<details class="centre-service-details"><summary><span>Browse tests &amp; packages</span><small>'+group.services.length+' available</small></summary><div class="centre-service-search"><button type="button" class="btn light small centre-test-search-toggle" data-centre-test-search-toggle aria-expanded="false"><span aria-hidden="true">⌕</span> Search tests in this centre</button><label class="centre-test-search-field" hidden><span class="sr-only">Search tests in '+esc(group.name)+'</span><input type="search" data-centre-test-search placeholder="Search tests and packages..." autocomplete="off"></label></div><div class="centre-service-list">'+group.services.map(x=>renderCompactDiagnosticServiceCard(x)).join('')+'<p class="muted centre-test-no-results" hidden>No tests or packages match your search in this centre.</p></div></details></article>').join('');
+ node.innerHTML=groups.map(group=>'<article class="provider-card"><span class="verified">✓ Verified listing</span><h3>'+esc(group.name)+'</h3><p class="centre-card-description">Diagnostic laboratory profile. Browse available tests and packages from this centre.</p><small class="centre-card-locality">'+esc(group.locality||'Location details available in centre profile.')+'</small>'+(Number.isFinite(group.nearestDistance)?'<small class="muted">'+(group.nearestDistance<1?Math.round(group.nearestDistance*1000)+' m away':group.nearestDistance.toFixed(1)+' km away')+' · nearest eligible branch</small>':group.exactMatch?'<small class="muted">Exact PIN match</small>':'')+'<details class="centre-service-details"><summary><span>Browse tests &amp; packages</span><small>'+group.services.length+' available</small></summary><div class="centre-service-search"><button type="button" class="btn light small centre-test-search-toggle" data-centre-test-search-toggle aria-expanded="false"><span aria-hidden="true">⌕</span> Search tests in this centre</button><label class="centre-test-search-field" hidden><span class="sr-only">Search tests in '+esc(group.name)+'</span><input type="search" data-centre-test-search placeholder="Search tests and packages..." autocomplete="off"></label></div><div class="centre-service-list">'+group.services.map(x=>renderCompactDiagnosticServiceCard(x)).join('')+'<p class="muted centre-test-no-results" hidden>No tests or packages match your search in this centre.</p></div></details></article>').join('');
 }
 async function loadFeaturedDiagnostics(){
  try{
@@ -362,36 +358,83 @@ async function loadFeaturedDiagnostics(){
  }catch(error){if(!$('#testSearch').value.trim())$('#featuredTestOffers').textContent='Diagnostic Centre services could not be loaded: '+error.message;return {labs:[],offers:[]}}
 }
 const NEARBY_PIN_RADIUS_KM=100;
+const SAHAYSETU_DISCOVERY_LOCATION_KEY='sahaysetu_discovery_location_v1';
 const diagnosticPinCoordinateCache=new Map();
 function diagnosticHaversineKm(a,b){const rad=x=>x*Math.PI/180,dLat=rad(b.lat-a.lat),dLon=rad(b.lon-a.lon),h=Math.sin(dLat/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLon/2)**2;return 6371*2*Math.asin(Math.min(1,Math.sqrt(h)))}
+function validDiscoveryPoint(lat,lon){if(lat===null||lat===undefined||lat===''||lon===null||lon===undefined||lon==='')return null;lat=Number(lat);lon=Number(lon);return Number.isFinite(lat)&&Number.isFinite(lon)&&Math.abs(lat)<=90&&Math.abs(lon)<=180?{lat,lon}:null}
+function readSahaysetuDiscoveryLocation(){try{const value=JSON.parse(sessionStorage.getItem(SAHAYSETU_DISCOVERY_LOCATION_KEY)||'null');const point=validDiscoveryPoint(value?.lat,value?.lon);return point?{...point,source:value.source==='gps'?'gps':'pincode',pincode:/^[0-9]{6}$/.test(String(value.pincode||''))?String(value.pincode):'',accuracy:Number.isFinite(Number(value.accuracy))?Number(value.accuracy):null}:null}catch{return null}}
+let sahaysetuDiscoveryLocation=readSahaysetuDiscoveryLocation();
+function currentSahaysetuDiscoveryLocation(){return sahaysetuDiscoveryLocation?{lat:sahaysetuDiscoveryLocation.lat,lon:sahaysetuDiscoveryLocation.lon,source:sahaysetuDiscoveryLocation.source,pincode:sahaysetuDiscoveryLocation.pincode||''}:null}
+function renderSahaysetuLocationBar(){const status=$('#sahaysetuLocationStatus'),detail=$('#sahaysetuLocationDetail'),clear=$('#sahaysetuClearLocation');if(!status)return;const value=sahaysetuDiscoveryLocation;if(!value){status.textContent='Location not selected';detail.textContent='Use GPS or enter a six-digit PIN code. Location permission is requested only when you tap the button.';clear.hidden=true;return;}status.textContent=value.source==='gps'?'Using your current location':'Using PIN code '+value.pincode;detail.textContent='Nearby eligible healthcare results are ranked within 100 km. Exact PIN matches appear first.';clear.hidden=false;}
+function saveSahaysetuDiscoveryLocation(value){const point=validDiscoveryPoint(value?.lat,value?.lon);if(!point)return false;sahaysetuDiscoveryLocation={...point,source:value.source==='gps'?'gps':'pincode',pincode:value.pincode||'',accuracy:Number.isFinite(Number(value.accuracy))?Number(value.accuracy):null};try{sessionStorage.setItem(SAHAYSETU_DISCOVERY_LOCATION_KEY,JSON.stringify(sahaysetuDiscoveryLocation))}catch{}renderSahaysetuLocationBar();refreshSahaysetuLocationAwareResults();return true;}
+function clearSahaysetuDiscoveryLocation(){sahaysetuDiscoveryLocation=null;try{sessionStorage.removeItem(SAHAYSETU_DISCOVERY_LOCATION_KEY)}catch{}renderSahaysetuLocationBar();refreshSahaysetuLocationAwareResults();}
+function refreshSahaysetuLocationAwareResults(){if($('#doctorSearch'))loadDoctors();if($('#doctorClinicDirectory')&&clinicDirectoryItems.length)applyClinicDirectoryFilters();if($('#labSearch'))loadLabs();if($('#testSearch')&&(testSearchResultsActive||testOfferFilters.pincode||testOfferFilters.locality||sahaysetuDiscoveryLocation))compareTests();if(diagnosticDepartmentActive)applyDepartmentOfferFilters();}
 async function lookupDiagnosticPinCoordinates(pin){
  const key=String(pin||'').trim();if(!/^[0-9]{6}$/.test(key))return null;
  if(diagnosticPinCoordinateCache.has(key))return diagnosticPinCoordinateCache.get(key);
- const pending=(async()=>{try{const response=await fetch('/api/v1/location/pincode/'+encodeURIComponent(key),{headers:{Accept:'application/json'},cache:'force-cache'});if(!response.ok)return null;const payload=await response.json(),lat=Number(payload.lat),lon=Number(payload.lon);return payload.ok&&Number.isFinite(lat)&&Number.isFinite(lon)&&Math.abs(lat)<=90&&Math.abs(lon)<=180?{lat,lon}:null}catch{return null}})();
- diagnosticPinCoordinateCache.set(key,pending);return pending;
+ const pending=(async()=>{try{const response=await fetch('/api/v1/location/pincode/'+encodeURIComponent(key),{headers:{Accept:'application/json'},cache:'force-cache'});if(!response.ok)return null;const payload=await response.json(),point=validDiscoveryPoint(payload.lat,payload.lon);return payload.ok&&point?point:null}catch{return null}})();
+ diagnosticPinCoordinateCache.set(key,pending);const result=await pending;if(!result)diagnosticPinCoordinateCache.delete(key);return result;
 }
 async function applyNearestDiagnosticPinFallback(rows,pin,getCandidatePins=row=>[row.branch_pincode]){
- const requested=String(pin||'').trim();if(!requested)return {rows,nearby:false,lookupFailed:false};
+ const requested=String(pin||'').trim(),saved=currentSahaysetuDiscoveryLocation(),effectivePin=requested||(saved?.source==='pincode'?saved.pincode:'');
+ if(!requested&&!saved)return {rows,nearby:false,lookupFailed:false,locationApplied:false,exactCount:0,nearbyCount:0};
  const candidates=rows.map(row=>({row,pins:[...new Set((getCandidatePins(row)||[]).map(x=>String(x||'').trim()).filter(x=>/^[0-9]{6}$/.test(x)))]}));
- const exact=candidates.filter(x=>x.pins.includes(requested)).map(x=>x.row);if(exact.length)return {rows:exact,nearby:false,lookupFailed:false};
- const origin=await lookupDiagnosticPinCoordinates(requested);if(!origin)return {rows:[],nearby:false,lookupFailed:true};
- const nearby=(await Promise.all(candidates.map(async candidate=>{
+ const exact=effectivePin?candidates.filter(x=>x.pins.includes(effectivePin)):[],origin=effectivePin?(saved?.source==='pincode'&&!requested?saved:await lookupDiagnosticPinCoordinates(effectivePin)):saved;
+ if(!origin)return {rows:exact.map(x=>({...x.row,_location_match:'exact'})),nearby:false,lookupFailed:true,locationApplied:false,exactCount:exact.length,nearbyCount:0};
+ const scored=await Promise.all(candidates.map(async candidate=>{
   let nearest=Infinity;
-  const directLat=Number(candidate.row.branch_latitude),directLon=Number(candidate.row.branch_longitude);
-  if(candidate.row.branch_latitude!==null&&candidate.row.branch_latitude!==undefined&&candidate.row.branch_longitude!==null&&candidate.row.branch_longitude!==undefined&&Number.isFinite(directLat)&&Number.isFinite(directLon)&&Math.abs(directLat)<=90&&Math.abs(directLon)<=180)nearest=diagnosticHaversineKm(origin,{lat:directLat,lon:directLon});
-  else for(const candidatePin of candidate.pins){const point=await lookupDiagnosticPinCoordinates(candidatePin);if(point)nearest=Math.min(nearest,diagnosticHaversineKm(origin,point));}
-  return nearest<=NEARBY_PIN_RADIUS_KM?{...candidate.row,_distance:nearest,_nearby_match:true}:null;
- }))).filter(Boolean).sort((x,y)=>x._distance-y._distance);
- return {rows:nearby,nearby:true,lookupFailed:false};
+  const direct=validDiscoveryPoint(candidate.row.branch_latitude??candidate.row.latitude??candidate.row.lat,candidate.row.branch_longitude??candidate.row.longitude??candidate.row.lon);
+  if(direct)nearest=diagnosticHaversineKm(origin,direct);
+  for(const candidatePin of candidate.pins){const point=await lookupDiagnosticPinCoordinates(candidatePin);if(point)nearest=Math.min(nearest,diagnosticHaversineKm(origin,point));}
+  const isExact=!!effectivePin&&candidate.pins.includes(effectivePin);
+  if(isExact)return {...candidate.row,...(Number.isFinite(nearest)?{_distance:nearest}:{}),_location_match:'exact'};
+  return nearest<=NEARBY_PIN_RADIUS_KM?{...candidate.row,_distance:nearest,_location_match:'nearby',_nearby_match:true}:null;
+ }));
+ const exactRows=scored.filter(x=>x&&x._location_match==='exact').sort((x,y)=>(x._distance??Infinity)-(y._distance??Infinity));
+ const nearbyRows=scored.filter(x=>x&&x._location_match==='nearby').sort((x,y)=>x._distance-y._distance);
+ const rowsOut=effectivePin?[...exactRows,...nearbyRows]:nearbyRows;
+ return {rows:rowsOut,nearby:nearbyRows.length>0,lookupFailed:false,locationApplied:true,exactCount:exactRows.length,nearbyCount:nearbyRows.length};
 }
+
+ // Shared, consent-based patient location controls. Precise GPS coordinates remain in sessionStorage only.
+ renderSahaysetuLocationBar();
+ $('#sahaysetuUseLocation')?.addEventListener('click',()=>{
+  const message=$('#sahaysetuLocationMessage'),button=$('#sahaysetuUseLocation');
+  if(!navigator.geolocation){if(message){message.hidden=false;message.textContent='GPS is not available in this browser. Enter a six-digit PIN instead.';}return;}
+  button.disabled=true;button.textContent='Finding your location…';if(message){message.hidden=false;message.textContent='Waiting for location permission…';}
+  navigator.geolocation.getCurrentPosition(position=>{
+   button.disabled=false;button.textContent='⌖ Use my current location';
+   const point=validDiscoveryPoint(position.coords.latitude,position.coords.longitude);
+   if(!point){if(message)message.textContent='The device returned an invalid location. Please try again or enter a PIN.';return;}
+   saveSahaysetuDiscoveryLocation({...point,source:'gps',accuracy:position.coords.accuracy});
+   if(message){message.textContent='Your current location is active. Nearby results are being refreshed.';message.hidden=false;}
+  },error=>{
+   button.disabled=false;button.textContent='⌖ Use my current location';
+   if(message){message.hidden=false;message.textContent=error.code===1?'Location permission was not granted. You can enter a PIN code instead.':error.code===3?'Location request timed out. Please retry or enter a PIN code.':'Could not determine your location. Please retry or enter a PIN code.';}
+  },{enableHighAccuracy:false,timeout:12000,maximumAge:120000});
+ });
+ $('#sahaysetuSetPin')?.addEventListener('click',async()=>{
+  const input=$('#sahaysetuLocationPin'),message=$('#sahaysetuLocationMessage'),pin=(input?.value||'').trim();
+  if(!/^[0-9]{6}$/.test(pin)){if(message){message.hidden=false;message.textContent='Enter a valid six-digit PIN code.';}input?.focus();return;}
+  const button=$('#sahaysetuSetPin');button.disabled=true;button.textContent='Resolving…';
+  const point=await lookupDiagnosticPinCoordinates(pin);
+  button.disabled=false;button.textContent='Apply PIN';
+  if(!point){if(message){message.hidden=false;message.textContent='Could not resolve this PIN code right now. Please retry or use GPS.';}return;}
+  saveSahaysetuDiscoveryLocation({...point,source:'pincode',pincode:pin});
+  if(message){message.hidden=false;message.textContent='PIN location applied. Exact matches will appear first, followed by nearby alternatives.';}
+ });
+ $('#sahaysetuLocationPin')?.addEventListener('input',event=>{const digits=event.target.value.replace(/[^0-9]/g,'').slice(0,6);if(event.target.value!==digits)event.target.value=digits;});
+ $('#sahaysetuLocationPin')?.addEventListener('keydown',event=>{if(event.key==='Enter')$('#sahaysetuSetPin')?.click();});
+ $('#sahaysetuClearLocation')?.addEventListener('click',()=>{clearSahaysetuDiscoveryLocation();const message=$('#sahaysetuLocationMessage');if(message){message.hidden=false;message.textContent='Location cleared. Existing searches are no longer proximity-filtered.';}});
+
 function activeLabDirectoryFilters(){return {pincode:($('#labFilterPincode')?.value||'').trim(),locality:($('#labFilterLocality')?.value||'').trim().toLocaleLowerCase()}}
 function filterDiagnosticCentreLocalityRows(rows,locality){return rows.filter(row=>!locality||String(row.branch_locality||row.locality||'').toLocaleLowerCase().includes(locality))}
 async function loadLabs(){
  const host=$('#labList'),featuredHost=$('#featuredLabCards'),moreHost=$('#moreLabCards'),moreButton=$('#labsViewMore'),q=$('#labSearch').value.trim(),filters=activeLabDirectoryFilters();
  try{
-  const featured=await loadFeaturedDiagnostics(),response=q?await api('/api/v1/diagnostic-services/search?q='+encodeURIComponent(q)):null;let services=filterDiagnosticCentreLocalityRows(q?(response.items||[]):featured.offers||[],filters.locality),pinResult=await applyNearestDiagnosticPinFallback(services,filters.pincode);let groups=groupDiagnosticCentres(pinResult.rows);if(pinResult.nearby)groups=groups.map(group=>({...group,nearestDistance:Math.min(...group.services.map(x=>x._distance).filter(Number.isFinite))})).sort((x,y)=>x.nearestDistance-y.nearestDistance);
-  const filtered=!!(filters.pincode||filters.locality);
-  if(q||filtered){renderDiagnosticCentreCards('#featuredLabCards',groups);moreHost.innerHTML='';moreHost.hidden=true;moreButton.hidden=true;$('#find-labs h3').textContent=pinResult.nearby?'Nearby Diagnostic Centres within 100 km ('+groups.length+')':q?'Diagnostic Centre search results ('+groups.length+')':'Filtered Diagnostic Centres ('+groups.length+')';if(!groups.length)featuredHost.innerHTML='<p class="muted">'+(pinResult.lookupFailed?'Could not locate that PIN code for nearby search. Please check the PIN or try a locality.':'No verified Diagnostic Centres match the selected filters or fall within 100 km. Try changing or clearing a filter.')+'</p>';return;}
+  const featured=await loadFeaturedDiagnostics(),response=q?await api('/api/v1/diagnostic-services/search?q='+encodeURIComponent(q)):null;let services=filterDiagnosticCentreLocalityRows(q?(response.items||[]):featured.offers||[],filters.locality),pinResult=await applyNearestDiagnosticPinFallback(services,filters.pincode);let groups=groupDiagnosticCentres(pinResult.rows);if(pinResult.locationApplied)groups=groups.map(group=>({...group,nearestDistance:Math.min(...group.services.map(x=>x._distance).filter(Number.isFinite)),exactMatch:group.services.some(x=>x._location_match==='exact')})).sort((x,y)=>(x.exactMatch===y.exactMatch?0:x.exactMatch?-1:1)||(x.nearestDistance??Infinity)-(y.nearestDistance??Infinity));
+  const filtered=!!(filters.pincode||filters.locality||pinResult.locationApplied);
+  if(q||filtered){renderDiagnosticCentreCards('#featuredLabCards',groups);moreHost.innerHTML='';moreHost.hidden=true;moreButton.hidden=true;$('#find-labs h3').textContent=pinResult.locationApplied?(pinResult.exactCount?'Diagnostic Centres near your location ('+groups.length+')':'Nearby Diagnostic Centres within 100 km ('+groups.length+')'):q?'Diagnostic Centre search results ('+groups.length+')':'Filtered Diagnostic Centres ('+groups.length+')';if(!groups.length)featuredHost.innerHTML='<p class="muted">'+(pinResult.lookupFailed?'Could not locate that PIN code for nearby search. Please check the PIN or try a locality.':'No verified Diagnostic Centres match the selected filters or fall within 100 km. Try changing or clearing a filter.')+'</p>';return;}
   $('#find-labs h3').textContent='Featured Diagnostic Centres';
   renderDiagnosticCentreCards('#featuredLabCards',groups.slice(0,2));
   if(groups.length>2){renderDiagnosticCentreCards('#moreLabCards',groups.slice(2));moreButton.hidden=false;moreButton.textContent=labsExpanded?'Show fewer Diagnostic Centres':'View more Diagnostic Centres ('+(groups.length-2)+')';moreHost.hidden=!labsExpanded}else{moreHost.innerHTML='';moreButton.hidden=true;moreHost.hidden=true}
@@ -430,12 +473,12 @@ let testOfferFilters={pincode:'',locality:''};
 async function filterTestOfferResults(items){const locality=testOfferFilters.locality.trim().toLocaleLowerCase(),localRows=items.filter(item=>!locality||String(item.branch_locality||item.locality||'').toLocaleLowerCase().includes(locality));return applyNearestDiagnosticPinFallback(localRows,testOfferFilters.pincode);}
 async function compareTests(){
  const q=$('#testSearch').value.trim(),target=$('#featuredTestOffers'),more=$('#moreTestOffers'),button=$('#testOffersViewMore');
- if(q.length<2&&!testOfferFilters.pincode&&!testOfferFilters.locality){if(!q){restoreFeaturedTestView();return}target.innerHTML='<p class="muted">Enter at least two letters to compare available Diagnostic Centre services.</p>';more.hidden=true;button.hidden=true;return;}
+ if(q.length<2&&!testOfferFilters.pincode&&!testOfferFilters.locality&&!sahaysetuDiscoveryLocation){if(!q){restoreFeaturedTestView();return}target.innerHTML='<p class="muted">Enter at least two letters to compare available Diagnostic Centre services.</p>';more.hidden=true;button.hidden=true;return;}
  target.innerHTML='<p class="muted">Searching the Diagnostic Centre Platform catalogue…</p>';more.hidden=true;button.hidden=true;
  let services=[];try{const response=await api('/api/v1/diagnostic-services/search?q='+encodeURIComponent(q));services=response.items||[]}catch(error){testSearchResultsActive=true;target.innerHTML='<p class="muted">Diagnostic Centre catalogue is temporarily unavailable: '+esc(error.message)+'</p>';return}
- testSearchResultsActive=true;const pinResult=await filterTestOfferResults(services),filteredServices=pinResult.rows,hasFilters=!!(testOfferFilters.pincode||testOfferFilters.locality);$('#compare-tests h3').textContent=pinResult.nearby?'Nearby test offers within 100 km':q?'Search results for “'+esc(q)+'”':(hasFilters?'Filtered test offers':'Featured test offers');$('#compare-tests .muted').textContent=filteredServices.length+' matching published Diagnostic Centre offers'+(pinResult.nearby?' · nearest branches first.':hasFilters?' after filters.':'.');$('#featuredSearchDivider').hidden=true;
+ testSearchResultsActive=true;const pinResult=await filterTestOfferResults(services),filteredServices=pinResult.rows,hasFilters=!!(testOfferFilters.pincode||testOfferFilters.locality||pinResult.locationApplied);$('#compare-tests h3').textContent=pinResult.locationApplied?(pinResult.exactCount?'Test offers near your location':'Nearby test offers within 100 km'):q?'Search results for “'+esc(q)+'”':(hasFilters?'Filtered test offers':'Featured test offers');$('#compare-tests .muted').textContent=filteredServices.length+' matching published Diagnostic Centre offers'+(pinResult.locationApplied?' · exact PIN matches first, then nearest eligible branches within 100 km.':hasFilters?' after filters.':'.');$('#featuredSearchDivider').hidden=true;
  if(!filteredServices.length){target.innerHTML='<p class="muted">'+(pinResult.lookupFailed?'Could not locate that PIN code. Check it or try a locality.':'No published Diagnostic Centre services match the filters or fall within 100 km. Try changing a filter.')+'</p>';return;}
- target.innerHTML=filteredServices.map((x,i)=>renderGenericServiceCard(x,i===0)).join('');
+ target.innerHTML=filteredServices.map(x=>renderGenericServiceCard(x,!!pinResult.locationApplied)).join('');
 }
 $('#testOffersViewMore').addEventListener('click',()=>{testOffersExpanded=!testOffersExpanded;$('#moreTestOffers').hidden=!testOffersExpanded;$('#testOffersViewMore').textContent=testOffersExpanded?'Show fewer test offers':'View more test offers'});
 $('#testSearchBtn').onclick=compareTests;
@@ -1466,8 +1509,8 @@ async function applyDepartmentOfferFilters(){
   }));
   rows=rows.filter(Boolean);
  }
- if(pinResult.nearby&&rail)rail.insertAdjacentHTML('afterbegin','<p class="muted">No exact PIN match. Showing eligible alternatives within 100 km, nearest first.</p>');if(pinResult.lookupFailed&&rail)rail.insertAdjacentHTML('afterbegin','<p class="muted">Could not locate that PIN code for nearby search. Check the PIN or try a locality.</p>');
- if(pinResult.nearby)rows.sort((a,b)=>a._distance-b._distance||(sort==='price'?Number(a.final_price_paise??a.price_paise)-Number(b.final_price_paise??b.price_paise):sort==='discount'?Number(b.discount_percent||0)-Number(a.discount_percent||0):0));
+ if(pinResult.locationApplied&&rail)rail.insertAdjacentHTML('afterbegin','<p class="muted">'+(pinResult.exactCount?'Exact PIN matches first; ':'')+'eligible nearby results are within 100 km and ranked by distance.</p>');if(pinResult.lookupFailed&&rail)rail.insertAdjacentHTML('afterbegin','<p class="muted">Could not resolve the selected PIN code. Exact matches, if any, are retained.</p>');
+ if(pinResult.locationApplied)rows.sort((a,b)=>(a._location_match==='exact'?0:1)-(b._location_match==='exact'?0:1)||(sort==='price'?Number(a.final_price_paise??a.price_paise)-Number(b.final_price_paise??b.price_paise):sort==='discount'?Number(b.discount_percent||0)-Number(a.discount_percent||0):(Number(a._distance??Infinity)-Number(b._distance??Infinity))));
  else if(sort==='price')rows.sort((a,b)=>Number(a.final_price_paise??a.price_paise)-Number(b.final_price_paise??b.price_paise));
  else if(sort==='discount')rows.sort((a,b)=>Number(b.discount_percent||0)-Number(a.discount_percent||0));
  renderDepartmentOfferRows(rows);
