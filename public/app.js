@@ -177,7 +177,7 @@ async function applyClinicDirectoryFilters(){
  }
  if(run!==clinicDirectoryFilterRun)return;
  const visible=document.querySelectorAll('.doctor-clinic-card:not([hidden])').length;
- const count=$('#doctorClinicCount');if(count)count.textContent=visible+' of '+clinicDirectoryItems.length+' clinics';
+ const finalCount=$('#doctorClinicCount');if(finalCount)finalCount.textContent=visible+' of '+clinicDirectoryItems.length+' clinics';
  if(note){note.hidden=false;note.textContent=failures?'Some availability checks could not be completed. Please retry.':visible?'Showing clinics with bookable slots on '+filters.date+'.':'No affiliated doctors have bookable slots on '+filters.date+'.';}
 }
 async function loadClinicDirectory(){
@@ -378,7 +378,7 @@ async function applyNearestDiagnosticPinFallback(rows,pin,getCandidatePins=row=>
  const nearby=(await Promise.all(candidates.map(async candidate=>{
   let nearest=Infinity;
   const directLat=Number(candidate.row.branch_latitude),directLon=Number(candidate.row.branch_longitude);
-  if(Number.isFinite(directLat)&&Number.isFinite(directLon)&&Math.abs(directLat)<=90&&Math.abs(directLon)<=180)nearest=diagnosticHaversineKm(origin,{lat:directLat,lon:directLon});
+  if(candidate.row.branch_latitude!==null&&candidate.row.branch_latitude!==undefined&&candidate.row.branch_longitude!==null&&candidate.row.branch_longitude!==undefined&&Number.isFinite(directLat)&&Number.isFinite(directLon)&&Math.abs(directLat)<=90&&Math.abs(directLon)<=180)nearest=diagnosticHaversineKm(origin,{lat:directLat,lon:directLon});
   else for(const candidatePin of candidate.pins){const point=await lookupDiagnosticPinCoordinates(candidatePin);if(point)nearest=Math.min(nearest,diagnosticHaversineKm(origin,point));}
   return nearest<=NEARBY_PIN_RADIUS_KM?{...candidate.row,_distance:nearest,_nearby_match:true}:null;
  }))).filter(Boolean).sort((x,y)=>x._distance-y._distance);
