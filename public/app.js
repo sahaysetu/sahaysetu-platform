@@ -396,7 +396,17 @@ async function applyNearestDiagnosticPinFallback(rows,pin,getCandidatePins=row=>
  return {rows:rowsOut,nearby:nearbyRows.length>0,lookupFailed:false,locationApplied:true,exactCount:exactRows.length,nearbyCount:nearbyRows.length};
 }
 
- // Shared, consent-based patient location controls. Precise GPS coordinates remain in sessionStorage only.
+ // Ensure the selector also appears when the existing Preview static asset bundle has not yet been refreshed.
+ function ensureSahaysetuLocationBar(){
+  if(!$('#sahaysetuLocationBar')){
+   const header=document.querySelector('header');
+   if(header)header.insertAdjacentHTML('afterend',`<section class="sahaysetu-location-bar" id="sahaysetuLocationBar" aria-label="Your healthcare search location"><div class="sahaysetu-location-summary"><span class="sahaysetu-location-eyebrow">YOUR LOCATION</span><strong id="sahaysetuLocationStatus" aria-live="polite">Location not selected</strong><small id="sahaysetuLocationDetail">Use GPS or enter a six-digit PIN code. Location permission is requested only when you tap the button.</small></div><div class="sahaysetu-location-actions"><button type="button" class="btn primary sahaysetu-use-location" id="sahaysetuUseLocation">⌖ Use my current location</button><label class="sahaysetu-location-pin"><span class="sr-only">Enter your six-digit PIN code</span><input id="sahaysetuLocationPin" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="6" pattern="[0-9]{6}" placeholder="Or enter 6-digit PIN"></label><button type="button" class="btn light" id="sahaysetuSetPin">Apply PIN</button><button type="button" class="text-btn" id="sahaysetuClearLocation" hidden>Clear location</button></div><p class="sahaysetu-location-message" id="sahaysetuLocationMessage" role="status" aria-live="polite" hidden></p></section>`);
+  }
+  if(!$('#sahaysetuLocationStyles')){
+   const style=document.createElement('style');style.id='sahaysetuLocationStyles';style.textContent='.sahaysetu-location-bar{display:flex;align-items:center;justify-content:space-between;gap:18px;margin:0 auto;padding:13px clamp(16px,4vw,42px);background:#f1f8f7;border-bottom:1px solid #d8e9e6;color:#173d50;flex-wrap:wrap}.sahaysetu-location-summary{display:grid;gap:3px;min-width:220px;flex:1 1 250px}.sahaysetu-location-eyebrow{font-size:10px;letter-spacing:.13em;font-weight:800;color:#14796f}.sahaysetu-location-summary strong{font-size:14px}.sahaysetu-location-summary small{font-size:11px;line-height:1.4;color:#617984}.sahaysetu-location-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}.sahaysetu-location-actions button{min-height:38px}.sahaysetu-location-pin input{width:158px;max-width:100%;min-height:38px;padding:8px 11px;border:1px solid #cbdde0;border-radius:9px;background:#fff;color:#173d50;font:inherit;font-size:13px}.sahaysetu-location-message{flex-basis:100%;margin:0;color:#176b61;font-size:12px}@media(max-width:650px){.sahaysetu-location-bar{align-items:stretch;gap:10px;padding:12px 15px}.sahaysetu-location-actions{justify-content:flex-start;width:100%}.sahaysetu-location-pin{flex:1 1 130px}.sahaysetu-location-pin input{width:100%}.sahaysetu-location-actions .btn{flex:1 1 auto}.sahaysetu-location-actions .text-btn{flex:0 0 auto}}';document.head.append(style);
+  }
+ }
+ ensureSahaysetuLocationBar();
  renderSahaysetuLocationBar();
  $('#sahaysetuUseLocation')?.addEventListener('click',()=>{
   const message=$('#sahaysetuLocationMessage'),button=$('#sahaysetuUseLocation');
