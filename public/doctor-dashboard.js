@@ -11,7 +11,7 @@ async function request(path,options={}){
  const token=sessionStorage.getItem(TOKEN_KEY)||'';
  const headers={...(options.body!==undefined?{'Content-Type':'application/json'}:{}),...(token?{Authorization:'Bearer '+token}:{}),...(options.headers||{})};
  try{
-  const response=await fetch(path,{...options,cache:options.cache||'no-store',signal:options.signal||controller.signal,headers});
+  const method=String(options.method||'GET').toUpperCase(),mutating=!['GET','HEAD','OPTIONS'].includes(method),feedback=window.SahaysetuActionFeedback;if(mutating)feedback?.showPending(null,'Processing your request…');let response;try{response=await fetch(path,{...options,cache:options.cache||'no-store',signal:options.signal||controller.signal,headers});}catch(error){if(mutating)feedback?.showUnconfirmed(null,'Connection interrupted. Check the current record before retrying.');throw error;}
   const raw=await response.text();
   let data;
   try{data=JSON.parse(raw)}catch{
@@ -22,7 +22,8 @@ async function request(path,options={}){
   if(response.status===401||response.status===403){
    if(!unauthorizedNotified){unauthorizedNotified=true;window.dispatchEvent(new CustomEvent('doctor-api-unauthorized',{detail:{status:response.status,message:data?.message||'Your Doctor session needs to be verified again.'}}));}
   }else if(response.ok){unauthorizedNotified=false;}
-  if(!response.ok||data?.ok===false)throw new Error(data?.message||'Request failed ('+response.status+').');
+  if(!response.ok||data?.ok===false){const reason=data?.message||'Request failed ('+response.status+').';if(mutating)feedback?.showFailure(null,reason);throw new Error(reason);}
+  if(mutating)feedback?.showSuccess(null,'The server confirmed the action.');
   return data;
  }catch(error){if(error.name==='AbortError')throw new Error('The server did not respond in time. Check your connection and retry.');throw error}
  finally{clearTimeout(timer)}
