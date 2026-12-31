@@ -1456,8 +1456,9 @@ async function applyDepartmentOfferFilters(){
   rows=rows.filter(Boolean);
  }
  if(pinResult.nearby&&rail)rail.insertAdjacentHTML('afterbegin','<p class="muted">No exact PIN match. Showing eligible alternatives within 100 km, nearest first.</p>');if(pinResult.lookupFailed&&rail)rail.insertAdjacentHTML('afterbegin','<p class="muted">Could not locate that PIN code for nearby search. Check the PIN or try a locality.</p>');
- if(sort==='price')rows.sort((a,b)=>Number(a.final_price_paise??a.price_paise)-Number(b.final_price_paise??b.price_paise));
- if(sort==='discount')rows.sort((a,b)=>Number(b.discount_percent||0)-Number(a.discount_percent||0));
+ if(pinResult.nearby)rows.sort((a,b)=>a._distance-b._distance||(sort==='price'?Number(a.final_price_paise??a.price_paise)-Number(b.final_price_paise??b.price_paise):sort==='discount'?Number(b.discount_percent||0)-Number(a.discount_percent||0):0));
+ else if(sort==='price')rows.sort((a,b)=>Number(a.final_price_paise??a.price_paise)-Number(b.final_price_paise??b.price_paise));
+ else if(sort==='discount')rows.sort((a,b)=>Number(b.discount_percent||0)-Number(a.discount_percent||0));
  renderDepartmentOfferRows(rows);
 }
 async function selectDiagnosticDepartmentTest(testName){
