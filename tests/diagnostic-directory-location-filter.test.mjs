@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
 const app = readFileSync(new URL("../public/app.js", import.meta.url), "utf8");
 const css = readFileSync(new URL("../public/styles.css", import.meta.url), "utf8");
+const worker = readFileSync(new URL("../src/worker.js", import.meta.url), "utf8");
 
 test("Diagnostic Centre directory keeps PIN and locality filters behind the Filter button", () => {
   const search = html.slice(html.indexOf('class="search lab-directory-search"'), html.indexOf('id="featuredLabCards"'));
@@ -78,7 +79,6 @@ test("all diagnostic PIN filters use geographic distance and a 100 km radius", (
 });
 
 test("nearest PIN lookup uses a same-origin Worker proxy compatible with the site's connect-src policy", () => {
-  const worker = readFileSync(new URL("../src/worker.js", import.meta.url), "utf8");
   assert.match(app, /fetch\('\/api\/v1\/location\/pincode\/'\+encodeURIComponent\(key\)/);
   assert.doesNotMatch(app, /fetch\('https:\/\/pincodeindia\.net\.in/);
   assert.match(worker, /if\(p\.startsWith\("\/api\/v1\/location\/pincode\/"\)&&m==="GET"\)/);
