@@ -14,7 +14,26 @@ const enc=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,"-").
 const dec=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-s.length%4)%4)),c=>c.charCodeAt(0));
 async function sign(secret,payload){const k=await crypto.subtle.importKey("raw",new TextEncoder().encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);return enc(await crypto.subtle.sign("HMAC",k,new TextEncoder().encode(payload)))}
 async function verify(req,env){try{if(!env.ADMIN_SECRET)return false;const t=(req.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");const [p,s]=t.split(".");if(!p||!s||await sign(env.ADMIN_SECRET,p)!==s)return false;const x=JSON.parse(new TextDecoder().decode(dec(p)));return x.role==="admin"&&x.exp>Date.now()}catch{return false}}
-async function handle(req,env){const u=new URL(req.url),p=u.pathname,m=req.method;if((m==="GET"||m==="HEAD")&&(p==="/app.js"||p==="/laboratory-dashboard.js")){const body=p==="/app.js"?APP_JS:LABORATORY_DASHBOARD_JS;return new Response(m==="HEAD"?null:body,{headers:{"Content-Type":"application/javascript; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"strict-origin-when-cross-origin"}})}if(req.headers.has("Origin")&&req.headers.get("Origin")!==u.origin)return json({ok:false,message:"Cross-origin request blocked."},403);if(m==="OPTIONS")return new Response(null,{status:204,headers:{Allow:"GET, POST, PATCH, DELETE, OPTIONS"}});if(p==="/api/v1/diagnostics/cash-payment/confirm"&&m==="POST")return json({ok:false,code:"CENTRAL_PAYMENT_ONLY",message:"Payment confirmation and receipt issuance are handled only by SAHAYSETU Admin. Please contact Admin to confirm payment."},410);
+async function handle(req,env){const u=new URL(req.url),p=u.pathname,m=req.method;if((m==="GET"||m==="HEAD")&&(p==="/app.js"||p==="/laboratory-dashboard.js")){const body=p==="/app.js"?APP_JS:LABORATORY_DASHBOARD_JS;return new Response(m==="HEAD"?null:body,{headers:{"Content-Type":"application/javascript; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"strict-origin-when-cross-origin"}})}if(req.headers.has("Origin")&&req.headers.get("Origin")!==u.origin)return json({ok:false,message:"Cross-origin request blocked."},403);if(m==="OPTIONS")return new Response(null,{status:204,headers:{Allow:"GET, POST, PATCH, DELETE, OPTIONS"}});
+if(p.startsWith("/api/v1/location/pincode/")&&m==="GET"){
+ const pin=p.slice("/api/v1/location/pincode/".length);
+ if(!/^\\d{6}$/.test(pin))return json({ok:false,message:"Enter a valid six-digit PIN code."},400);
+ const extract=payload=>{
+  const offices=payload?.post_offices||payload?.data?.post_offices||payload?.offices||payload?.data?.offices||[];
+  const points=offices.map(o=>({lat:Number(o.latitude??o.lat??o.coordinates?.latitude),lon:Number(o.longitude??o.lon??o.lng??o.coordinates?.longitude)})).filter(x=>Number.isFinite(x.lat)&&Number.isFinite(x.lon)&&Math.abs(x.lat)<=90&&Math.abs(x.lon)<=180);
+  if(!points.length)return null;
+  return {lat:points.reduce((sum,x)=>sum+x.lat,0)/points.length,lon:points.reduce((sum,x)=>sum+x.lon,0)/points.length};
+ };
+ for(const url of ["https://pincodeindia.net.in/api/pincode/"+pin,"https://api.pincodeapi.in/api/v1/pincode/"+pin]){
+  try{
+   const response=await fetch(url,{headers:{Accept:"application/json"},cf:{cacheTtl:86400,cacheEverything:true}});
+   if(!response.ok)continue;
+   const location=extract(await response.json());
+   if(location)return new Response(JSON.stringify({ok:true,pincode:pin,...location}),{headers:{...H,"Cache-Control":"public, max-age=86400"}});
+  }catch(_){}
+ }
+ return json({ok:false,message:"PIN code coordinates are temporarily unavailable. Please try again or use locality."},503);
+}if(p==="/api/v1/diagnostics/cash-payment/confirm"&&m==="POST")return json({ok:false,code:"CENTRAL_PAYMENT_ONLY",message:"Payment confirmation and receipt issuance are handled only by SAHAYSETU Admin. Please contact Admin to confirm payment."},410);
 if(p==="/doctor-dashboard"||p==="/doctor-dashboard.html"){
  if(m!=="GET"&&m!=="HEAD")return json({ok:false,message:"Doctor dashboard only supports GET."},405);
  if(!env.ASSETS)return json({ok:false,message:"Static assets are not configured."},503);
