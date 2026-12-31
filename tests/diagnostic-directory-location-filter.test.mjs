@@ -58,4 +58,6 @@ test("test price comparison uses optional PIN and locality filters instead of ge
   assert.match(app, /testOfferFilterClear.*addEventListener\('click'/);
   assert.doesNotMatch(app, /navigator\.geolocation/);
   assert.doesNotMatch(app, /diagnosticLocationPanel/);
+  assert.match(app, /if\(q.length<2&&!testOfferFilters.pincode&&!testOfferFilters.locality\)/);
+  assert.match(app, /testOfferFilterMessage.*compareTests\(\);/);
 });
