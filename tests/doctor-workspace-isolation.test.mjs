@@ -126,6 +126,7 @@ test('Doctor profile photo upload uses one bounded shared cropper and existing a
   assert.doesNotMatch(doctor, /async function cropDoctorWorkspacePhoto/);
   assert.match(cropper, /reader\.readAsDataURL\(file\)/);
   assert.match(cropper, /blob\.size<=40000/);
+  assert.match(cropper, /const modalHost=document\.querySelector\('#doctorWorkspaceShell'\)\|\|document\.body/);
 });
 
 test('the canonical Doctor dashboard loads the shared availability engine before its integrated controller', async () => {
