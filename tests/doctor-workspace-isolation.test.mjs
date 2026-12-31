@@ -43,7 +43,7 @@ test('Doctor profile photo uses one delegated click path and a native mobile pic
   assert.ok(doctor.includes('window.SahaysetuProfilePhoto.crop(file)'));
   assert.ok(doctor.includes('/api/v1/account/provider/profile-photo'));
   assert.equal(doctor.includes('Choose profile photo'),false,'The redundant custom source dialog must stay removed');
-  assert.ok(html.includes('profile-photo-upload.js?v=photo-crop-v4'),'Doctor page must load the shared crop editor');
+  assert.ok(html.includes('profile-photo-upload.js?v=photo-crop-v5'),'Doctor page must load the shared crop editor');
 });
 test('Doctor photo endpoint resolves linked ID or matching account email without relaxing Doctor authorization', async () => {
   const worker = await read('../src/worker.js');
@@ -101,7 +101,7 @@ test('Doctor workspace keeps its header compact and profile photo editor full wi
   assert.match(workspace, /#doctorWorkspaceShell \.doctor-profile-photo-copy\{grid-column:2!important;grid-row:1!important;display:block!important/);
 });
 
-test('Doctor profile photo upload uses its own cropper and existing authenticated photo API', async () => {
+test('Doctor profile photo upload uses the shared Android-compatible cropper and existing authenticated photo API', async () => {
   const html = await read('../public/doctor-dashboard.html');
   const bootstrap = await read('../public/doctor-dashboard.js');
   assert.match(html, /id="doctorProfilePhotoControl"/);
@@ -116,7 +116,10 @@ test('Doctor profile photo upload uses its own cropper and existing authenticate
   
   assert.match(bootstrap, /const onSelected=async\(\)=>\{[\s\S]*?SahaysetuProfilePhoto\.crop\(file\)/);
   assert.match(bootstrap, /await loadOperationalData\(\)/);
-  assert.match(await read('../public/profile-photo-upload.js'), /blob\.size<=40000/);
+  const cropper = await read('../public/profile-photo-upload.js');
+  assert.match(cropper, /createImageBitmap\(file\)/);
+  assert.match(cropper, /URL\.createObjectURL\(file\)/);
+  assert.match(cropper, /blob\.size<=40000/);
 });
 
 test('the canonical Doctor dashboard loads the shared availability engine before its integrated controller', async () => {
