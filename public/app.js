@@ -390,13 +390,16 @@ async function applyNearestDiagnosticPinFallback(rows,pin,getCandidatePins=row=>
   const isExact=!!effectivePin&&candidate.pins.includes(effectivePin);
   if(isExact)return {...candidate.row,...(Number.isFinite(nearest)?{_distance:nearest}:{}),_location_match:'exact'};
   if(nearest<=NEARBY_PIN_RADIUS_KM)return {...candidate.row,_distance:nearest,_location_match:'nearby',_nearby_match:true};
-  return candidate.row.telemedicine_enabled?{...candidate.row,_location_match:'remote'}:null;
+  if(candidate.row.telemedicine_enabled)return {...candidate.row,...(Number.isFinite(nearest)?{_distance:nearest}:{}),_location_match:'remote'};
+  return {...candidate.row,...(Number.isFinite(nearest)?{_distance:nearest}:{}),_location_match:Number.isFinite(nearest)?'outside_radius':'location_unmapped'};
  }));
  const exactRows=scored.filter(x=>x&&x._location_match==='exact').sort((x,y)=>(x._distance??Infinity)-(y._distance??Infinity));
  const nearbyRows=scored.filter(x=>x&&x._location_match==='nearby').sort((x,y)=>x._distance-y._distance);
  const remoteRows=scored.filter(x=>x&&x._location_match==='remote');
- const rowsOut=effectivePin?[...exactRows,...nearbyRows,...remoteRows]:[...nearbyRows,...remoteRows];
- return {rows:rowsOut,nearby:nearbyRows.length>0,lookupFailed:false,locationApplied:true,exactCount:exactRows.length,nearbyCount:nearbyRows.length,remoteCount:remoteRows.length};
+ const outsideRows=scored.filter(x=>x&&x._location_match==='outside_radius').sort((x,y)=>(x._distance??Infinity)-(y._distance??Infinity));
+ const unmappedRows=scored.filter(x=>x&&x._location_match==='location_unmapped');
+ const rowsOut=effectivePin?[...exactRows,...nearbyRows,...remoteRows,...outsideRows,...unmappedRows]:[...nearbyRows,...remoteRows,...outsideRows,...unmappedRows];
+ return {rows:rowsOut,nearby:nearbyRows.length>0,lookupFailed:false,locationApplied:true,exactCount:exactRows.length,nearbyCount:nearbyRows.length,remoteCount:remoteRows.length,outsideCount:outsideRows.length,unmappedCount:unmappedRows.length};
 }
 
  // Ensure the selector also appears when the existing Preview static asset bundle has not yet been refreshed.
