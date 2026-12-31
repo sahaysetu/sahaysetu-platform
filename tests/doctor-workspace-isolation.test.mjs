@@ -40,7 +40,7 @@ test('Doctor profile photo uses one delegated click path and a native mobile pic
   assert.ok(doctor.includes('picker.click()'));
   assert.ok(doctor.includes("picker.addEventListener('change',onSelected,{once:true})"));
   assert.ok(doctor.includes("status.textContent='Photo selected. Preparing the crop editor…'"));
-  assert.ok(doctor.includes('window.SahaysetuProfilePhoto.crop(file)'));
+  assert.ok(doctor.includes('cropper.crop(file)'));
   assert.ok(doctor.includes('/api/v1/account/provider/profile-photo'));
   assert.equal(doctor.includes('Choose profile photo'),false,'The redundant custom source dialog must stay removed');
   assert.ok(html.includes('profile-photo-upload.js?v=photo-crop-v6'),'Doctor page must load the shared crop editor');
