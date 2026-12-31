@@ -34,7 +34,7 @@ test('retired Doctor browser endpoints are not exposed and workspace modules sta
 test('Doctor profile photo uses one delegated click path and a native mobile picker, cropper and authenticated save API', async () => {
   const doctor = await read('../public/doctor-dashboard.js');
   const html = await read('../public/doctor-dashboard.html');
-  assert.match(doctor,/cropper\\.crop\\(file\\)/);
+  assert.match(doctor, /cropper\.crop\(file\)/);
   assert.ok(doctor.includes("picker.type='file';picker.accept='image/*'"));
   assert.ok(!doctor.includes("picker.addEventListener('input',onSelected)"));
   assert.ok(doctor.includes('picker.click()'));
@@ -108,7 +108,7 @@ test('Doctor profile photo upload uses one bounded shared cropper and existing a
   assert.match(html, /id="doctorProfilePhotoControl"/);
   assert.match(html, /src="\/doctor-dashboard\.js/);
   assert.equal((html.match(/<script[^>]+src=["']\/doctor-dashboard\.js/g)||[]).length,1);
-  assert.match(bootstrap, /cropper\\.crop\\(file\\)/);
+  assert.match(bootstrap, /cropper\.crop\(file\)/);
   assert.match(bootstrap, /\/api\/v1\/account\/provider\/profile-photo/);
   assert.match(bootstrap, /profile_photo_data\|\|provider\?\.profile_photo_url/);
   assert.match(bootstrap, /const picker=document\.createElement\('input'\);[\s\S]*?picker\.hidden=true/);
@@ -117,7 +117,7 @@ test('Doctor profile photo upload uses one bounded shared cropper and existing a
   assert.match(bootstrap, /picker\.addEventListener\('cancel'/);
   assert.match(bootstrap, /25 seconds/);
   
-  assert.match(bootstrap, /const onChange=async\\(\\)=>\\{[\\s\\S]*?cropper\\.crop\\(file\\)/);
+  assert.match(bootstrap, /const onChange=async\(\)=>\{[\s\S]*?cropper\.crop\(file\)/);
   assert.match(bootstrap, /await loadOperationalData\(\)/);
   const cropper = await read('../public/profile-photo-upload.js');
   assert.match(cropper, /createImageBitmap\(file\)/);
@@ -159,7 +159,7 @@ test('Doctor modules use one shared authenticated API client', async () => {
   assert.match(api, /window\.DoctorAPI=Object\.freeze/);
   assert.match(api, /ss_account_token/);
   assert.match(api, /doctor-api-unauthorized/);
-  assert.match(bootstrap, /cropper\\.crop\\(file\\)/);
+  assert.match(bootstrap, /cropper\.crop\(file\)/);
   assert.match(clinic, /window\.DoctorAPI\.request/);
   assert.match(telemedicine, /window\.DoctorAPI\.post/);
   assert.match(telemedicine, /window\.DoctorAPI\.get/);
