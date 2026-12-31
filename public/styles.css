@@ -2722,3 +2722,15 @@ body.patient-account-active{overflow:hidden}
 .test-offer-filter-toggle{display:inline-flex;align-items:center;justify-content:center;gap:7px}
 .test-offer-filter-panel{margin:0 0 14px}
 @media(max-width:520px){.test-offer-search{flex-wrap:wrap}.test-offer-search input{flex:1 1 100%;width:100%}.test-offer-search .btn{flex:1 1 auto}}
+
+/* Shared patient location selector and nearby discovery controls. */
+.sahaysetu-location-bar{display:flex;align-items:center;justify-content:space-between;gap:18px;margin:0 auto;padding:13px clamp(16px,4vw,42px);background:#f1f8f7;border-bottom:1px solid #d8e9e6;color:#173d50;flex-wrap:wrap}
+.sahaysetu-location-summary{display:grid;gap:3px;min-width:220px;flex:1 1 250px}
+.sahaysetu-location-eyebrow{font-size:10px;letter-spacing:.13em;font-weight:800;color:#14796f}
+.sahaysetu-location-summary strong{font-size:14px}
+.sahaysetu-location-summary small{font-size:11px;line-height:1.4;color:#617984}
+.sahaysetu-location-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.sahaysetu-location-actions button{min-height:38px}
+.sahaysetu-location-pin input{width:158px;max-width:100%;min-height:38px;padding:8px 11px;border:1px solid #cbdde0;border-radius:9px;background:#fff;color:#173d50;font:inherit;font-size:13px}
+.sahaysetu-location-message{flex-basis:100%;margin:0;color:#176b61;font-size:12px}
+@media(max-width:650px){.sahaysetu-location-bar{align-items:stretch;gap:10px;padding:12px 15px}.sahaysetu-location-actions{justify-content:flex-start;width:100%}.sahaysetu-location-pin{flex:1 1 130px}.sahaysetu-location-pin input{width:100%}.sahaysetu-location-actions .btn{flex:1 1 auto}.sahaysetu-location-actions .text-btn{flex:0 0 auto}}
