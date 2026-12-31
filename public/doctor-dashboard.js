@@ -581,7 +581,7 @@ async function saveDoctorProfilePhoto(button,remove=false){
   try{
    const cropper=window.SahaysetuProfilePhoto;
    if(!cropper||typeof cropper.crop!=='function')throw Error('Shared photo cropper is unavailable. Reload the Doctor Dashboard.');
-   const profilePhotoData=await cropper.crop(file);
+   const profilePhotoData=await cropper.crop(file,message=>{status.textContent=message;});
    if(!profilePhotoData){status.textContent='Photo editing cancelled.';return;}
    status.textContent='Cropped photo ready. Saving securely…';button.disabled=true;
    await request('/api/v1/account/provider/profile-photo',{method:'PATCH',body:JSON.stringify({profilePhotoData})});
