@@ -50,7 +50,6 @@ test("test price comparison keeps optional PIN and locality filters", () => {
   assert.match(app, /async function filterTestOfferResults\(items\)/);
   assert.match(app, /testOfferFilterApply.*addEventListener\('click'/);
   assert.match(app, /testOfferFilterClear.*addEventListener\('click'/);
-  assert.doesNotMatch(app, /navigator\.geolocation/);
   assert.doesNotMatch(app, /diagnosticLocationPanel/);
 });
 
@@ -99,4 +98,22 @@ test("doctor search and clinic directory use the same 100 km nearest PIN fallbac
   assert.match(app, /applyNearestDiagnosticPinFallback\(localityRows,filters\.pincode,clinic=>\[clinic\.pincode\]\)/);
   assert.match(app, /nearest clinic/);
   assert.match(app, /within 100 km, nearest first/);
+});
+
+test("patient GPS discovery is permitted by the Worker and remains opt-in in the homepage", () => {
+  assert.ok(worker.includes('geolocation=(self)'));
+  assert.ok(!worker.includes('geolocation=()'));
+  assert.ok(html.includes('id="sahaysetuUseLocation"'));
+  assert.ok(app.includes('navigator.geolocation.getCurrentPosition'));
+  assert.ok(app.includes('sahaysetu_discovery_location_v1'));
+  assert.ok(app.includes('sessionStorage'));
+});
+
+test("PIN coordinate route validates six digits and shared discovery puts exact matches before nearby alternatives", () => {
+  assert.ok(worker.includes('if(!/^\\d{6}$/.test(pin))'));
+  assert.match(app, /const NEARBY_PIN_RADIUS_KM=100/);
+  assert.match(app, /_location_match:'exact'/);
+  assert.match(app, /_location_match:'nearby'/);
+  assert.ok(app.includes('[...exactRows,...nearbyRows]'));
+  assert.match(app, /currentSahaysetuDiscoveryLocation/);
 });
