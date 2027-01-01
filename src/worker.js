@@ -1246,6 +1246,34 @@ if(p==="/api/v1/account/provider/service-not-completed"&&m==="POST"){
  if(!(saved[0]?.meta?.changes>0))return json({ok:false,message:"The service exception could not be recorded. Refresh and try again."},409);
  return json({ok:true,reference:rr,groupId:group?.id||null,exceptionId:eid,status:"service_not_completed",message:"The affected service group is now awaiting Admin review."},201);
 }
+if(p==="/api/v1/admin/diagnostic-exceptions/resolve"&&m==="POST"){
+ const actor=await adminActor(req);if(!actor||!["super_admin","staff_admin"].includes(actor.role))return json({ok:false,message:"Admin permission required."},403);
+ let b;try{b=await req.json()}catch{return json({ok:false,message:"Invalid exception resolution."},400)}
+ const rr=clean(b.reference,30),exceptionId=clean(b.exceptionId,80),action=clean(b.action,30),note=clean(b.note,1000),date=clean(b.date,10),time=clean(b.time,5);
+ if(!rr||!exceptionId||!["reattempt","reschedule","cancel","clarification"].includes(action)||note.trim().length<5)return json({ok:false,message:"Choose a resolution and enter an explanatory note of at least five characters."},400);
+ const exception=await env.DB.prepare("SELECT id,event_key,note,event_data_json FROM service_lifecycle_events WHERE id=? AND request_ref=? AND journey_label='Service Not Completed'").bind(exceptionId,rr).first();
+ if(!exception)return json({ok:false,message:"The service exception was not found for this booking."},404);
+ let details={};try{details=JSON.parse(exception.event_data_json||"{}")}catch{}
+ if(details.groupId){
+  const group=await env.DB.prepare("SELECT id,fulfilment_method,provider_id FROM diagnostic_service_booking_groups WHERE id=? AND request_ref=?").bind(details.groupId,rr).first();
+  if(!group)return json({ok:false,message:"The affected fulfilment group no longer exists."},409);
+  if(action==="reschedule"){
+   if(!validDate(date)||!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time))return json({ok:false,message:"Choose a valid future date and time."},400);
+   const saved=await env.DB.prepare("UPDATE diagnostic_service_booking_groups SET preferred_date=?,preferred_time=? WHERE id=? AND request_ref=? AND provider_id=?").bind(date,time,group.id,rr,group.provider_id).run();
+   if(!(saved.meta?.changes>0))return json({ok:false,message:"The fulfilment schedule was not changed."},409);
+  }
+  if(action==="reattempt"&&group.fulfilment_method==="visit"){
+   await env.DB.prepare("INSERT INTO diagnostic_status_history(id,request_ref,status,actor_id,actor_role,note,event_key) VALUES(?,?,?,?,?,?,?)").bind("DSH-"+crypto.randomUUID(),rr,"confirmed",actor.id,actor.role,note,"centre_visit:"+group.id+":admin_reattempt:"+crypto.randomUUID()).run();
+  }
+ }
+ const resolutionId="SLE-"+crypto.randomUUID(),label=({reattempt:"Service Reattempt Approved",reschedule:"Service Rescheduled",cancel:"Affected Service Cancelled",clarification:"Clarification Requested"})[action];
+ const resolutionData=JSON.stringify({exceptionId,groupId:details.groupId||null,fulfilmentMethod:details.fulfilmentMethod||null,action,resolvedBy:actor.role});
+ await env.DB.batch([
+  env.DB.prepare("INSERT INTO service_lifecycle_events(id,request_ref,event_key,journey_label,actor_id,actor_role,note,event_data_json) VALUES(?,?,?,?,?,?,?,?)").bind(resolutionId,rr,"service_exception_resolved:"+exceptionId,label,actor.id,actor.role,note,resolutionData),
+  env.DB.prepare("INSERT INTO audit_logs(actor,action,entity_ref,details) VALUES(?,?,?,?)").bind(actor.id,"diagnostic_exception_"+action,rr,resolutionData)
+ ]);
+ return json({ok:true,reference:rr,exceptionId,action,groupId:details.groupId||null,message:"Admin exception resolution recorded. The original reason and complete history have been preserved."});
+}
 // Doctor-owned appointment journey and rescheduling. Admin retains booking confirmation authority.
 if(p==="/api/v1/account/provider/appointment-journey"&&m==="POST"){
  const actor=await userFrom(req);if(!actor)return json({ok:false,message:"Please sign in."},401);
