@@ -9,6 +9,8 @@
     "check:frontend": "for file in public/*.js; do node --check \"$file\" || exit 1; done",
     "check": "npm run check:worker && npm run check:frontend",
     "test": "node --test tests/*.test.mjs",
-    "verify": "npm run check && npm test"
+    "verify": "npm run check && npm test",
+    "verify:preview-assets": "node scripts/verify-preview-assets.mjs",
+    "deploy:preview": "npm run verify && npm run verify:preview-assets && wrangler deploy --config wrangler.jsonc --keep-vars"
   }
 }
