@@ -991,7 +991,8 @@ test("diagnostic completion remains gated by report readiness and patient views 
   const start = worker.indexOf('if(p==="/api/v1/admin/requests/status"');
   const end = worker.indexOf('if(p==="/api/v1/admin/clinic-closures"', start);
   const route = worker.slice(start, end);
-  assert.match(route, /st==="completed"&&current\.collection_method&&current\.tracking_status!=="report_ready"/);
+  assert.match(route, /st==="completed"&&current\.care_type==="diagnostic"[\s\S]*?diagnosticFulfilmentGroupsReady\(env\.DB,rr,current\.lab_id,current\.tracking_status\)/);
+  assert.doesNotMatch(route, /current\.collection_method&&current\.tracking_status!=="report_ready"/);
   assert.match(route, /UPDATE service_requests SET status=\?,updated_at=datetime\('now'\)/);
   const accountStart = worker.indexOf('if(p==="/api/v1/account/requests"&&m==="GET")');
   const accountEnd = worker.indexOf('if(p==="/api/v1/account/applications"', accountStart);
