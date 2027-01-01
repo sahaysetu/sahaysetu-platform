@@ -33,6 +33,12 @@ test('Diagnostic Centre completion and Admin completion use the same group-readi
   assert.match(adminRoute, /Every Home Collection and Centre Visit group must reach Report Ready/);
 });
 
+test('Centre Visit order feed includes event_key when projecting group-specific status history', () => {
+  const feed = between(worker, 'const [items,genericItems,history,groups]=await Promise.all([', 'r.fulfilment_groups=(groups.results||[]).map');
+  assert.match(feed, /SELECT status,event_key,created_at FROM diagnostic_status_history/);
+  assert.match(worker, /String\\(e\\.event_key\\|\\|\\"\\"\\)\\.startsWith\\(\\"centre_visit:\\"\\+g\\.id\\+\\":\\"\\)/);
+});
+
 test('Centre Visit-only orders use group progress rather than a duplicate parent progress control', () => {
   assert.match(laboratory, /if\(visitGroups\.length&&!homeGroup\)next=null/);
   assert.match(laboratory, /allGroupsReady=fulfilmentGroups\.length\?fulfilmentGroups\.every/);
