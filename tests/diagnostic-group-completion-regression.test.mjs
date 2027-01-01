@@ -46,7 +46,18 @@ test('Centre Visit updates require Admin payment confirmation and atomic expecte
   assert.match(route, /results\[0\]\?\.meta\?\.changes>0/);
 });
 
-test('Centre Visit-only orders use group progress rather than a duplicate parent progress control', () => {
+test('Diagnostic Centre lifecycle is visible after Admin confirmation and central payment receipt', () => {
+  assert.match(worker, /diagnostic_admin_\+st/);
+  assert.match(worker, /"Service Confirmed":"Service Accepted"/);
+  assert.match(worker, /"payment_received:"\+receiptNumber/);
+  assert.match(worker, /"Payment Received"/);
+});
+test('Diagnostic Centre provider identity resolution matches dashboard account lookup', () => {
+  const route = between(worker, 'if(p==="/api/v1/account/provider/diagnostic-group-status"', 'if(p==="/api/v1/account/provider/diagnostic-status"');
+  assert.match(route, /user_id=\? OR lower\(email\)=lower\(\?\)/);
+  assert.match(route, /ORDER BY CASE WHEN user_id=\? THEN 0 ELSE 1 END/);
+});
+\ntest('Centre Visit-only orders use group progress rather than a duplicate parent progress control', () => {
   assert.match(laboratory, /if\(visitGroups\.length&&!homeGroup\)next=null/);
   assert.match(laboratory, /allGroupsReady=fulfilmentGroups\.length\?fulfilmentGroups\.every/);
   assert.match(laboratory, /allGroupsReady&&o\.request_status!==\'completed\'/);
