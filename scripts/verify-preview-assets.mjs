@@ -6,10 +6,11 @@ const publicDir = path.join(root, "public");
 const required = ["index.html","styles.css","app.js","admin.html","admin-centre.js","admin-centre.css","doctor-dashboard.html","doctor-dashboard.js","laboratory-dashboard.html","laboratory-dashboard.js","sahaysetu-logo.png"];
 const errors = [];
 async function isFile(file) { try { return (await stat(file)).isFile(); } catch { return false; } }
+async function isDirectory(dir) { try { return (await stat(dir)).isDirectory(); } catch { return false; } }
 async function walk(dir) { const out=[]; for (const e of await readdir(dir,{withFileTypes:true})) { const f=path.join(dir,e.name); if(e.isDirectory()) out.push(...await walk(f)); else if(e.isFile()) out.push(f); } return out; }
 if (!(await isFile(path.join(root,"wrangler.jsonc")))) errors.push("wrangler.jsonc is missing.");
-if (!(await isFile(publicDir))) errors.push("public/ asset directory is missing.");
-if (await isFile(publicDir)) {
+if (!(await isDirectory(publicDir))) errors.push("public/ asset directory is missing.");
+if (await isDirectory(publicDir)) {
  const files=await walk(publicDir);
  const names=new Set(files.map(f=>path.relative(publicDir,f).split(path.sep).join("/")));
  for(const name of required) if(!names.has(name)) errors.push("Required asset missing: public/"+name);
