@@ -758,7 +758,7 @@ $('#trackForm').addEventListener('submit',async e=>{
    html+='<section class="diagnostic-fulfilment-groups"><h4>Booking fulfilment</h4>'+item.fulfilment_groups.map(g=>{
     const home=g.fulfilment_method==='home',groupTests=(g.tests||[]).map(x=>typeof x==='string'?x:(x.name||x.test_name_snapshot||'')).filter(Boolean),events=g.tracking_history||[];
     const agent=home?'<p class="report-ready"><b>Agent Assignment:</b> '+esc(item.collection_agent_name||'Assignment being arranged')+(item.collection_agent_name?' · '+esc(item.collection_agent_assignment==='accepted'?'Accepted assignment':'Awaiting assignment acceptance'):'')+'</p>':'<p class="report-ready"><b>Centre Visit:</b> This order goes directly to '+esc(g.branch_name||diagnosticCentreName(item)||'your selected Diagnostic Centre')+'. No Collection Agent is assigned.</p>';
-    const timeline=diagnosticHistoryMarkup(events,item.reference,diagnosticCentreName(item),home?'home':'visit',item.status);
+    const timeline=diagnosticHistoryMarkup(events,item.reference,diagnosticCentreName(item),home?'home':'visit',item.status,item.receipt?.paidAt||'');
     const groupJourney=(g.service_journey||[]).map(e=>'<li><b>'+esc(e.journey_label||e.event_key||'Service update')+'</b>'+(e.note?'<p>'+esc(e.note)+'</p>':'')+'<small>'+esc(e.created_at||'')+'</small></li>').join('');
     const groupJourneyMarkup=groupJourney?'<section class="diagnostic-group-journey"><h6>Group updates</h6><ol>'+groupJourney+'</ol></section>':'';
     return '<article class="diagnostic-fulfilment-card"><h5>'+(home?'Home Collection':'Centre Visit')+'</h5>'+(groupTests.length?'<p><strong>Services:</strong> '+esc(groupTests.join(', '))+'</p>':'')+(g.branch_name?'<p><strong>Branch:</strong> '+esc(g.branch_name)+'</p>':'')+'<p><strong>Scheduled:</strong> '+esc(g.preferred_date||'—')+(g.preferred_time?' · '+esc(g.preferred_time):'')+'</p>'+(home&&g.collection_address?'<p><strong>Collection address:</strong> '+esc(g.collection_address)+'</p>':'')+agent+groupJourneyMarkup+timeline+'</article>';
@@ -767,11 +767,11 @@ $('#trackForm').addEventListener('submit',async e=>{
    if(item.collection_method)html+='<p>Collection: <b>'+(item.collection_method==='home'?'Home collection':'Centre Visit')+'</b></p>';
    if(item.collection_method==='home'){if(item.collection_agent_name)html+='<p class="report-ready"><b>Agent Assignment</b>: '+esc(item.collection_agent_name)+' · '+esc(item.collection_agent_assignment==='accepted'?'Accepted assignment':'Awaiting assignment acceptance')+'</p>';else html+='<p>Collection agent assignment is being arranged.</p>';}
    const history=item.tracking_history||[];
-   html+=diagnosticHistoryMarkup(history,item.reference,diagnosticCentreName(item),item.collection_method||'visit',item.status);
+   html+=diagnosticHistoryMarkup(history,item.reference,diagnosticCentreName(item),item.collection_method||'visit',item.status,item.receipt?.paidAt||'');
   }else{
    html+=doctorAppointmentJourneyMarkup(item);
   }
-  if(item.receipt)html+='<p><b>Payment received by SAHAYSETU Admin</b> · '+esc(item.receipt.paidAt||'')+'</p>';else if(item.cash_payment_status==='paid')html+='<p><b>Historical payment record</b> · '+esc(item.cash_paid_at||'')+'</p>';
+  if(item.care_type!=='diagnostic'&&item.receipt)html+='<p><b>Payment received by SAHAYSETU Admin</b> · '+esc(item.receipt.paidAt||'')+'</p>';else if(item.care_type!=='diagnostic'&&item.cash_payment_status==='paid')html+='<p><b>Historical payment record</b> · '+esc(item.cash_paid_at||'')+'</p>'
   if(item.report_complete)html+='<p class="report-ready"><b>Report prepared.</b> '+esc(item.report_delivery_message||'Your Diagnostic Centre has marked the report prepared. The centre will deliver the physical report directly to you.')+'</p>';
   if(item.care_type==='diagnostic'&&item.service_journey?.length){html+='<section class="diagnostic-history"><h4>Service Journey</h4><ol>'+item.service_journey.map(e=>'<li><b>'+esc(e.journey_label||e.event_key)+'</b>'+(e.note?'<p>'+esc(e.note)+'</p>':'')+'<small>'+esc(e.created_at||'')+'</small></li>').join('')+'</ol></section>'}
   if(item.refund){const f=item.refund;html+='<section class="report-ready"><b>'+(f.status==='completed'?'Refund Completed':'Refund Initiated')+'</b><p>Amount: ₹'+(Number(f.refund_amount_paise||0)/100).toFixed(2)+'</p><p>Reason: '+esc(f.reason||'')+'</p>'+(f.status==='completed'?'<p>Refund reference: '+esc(f.refund_reference||'')+'</p>':'<p>Admin is processing the refund.</p>')+'</section>'}
@@ -1020,16 +1020,18 @@ const diagnosticCentreVisitStages=[
  {status:'procedure_going_on',label:'Test going on at Diagnostic centre',icon:'⚕',detail:'Your Diagnostic Centre is carrying out the procedure.'},
  {status:'report_ready',label:'Report Ready',icon:'▣',detail:'Your report is ready.'}
 ];
-function diagnosticHistoryMarkup(events,reference='',labName='',fulfilmentMethod='home',requestStatus='pending'){
+function diagnosticHistoryMarkup(events,reference='',labName='',fulfilmentMethod='home',requestStatus='pending',paymentReceivedAt=''){
  const aliases={accepted:'confirmed',confirmed:'confirmed',lab_accepted:'confirmed',booking_confirmed:'confirmed',agent_assignment:'agent_assigned',agent_en_route:'en_route',agent_arrived:'arrived',collection_agent_arrived:'arrived',cash_received:'payment_done',cash_confirmed:'payment_done',payment_confirmed:'payment_done',sample_received:'processing',lab_sample_received:'processing',sample_received_at_lab:'processing',sampling_done:'sample_collected',testing:'processing',test_in_progress:'processing',test_completed:'processing',test_done:'processing',report_prepared:'report_ready'};
  const isVisit=fulfilmentMethod==='visit';
  const rawEvents=Array.isArray(events)?events:[];const hasOperationalProgress=rawEvents.some(h=>['agent_assigned','en_route','arrived','sample_collected','sample_received','sampling_done','processing','test_done','report_ready','patient_arrived','procedure_going_on'].includes(aliases[h.status]||h.status));let normalized=rawEvents.map((h,index)=>({...h,_sourceIndex:Number.isInteger(h._sourceIndex)?h._sourceIndex:index,status:h.status==='requested'?(hasOperationalProgress?'confirmed':'requested'):(aliases[h.status]||h.status)}));
- const stages=isVisit?diagnosticCentreVisitStages:diagnosticJourneyStages;
- const allowed=new Set(stages.map(stage=>stage.status));
+ const baseStages=isVisit?diagnosticCentreVisitStages:diagnosticJourneyStages;
+ const stages=paymentReceivedAt?[baseStages[0],{status:'payment_done',label:'Payment Received',icon:'₹',detail:'Payment received and receipt issued by SAHAYSETU Admin.'},...baseStages.slice(1)]:baseStages;
+ const allowed=new Set(baseStages.map(stage=>stage.status));
  normalized=normalized.map(h=>({...h,status:isVisit&&h.status==='sample_collected'?'patient_arrived':isVisit&&h.status==='processing'?'procedure_going_on':h.status})).filter(e=>allowed.has(e.status));
  if(['accepted','confirmed','completed'].includes(requestStatus)&&!normalized.some(e=>e.status==='confirmed'))normalized.unshift({status:'confirmed',created_at:'Confirmed by Admin',actor_role:'admin',event_key:'booking_confirmed',details:'Your service has been confirmed.'});
  const latestKnownEvent=[...normalized].reverse().find(event=>stages.some(stage=>stage.status===event.status));
  let latestIndex=stages.findIndex(stage=>stage.status===latestKnownEvent?.status);
+ if(paymentReceivedAt&&(!latestKnownEvent||latestKnownEvent.status==='confirmed'))latestIndex=1;
  const latestByStatus=new Map();normalized.forEach(h=>latestByStatus.set(h.status,h));if(paymentReceivedAt)latestByStatus.set('payment_done',{status:'payment_done',created_at:paymentReceivedAt,details:'Payment received and receipt issued by SAHAYSETU Admin.'});
  const markup=stages.map((stage,i)=>{
   const event=latestByStatus.get(stage.status),state=i<latestIndex?'complete':i===latestIndex?'current':'upcoming';
@@ -1045,7 +1047,7 @@ function diagnosticFulfilmentGroupsMarkup(r){
   const tests=(Array.isArray(g.tests)?g.tests:[]).map(x=>typeof x==='string'?x:(x.service_name_snapshot||x.name||x.test_name||'')).filter(Boolean);
   const agent=home?'<p class="report-ready"><b>Collection Agent:</b> '+esc(r.collection_agent_name||'Assignment being arranged')+(r.collection_agent_name?' · '+esc(r.collection_agent_assignment==='accepted'?'Accepted assignment':'Awaiting assignment acceptance'):'')+'</p>':'<p class="report-ready"><b>Centre Visit:</b> This order goes directly to '+esc(g.branch_name||diagnosticCentreName(r)||'your selected Diagnostic Centre')+'. No Collection Agent is assigned.</p>';
   const payment=home?'Pay the confirmed amount to the assigned Collection Agent or the laboratory cash section.':'Pay the confirmed amount at the Diagnostic Centre cash section.';
-  return '<article class="diagnostic-fulfilment-card"><h5>'+(home?'Home Collection':'Centre Visit')+'</h5>'+(tests.length?'<p><strong>Services:</strong> '+esc(tests.join(', '))+'</p>':'')+(g.branch_name?'<p><strong>Branch:</strong> '+esc(g.branch_name)+'</p>':'')+'<p><strong>Scheduled:</strong> '+esc(g.preferred_date||'—')+(g.preferred_time?' · '+esc(g.preferred_time):'')+'</p>'+(home&&g.collection_address?'<p><strong>Collection address:</strong> '+esc(g.collection_address)+'</p>':'')+agent+'<p class="muted">'+payment+'</p>'+diagnosticHistoryMarkup(g.tracking_history||[],r.reference,diagnosticCentreName(r),method,r.status)+'</article>';
+  return '<article class="diagnostic-fulfilment-card"><h5>'+(home?'Home Collection':'Centre Visit')+'</h5>'+(tests.length?'<p><strong>Services:</strong> '+esc(tests.join(', '))+'</p>':'')+(g.branch_name?'<p><strong>Branch:</strong> '+esc(g.branch_name)+'</p>':'')+'<p><strong>Scheduled:</strong> '+esc(g.preferred_date||'—')+(g.preferred_time?' · '+esc(g.preferred_time):'')+'</p>'+(home&&g.collection_address?'<p><strong>Collection address:</strong> '+esc(g.collection_address)+'</p>':'')+agent+'<p class="muted">'+payment+'</p>'+diagnosticHistoryMarkup(g.tracking_history||[],r.reference,diagnosticCentreName(r),method,r.status,r.receiptIssuedAt||'')+'</article>';
  }).join('')+'</section>';
 }
 let patientRequestFilter='all',patientRequestSearch='';
