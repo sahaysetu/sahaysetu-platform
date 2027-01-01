@@ -80,7 +80,7 @@ test("patient diagnostic request cards and journey display the selected laborato
   assert.ok(patientRequests.includes("p.name diagnostic_lab_name"), "patient requests API must return the laboratory name");
   assert.ok(patientRequests.includes("LEFT JOIN providers p ON p.id=sr.provider_id AND p.provider_type='laboratory'"), "patient requests API must resolve the selected laboratory");
   assert.ok(app.includes("diagnosticCentreName(r)"), "patient request card must display the laboratory name");
-  assert.ok(app.includes("diagnosticHistoryMarkup(g.tracking_history||[],r.reference,diagnosticCentreName(r),method,r.status)"), "each fulfilment journey must receive the selected Diagnostic Centre name");
+  assert.ok(app.includes("diagnosticHistoryMarkup(g.tracking_history||[],r.reference,diagnosticCentreName(r),method,r.status,r.receipt?.paidAt||'')"), "each fulfilment journey must receive the selected Diagnostic Centre name");
   assert.ok(app.includes("medical-journey-lab"), "journey must render the laboratory label");
 });
 
@@ -435,7 +435,7 @@ test("patient diagnostic timelines use only the approved Home Collection and Cen
   assert.match(app, /const diagnosticJourneyStages=\[\s*\{status:'confirmed'/);
   assert.ok(app.includes("medical-journey-list"), "patient tracking must use the vertical milestone timeline");
   const publicTracking=app.slice(app.indexOf("$('#trackForm').addEventListener('submit'"), app.indexOf("function diagnosticProgressLabel"));
-  assert.ok(publicTracking.includes("diagnosticHistoryMarkup(events,item.reference,diagnosticCentreName(item),home?'home':'visit',item.status)"), "Track Booking fulfilment groups must render the shared approved vertical milestone journey");
+  assert.ok(publicTracking.includes("diagnosticHistoryMarkup(events,item.reference,diagnosticCentreName(item),home?'home':'visit',item.status,item.receipt?.paidAt||'')"), "Track Booking fulfilment groups must render the shared approved vertical milestone journey");
   assert.ok(publicTracking.includes("else if(item.care_type==='diagnostic')"), "diagnostic-only fallback must remain scoped to diagnostic bookings");
   assert.ok(publicTracking.includes("html+=doctorAppointmentJourneyMarkup(item)"), "Doctor appointments must render their own appointment journey");
   assert.ok(!publicTracking.includes("const timeline=events.length?"), "Track Booking must not render the retired grey event-only timeline");
@@ -485,7 +485,7 @@ test("Doctor consultations use a dedicated appointment journey and never show di
   const accountEnd = app.indexOf("function formatSavedAddress(", accountStart);
   const account = app.slice(accountStart, accountEnd);
   assert.ok(account.includes("appointmentJourney"));
-  assert.ok(account.includes("!doctorAppointment&&r.service_journey?.length"), "generic duplicate history must not render for Doctor appointments");
+  assert.ok(!account.includes("r.service_journey?.length"), "patient account must not render a duplicate generic service history; Doctor bookings use their dedicated appointment journey");
   assert.ok(css.includes(".doctor-appointment-journey") && css.includes(".doctor-journey-stage.current"));
 });
 
