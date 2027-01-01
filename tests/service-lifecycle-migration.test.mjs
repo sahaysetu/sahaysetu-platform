@@ -52,6 +52,10 @@ test('patient account history and reference tracking expose journey and refund s
   assert.match(worker, /r\.service_journey=/);
   assert.match(worker, /r\.refund=refund\|\|null/);
   assert.match(patient, /Service Journey/);
+  assert.match(patient, /Payment Received/);
+  assert.match(patient, /paymentReceivedAt/);
+  assert.match(patient, /r\.receiptIssuedAt\|\|''/);
+  assert.doesNotMatch(patient, /item\.service_journey\.map\(e=>'<li>/);
   assert.match(patient, /Refund Completed/);
 });
 
