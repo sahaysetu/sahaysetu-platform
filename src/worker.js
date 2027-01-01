@@ -1937,11 +1937,21 @@ if(p==="/api/v1/admin/requests/status"&&m==="POST"){
  let b;try{b=await req.json()}catch{return json({ok:false,message:"Invalid details."},400)}
  const rr=clean(b.reference,30),st=clean(b.status,20);
  if(!rr||!["accepted","confirmed","completed","rejected","cancelled"].includes(st))return json({ok:false,message:"Invalid booking reference or status."},400);
- const current=await env.DB.prepare("SELECT sr.reference,sr.status,sr.care_type,sr.locality,sr.service_address_snapshot,d.collection_method,d.tracking_status,d.lab_id,cj.status collection_status FROM service_requests sr LEFT JOIN diagnostic_orders d ON d.request_ref=sr.reference LEFT JOIN collection_jobs cj ON cj.request_ref=sr.reference WHERE sr.reference=?").bind(rr).first();
+ const current=await env.DB.prepare("SELECT sr.reference,sr.status,sr.care_type,sr.locality,sr.service_address_snapshot,d.collection_method,d.tracking_status,d.lab_id,d.cash_payment_status,cj.status collection_status FROM service_requests sr LEFT JOIN diagnostic_orders d ON d.request_ref=sr.reference LEFT JOIN collection_jobs cj ON cj.request_ref=sr.reference WHERE sr.reference=?").bind(rr).first();
  if(!current)return json({ok:false,message:"Booking not found."},404);if(current.care_type!=="diagnostic"&&st==="confirmed"){const coordination=await env.DB.prepare("SELECT patient_contact_status,doctor_contact_status,availability_verified FROM appointment_coordination WHERE request_ref=?").bind(rr).first();if(!coordination||coordination.patient_contact_status!=="reached"||coordination.doctor_contact_status!=="reached"||Number(coordination.availability_verified)!==1)return json({ok:false,message:"Before confirming, record patient and doctor contact outcomes and verify the requested clinic/time availability in Admin coordination."},409)}
  if(current.status==="confirmed"&&st==="accepted")return json({ok:false,message:"This booking is already confirmed. Its status cannot be reset to accepted."},409);
  if(["rejected","cancelled"].includes(current.status)&&["accepted","confirmed","completed"].includes(st))return json({ok:false,message:"A rejected or cancelled booking cannot be reactivated from this control."},409);
  if(current.status==="completed"&&st!=="completed")return json({ok:false,message:"A completed booking cannot be moved backwards."},409);if(current.status==="completed"&&st==="completed")return json({ok:true,reference:rr,status:"completed",careType:current.care_type,collectionMethod:current.collection_method||null,alreadyCompleted:true});
+ if(current.care_type==="diagnostic"&&["rejected","cancelled"].includes(st)){
+  const groups=await env.DB.prepare("SELECT id,fulfilment_method FROM diagnostic_service_booking_groups WHERE request_ref=? AND provider_id=?").bind(rr,current.lab_id).all();
+  for(const group of groups.results||[]){
+   if(group.fulfilment_method==="visit"){
+    const progressed=await env.DB.prepare("SELECT 1 FROM diagnostic_status_history WHERE request_ref=? AND event_key LIKE ? LIMIT 1").bind(rr,"centre_visit:"+group.id+":%").first();
+    if(progressed)return json({ok:false,message:"A Centre Visit group has already started. Resolve that group before cancelling or rejecting the whole booking."},409);
+   }
+  }
+  if(current.cash_payment_status==="paid")return json({ok:false,message:"Payment has already been received. Reconcile or refund the payment before cancelling this diagnostic booking."},409);
+ }
  const isHomeCollection=current.care_type==="diagnostic"&&current.collection_method==="home";
  if(st==="completed"&&current.care_type==="diagnostic"){const allGroupsReady=await diagnosticFulfilmentGroupsReady(env.DB,rr,current.lab_id,current.tracking_status);if(!allGroupsReady)return json({ok:false,message:"Every Home Collection and Centre Visit group must reach Report Ready before the whole diagnostic booking can be completed."},409);}
  if(isHomeCollection&&["rejected","cancelled"].includes(st)&&((current.collection_status&&!["unassigned","scheduled","assigned","cancelled"].includes(current.collection_status))||(current.tracking_status&&!["requested","accepted","cancelled"].includes(current.tracking_status))))return json({ok:false,message:"Collection has already started. Resolve the active collection before cancelling this booking."},409);
