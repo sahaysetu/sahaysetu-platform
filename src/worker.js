@@ -37,7 +37,7 @@ async function diagnosticFulfilmentGroupsReady(db,reference,providerId,parentTra
  const groups=await db.prepare("SELECT id,fulfilment_method FROM diagnostic_service_booking_groups WHERE request_ref=? AND provider_id=? ORDER BY id").bind(reference,providerId).all();
  const rows=groups.results||[];
  if(!rows.length)return parentTrackingStatus==="report_ready";
- const exceptionRows=await db.prepare("SELECT event_key,event_data_json FROM service_lifecycle_events WHERE request_ref=? AND journey_label IN ('Service Not Completed','Service Reattempt Approved','Service Rescheduled','Affected Service Cancelled','Clarification Requested') ORDER BY created_at,id").bind(reference).all();
+ const exceptionRows=await db.prepare("SELECT event_key,journey_label,event_data_json FROM service_lifecycle_events WHERE request_ref=? AND journey_label IN ('Service Not Completed','Service Reattempt Approved','Service Rescheduled','Affected Service Cancelled','Clarification Requested') ORDER BY created_at,id").bind(reference).all();
  const exceptions=exceptionRows.results||[];
  for(const group of rows){
   const groupExceptions=exceptions.filter(e=>{try{return JSON.parse(e.event_data_json||"{}").groupId===group.id&&e.journey_label==="Service Not Completed"}catch{return false}});
