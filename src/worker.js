@@ -1086,7 +1086,6 @@ if(p==="/api/v1/account/provider/diagnostic-group-status"&&m==="POST"){
  const current=latest?.status||"confirmed";
  const expected={sample_collected:"confirmed",processing:"sample_collected",test_done:"processing",report_ready:"test_done"}[st];
  if(current!==expected)return json({ok:false,message:"Complete the previous Centre Visit step first. Refresh the order and try again."},409);
- if(st==="sample_collected"&&group.cash_payment_status!=="paid")return json({ok:false,message:"Confirm the exact cash payment at the Diagnostic Centre before recording sample collection."},409);
  const eventKey="centre_visit:"+groupId+":"+st;
  try{
   await env.DB.batch([
