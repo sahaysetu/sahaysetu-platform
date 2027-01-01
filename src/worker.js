@@ -31,6 +31,21 @@ async function resolveGoogleMapsCoordinates(value){
 const withDiagnosticCentreIdentity=row=>{if(!row)return row;const id=row.lab_id??row.provider_id??row.diagnostic_centre_id??row.id??null,name=row.lab_name??row.diagnostic_lab_name??row.diagnostic_centre_name??row.name??null;return {...row,diagnostic_centre_id:id,diagnostic_centre_name:name,diagnostic_centre:{id,name,type:"diagnostic_centre"}}};
 const REF_ALPHABET="23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 const ref=()=>{const bytes=crypto.getRandomValues(new Uint8Array(6));return "SS-"+Array.from(bytes,b=>REF_ALPHABET[b&31]).join("");};
+
+async function diagnosticFulfilmentGroupsReady(db,reference,providerId,parentTrackingStatus){
+ const groups=await db.prepare("SELECT id,fulfilment_method FROM diagnostic_service_booking_groups WHERE request_ref=? AND provider_id=? ORDER BY id").bind(reference,providerId).all();
+ const rows=groups.results||[];
+ if(!rows.length)return parentTrackingStatus==="report_ready";
+ for(const group of rows){
+  let status=parentTrackingStatus;
+  if(group.fulfilment_method==="visit"){
+   const latest=await db.prepare("SELECT status FROM diagnostic_status_history WHERE request_ref=? AND event_key LIKE ? ORDER BY created_at DESC,id DESC LIMIT 1").bind(reference,"centre_visit:"+group.id+":%").first();
+   status=latest?.status||"confirmed";
+  }
+  if(status!=="report_ready")return false;
+ }
+ return true;
+}
 const today=()=>{const d=new Date(Date.now()+330*60000);return `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,"0")}-${String(d.getUTCDate()).padStart(2,"0")}`};
 const validDate=s=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(s)||s<today())return false;const [y,m,d]=s.split("-").map(Number);const x=new Date(Date.UTC(y,m-1,d));return x.getUTCFullYear()===y&&x.getUTCMonth()===m-1&&x.getUTCDate()===d};const validCalendarDate=s=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;const [y,m,d]=s.split("-").map(Number),x=new Date(Date.UTC(y,m-1,d));return x.getUTCFullYear()===y&&x.getUTCMonth()===m-1&&x.getUTCDate()===d};
 const validIndiaDateTime=(date,time)=>{if(!validDate(date)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(time))return false;return new Date(date+"T"+time+":00+05:30").getTime()>Date.now()};
@@ -1125,7 +1140,7 @@ if(p==="/api/v1/account/provider/diagnostic-complete"&&m==="POST"){
  if(!current)return json({ok:false,message:"This diagnostic booking does not belong to your Diagnostic Centre."},404);
  if(current.request_status==="completed")return json({ok:true,reference:rr,status:"completed",alreadyCompleted:true});
  if(!["accepted","confirmed"].includes(current.request_status))return json({ok:false,message:"Only an active diagnostic booking can be completed."},409);
- if(current.tracking_status!=="report_ready")return json({ok:false,message:"The report must be marked Ready before the booking can be completed."},409);
+ const allGroupsReady=await diagnosticFulfilmentGroupsReady(env.DB,rr,provider.id,current.tracking_status);if(!allGroupsReady)return json({ok:false,message:"Every Home Collection and Centre Visit group must reach Report Ready before the whole diagnostic booking can be completed."},409);
  const statements=[
   env.DB.prepare("UPDATE service_requests SET status='completed',updated_at=datetime('now') WHERE reference=? AND provider_id=? AND care_type='diagnostic' AND status IN ('accepted','confirmed') AND EXISTS(SELECT 1 FROM diagnostic_orders WHERE request_ref=? AND lab_id=? AND tracking_status='report_ready')").bind(rr,provider.id,rr,provider.id),
   env.DB.prepare("INSERT INTO diagnostic_status_history(id,request_ref,status,actor_id,actor_role,note,event_key) SELECT ?,?,?,?,?,?,? WHERE changes()=1").bind("DSH-"+crypto.randomUUID(),rr,"completed",user.id,"laboratory",note||"Diagnostic booking completed by Diagnostic Centre","diagnostic_booking_completed"),
@@ -1211,10 +1226,11 @@ if(p==="/api/v1/account/provider/service-not-completed"&&m==="POST"){
  if((actor.role==="doctor"&&booking.provider_id!==provider.id)||(actor.role==="laboratory"&&booking.lab_id!==provider.id))return json({ok:false,message:"This Service Request does not belong to your account."},403);
  if(["completed","rejected","cancelled"].includes(booking.status))return json({ok:false,message:"This Service Request is already closed."},409);
  const eid="SLE-"+crypto.randomUUID(),details=JSON.stringify({reason,providerType:provider.provider_type});
- try{await env.DB.batch([
-  env.DB.prepare("INSERT INTO service_lifecycle_events(id,request_ref,event_key,journey_label,actor_id,actor_role,note,event_data_json) VALUES(?,?,?,?,?,?,?,?)").bind(eid,rr,"service_not_completed","Service Not Completed",actor.id,actor.role,reason,details),
-  env.DB.prepare("INSERT INTO audit_logs(actor,action,entity_ref,details) VALUES(?,?,?,?)").bind(actor.id,"service_not_completed",rr,details)
- ])}catch(error){if(String(error?.message||error).includes("UNIQUE"))return json({ok:false,message:"Service Not Completed was already recorded for this booking."},409);throw error}
+ const existing=await env.DB.prepare("SELECT id FROM service_lifecycle_events WHERE request_ref=? AND event_key='service_not_completed' LIMIT 1").bind(rr).first();if(existing)return json({ok:true,reference:rr,status:"service_not_completed",alreadyRecorded:true,message:"This exception is already in the Admin service journey."});
+ try{const saved=await env.DB.batch([
+  env.DB.prepare("INSERT INTO service_lifecycle_events(id,request_ref,event_key,journey_label,actor_id,actor_role,note,event_data_json) SELECT ?,?,?,?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM service_lifecycle_events WHERE request_ref=? AND event_key='service_not_completed')").bind(eid,rr,"service_not_completed","Service Not Completed",actor.id,actor.role,reason,details,rr),
+  env.DB.prepare("INSERT INTO audit_logs(actor,action,entity_ref,details) SELECT ?,?,?,? WHERE changes()=1").bind(actor.id,"service_not_completed",rr,details)
+ ]);if(!(saved[0]?.meta?.changes>0))return json({ok:true,reference:rr,status:"service_not_completed",alreadyRecorded:true,message:"This exception is already in the Admin service journey."});}catch(error){throw error}
  return json({ok:true,reference:rr,status:"service_not_completed",message:"Admin has been notified. Refund review is pending."},201);
 }
 // Doctor-owned appointment journey and rescheduling. Admin retains booking confirmation authority.
@@ -1920,13 +1936,13 @@ if(p==="/api/v1/admin/requests/status"&&m==="POST"){
  let b;try{b=await req.json()}catch{return json({ok:false,message:"Invalid details."},400)}
  const rr=clean(b.reference,30),st=clean(b.status,20);
  if(!rr||!["accepted","confirmed","completed","rejected","cancelled"].includes(st))return json({ok:false,message:"Invalid booking reference or status."},400);
- const current=await env.DB.prepare("SELECT sr.reference,sr.status,sr.care_type,sr.locality,sr.service_address_snapshot,d.collection_method,d.tracking_status,cj.status collection_status FROM service_requests sr LEFT JOIN diagnostic_orders d ON d.request_ref=sr.reference LEFT JOIN collection_jobs cj ON cj.request_ref=sr.reference WHERE sr.reference=?").bind(rr).first();
+ const current=await env.DB.prepare("SELECT sr.reference,sr.status,sr.care_type,sr.locality,sr.service_address_snapshot,d.collection_method,d.tracking_status,d.lab_id,cj.status collection_status FROM service_requests sr LEFT JOIN diagnostic_orders d ON d.request_ref=sr.reference LEFT JOIN collection_jobs cj ON cj.request_ref=sr.reference WHERE sr.reference=?").bind(rr).first();
  if(!current)return json({ok:false,message:"Booking not found."},404);if(current.care_type!=="diagnostic"&&st==="confirmed"){const coordination=await env.DB.prepare("SELECT patient_contact_status,doctor_contact_status,availability_verified FROM appointment_coordination WHERE request_ref=?").bind(rr).first();if(!coordination||coordination.patient_contact_status!=="reached"||coordination.doctor_contact_status!=="reached"||Number(coordination.availability_verified)!==1)return json({ok:false,message:"Before confirming, record patient and doctor contact outcomes and verify the requested clinic/time availability in Admin coordination."},409)}
  if(current.status==="confirmed"&&st==="accepted")return json({ok:false,message:"This booking is already confirmed. Its status cannot be reset to accepted."},409);
  if(["rejected","cancelled"].includes(current.status)&&["accepted","confirmed","completed"].includes(st))return json({ok:false,message:"A rejected or cancelled booking cannot be reactivated from this control."},409);
  if(current.status==="completed"&&st!=="completed")return json({ok:false,message:"A completed booking cannot be moved backwards."},409);if(current.status==="completed"&&st==="completed")return json({ok:true,reference:rr,status:"completed",careType:current.care_type,collectionMethod:current.collection_method||null,alreadyCompleted:true});
  const isHomeCollection=current.care_type==="diagnostic"&&current.collection_method==="home";
- if(st==="completed"&&current.collection_method&&current.tracking_status!=="report_ready")return json({ok:false,message:"A diagnostic booking can be completed only after its report is ready."},409);
+ if(st==="completed"&&current.care_type==="diagnostic"){const allGroupsReady=await diagnosticFulfilmentGroupsReady(env.DB,rr,current.lab_id,current.tracking_status);if(!allGroupsReady)return json({ok:false,message:"Every Home Collection and Centre Visit group must reach Report Ready before the whole diagnostic booking can be completed."},409);}
  if(isHomeCollection&&["rejected","cancelled"].includes(st)&&((current.collection_status&&!["unassigned","scheduled","assigned","cancelled"].includes(current.collection_status))||(current.tracking_status&&!["requested","accepted","cancelled"].includes(current.tracking_status))))return json({ok:false,message:"Collection has already started. Resolve the active collection before cancelling this booking."},409);
  const isCentreVisit=current.care_type==="diagnostic"&&current.collection_method==="visit";
  if(isCentreVisit&&["rejected","cancelled"].includes(st)&&current.tracking_status!=="requested"&&current.tracking_status!=="cancelled")return json({ok:false,message:"Laboratory sampling has already started. The booking cannot be cancelled or rejected from this control."},409);
