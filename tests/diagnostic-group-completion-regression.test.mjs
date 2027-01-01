@@ -1,0 +1,54 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const worker = readFileSync(new URL('../src/worker.js', import.meta.url), 'utf8');
+const laboratory = readFileSync(new URL('../public/laboratory-dashboard.js', import.meta.url), 'utf8');
+const admin = readFileSync(new URL('../public/admin-centre.js', import.meta.url), 'utf8');
+
+function between(source, startMarker, endMarker) {
+  const start = source.indexOf(startMarker);
+  assert.notEqual(start, -1, 'missing start marker: ' + startMarker);
+  const end = source.indexOf(endMarker, start + startMarker.length);
+  assert.notEqual(end, -1, 'missing end marker: ' + endMarker);
+  return source.slice(start, end);
+}
+
+test('whole diagnostic completion requires every persisted fulfilment group to reach Report Ready', () => {
+  const helper = between(worker, 'async function diagnosticFulfilmentGroupsReady', 'const today=');
+  assert.match(helper, /FROM diagnostic_service_booking_groups WHERE request_ref=\? AND provider_id=\?/);
+  assert.match(helper, /group\.fulfilment_method==="visit"/);
+  assert.match(helper, /event_key LIKE \?/);
+  assert.match(helper, /status!=="report_ready"/);
+  assert.match(helper, /if\(!rows\.length\)return parentTrackingStatus==="report_ready"/);
+});
+
+test('Diagnostic Centre completion and Admin completion use the same group-readiness gate', () => {
+  const provider = between(worker, 'if(p==="/api/v1/account/provider/diagnostic-complete"', '// Admin login is handled');
+  const adminRoute = between(worker, 'if(p==="/api/v1/admin/requests/status"&&m==="POST")', 'if(p==="/api/v1/admin/clinic-closures"');
+  assert.match(provider, /diagnosticFulfilmentGroupsReady\(env\.DB,rr,provider\.id,current\.tracking_status\)/);
+  assert.match(provider, /Every Home Collection and Centre Visit group must reach Report Ready/);
+  assert.match(provider, /WHERE request_ref=\? AND lab_id=\?\)"/);
+  assert.match(adminRoute, /diagnosticFulfilmentGroupsReady\(env\.DB,rr,current\.lab_id,current\.tracking_status\)/);
+  assert.match(adminRoute, /Every Home Collection and Centre Visit group must reach Report Ready/);
+});
+
+test('Centre Visit-only orders use group progress rather than a duplicate parent progress control', () => {
+  assert.match(laboratory, /if\(visitGroups\.length&&!homeGroup\)next=null/);
+  assert.match(laboratory, /allGroupsReady=fulfilmentGroups\.length\?fulfilmentGroups\.every/);
+  assert.match(laboratory, /allGroupsReady&&o\.request_status!==\'completed\'/);
+  assert.match(laboratory, /Every fulfilment group is Report Ready/);
+});
+
+test('Admin can request completion, but the Worker remains the authoritative readiness gate', () => {
+  assert.match(admin, /\.\.\.\['completed'\]/);
+  assert.match(worker, /if\(st==="completed"&&current\.care_type==="diagnostic"\)/);
+});
+
+test('Service Not Completed creates one exception event per booking and avoids duplicate audit rows', () => {
+  const route = between(worker, 'if(p==="/api/v1/account/provider/service-not-completed"', 'if(p==="/api/v1/account/provider/appointment-journey"');
+  assert.match(route, /event_key='service_not_completed' LIMIT 1/);
+  assert.match(route, /WHERE NOT EXISTS\(SELECT 1 FROM service_lifecycle_events WHERE request_ref=\? AND event_key='service_not_completed'\)/);
+  assert.match(route, /WHERE changes\(\)=1/);
+  assert.match(route, /alreadyRecorded:true/);
+});
