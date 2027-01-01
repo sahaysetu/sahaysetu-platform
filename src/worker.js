@@ -40,7 +40,8 @@ async function diagnosticFulfilmentGroupsReady(db,reference,providerId,parentTra
  for(const group of rows){
   let status=parentTrackingStatus;
   if(group.fulfilment_method==="visit"){
-   const latest=await db.prepare("SELECT status FROM diagnostic_status_history WHERE request_ref=? AND event_key LIKE ? ORDER BY created_at DESC,id DESC LIMIT 1").bind(reference,"centre_visit:"+group.id+":%").first();
+   const visitEventPrefix="centre_visit:"+group.id+":";
+   const latest=await db.prepare("SELECT status FROM diagnostic_status_history WHERE request_ref=? AND substr(event_key,1,length(?))=? ORDER BY created_at DESC,id DESC LIMIT 1").bind(reference,visitEventPrefix,visitEventPrefix).first();
    status=latest?.status||(parent?.status==="confirmed"?"confirmed":"requested");
   }
   if(status!=="report_ready")return false;
