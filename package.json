@@ -11,6 +11,7 @@
     "test": "node --test tests/*.test.mjs",
     "verify": "npm run check && npm test",
     "verify:preview-assets": "node scripts/verify-preview-assets.mjs",
-    "deploy:preview": "npm run verify && npm run verify:preview-assets && wrangler deploy --config wrangler.jsonc --keep-vars"
+    "deploy:preview": "node scripts/deploy-preview.mjs",
+    "verify:preview-live": "node scripts/verify-preview-live.mjs"
   }
 }
