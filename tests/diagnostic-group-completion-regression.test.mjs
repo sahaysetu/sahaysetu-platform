@@ -43,7 +43,7 @@ test('Centre Visit updates require Admin payment confirmation and atomic expecte
   assert.match(route, /st==="sample_collected"&&group\.cash_payment_status!=="paid"/);
   assert.match(route, /!\["accepted","confirmed"\]\.includes\(group\.request_status\)/);
   assert.match(route, /INSERT INTO diagnostic_status_history[\s\S]*?WHERE NOT EXISTS/);
-  assert.match(route, /COALESCE\(\(SELECT status FROM diagnostic_status_history/);
+  assert.match(route, /substr\(event_key,1,length\(\?\)\)=\?/);
   assert.match(route, /results\[0\]\?\.meta\?\.changes>0/);
 });
 
