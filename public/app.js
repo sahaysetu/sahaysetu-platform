@@ -1,4 +1,25 @@
 const $=s=>document.querySelector(s);
+// Shared Indian mobile-number input contract for all editable mobile fields.
+(function installIndianMobileValidation(){
+ const selector='input[name*="phone" i],input[name*="mobile" i],input[id*="phone" i],input[id*="mobile" i]';
+ const normalize=input=>{
+  if(!input||input.disabled||input.readOnly||input.type==='hidden')return true;
+  input.type='tel';input.inputMode='numeric';input.autocomplete=input.autocomplete||'tel-national';input.maxLength=10;input.minLength=10;input.pattern='[6-9][0-9]{9}';input.title='Enter a 10-digit Indian mobile number beginning with 6, 7, 8 or 9.';
+  const digits=String(input.value||'').replace(/[^0-9]/g,'').slice(0,10);if(input.value!==digits)input.value=digits;
+  const valid=!digits&&!input.required||/^[6-9][0-9]{9}$/.test(digits);
+  input.setCustomValidity(valid?'':'Enter a valid 10-digit Indian mobile number beginning with 6, 7, 8 or 9.');
+  return valid;
+ };
+ document.addEventListener('focusin',e=>{if(e.target.matches?.(selector))normalize(e.target)});
+ document.addEventListener('input',e=>{if(e.target.matches?.(selector))normalize(e.target)});
+ document.addEventListener('change',e=>{if(e.target.matches?.(selector))normalize(e.target)});
+ document.addEventListener('submit',e=>{
+  const fields=[...e.target.querySelectorAll(selector)].filter(x=>!x.disabled&&!x.readOnly&&x.type!=='hidden');
+  let valid=true;for(const field of fields)if(!normalize(field))valid=false;
+  if(!valid){e.preventDefault();e.stopImmediatePropagation();fields.find(x=>!x.checkValidity())?.reportValidity()}
+ },true);
+})();
+
 // Initialize shared account state before any startup controller can read it.
 let accountToken=sessionStorage.getItem('ss_account_token');
 let accountUser=null;
