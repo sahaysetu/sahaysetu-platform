@@ -9,6 +9,12 @@ const app = readFileSync(new URL("../public/app.js", import.meta.url), "utf8");
 const laboratoryApp = readFileSync(new URL("../public/laboratory-dashboard.js", import.meta.url), "utf8");
 const styles = readFileSync(new URL("../public/styles.css", import.meta.url), "utf8");
 
+test('Admin cancellation rejects diagnostic bookings after any Centre Visit group starts', () => {
+  const route = between(worker, 'if(p==="/api/v1/admin/requests/status"&&m==="POST")', 'if(p==="/api/v1/admin/clinic-closures"');
+  assert.match(route, /SELECT id,fulfilment_method FROM diagnostic_service_booking_groups/);
+  assert.match(route, /centre_visit:\+group\.id\+":%"/);
+  assert.match(route, /A Centre Visit group has already started/);
+});
 test("privacy request list and review require Super Admin at the API boundary", () => {
   const list = worker.match(/if\(p==="\/api\/v1\/admin\/privacy-requests"&&m==="GET"\)\{([^}]+)/)?.[1] ?? "";
   const review = worker.match(/if\(p==="\/api\/v1\/admin\/privacy-requests\/review"&&m==="POST"\)\{([^}]+)/)?.[1] ?? "";
