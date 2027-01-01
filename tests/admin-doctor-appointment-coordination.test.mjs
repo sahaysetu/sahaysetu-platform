@@ -75,7 +75,7 @@ test("Admin request list reloads saved coordination and patient tracking include
   }
   const patientStart = worker.indexOf('if(p==="/api/v1/account/requests"&&m==="GET"){');
   const patientEnd = worker.indexOf('if(p==="/api/v1/account/applications"', patientStart);
-  assert.ok(worker.slice(patientStart, patientEnd).includes("SELECT event_key,journey_label,note,created_at FROM service_lifecycle_events"));
+  assert.ok(worker.slice(patientStart, patientEnd).includes("SELECT event_key,journey_label,note,event_data_json,created_at FROM service_lifecycle_events"));
 });
 
 test("Admin appointment decisions are added to the patient service journey", () => {
@@ -113,7 +113,7 @@ test("Patient prescription retrieval remains account-owner protected and secure-
 });
 
 test("Public booking tracking returns Admin explanation notes", () => {
-  const marker = 'SELECT event_key,journey_label,note,created_at FROM service_lifecycle_events WHERE request_ref=? ORDER BY created_at,id';
+  const marker = 'SELECT event_key,journey_label,note,event_data_json,created_at FROM service_lifecycle_events WHERE request_ref=? ORDER BY created_at,id';
   assert.ok(worker.includes(marker));
 });
 
