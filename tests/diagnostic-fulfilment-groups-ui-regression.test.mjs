@@ -107,7 +107,7 @@ test('Centre Visit operations are routed to the laboratory independently of Home
   const labRoute = worker.slice(worker.indexOf('if(p==="/api/v1/account/provider/diagnostic-group-status"'), worker.indexOf('if(p==="/api/v1/account/provider/diagnostic-status"'));
   assert.match(labRoute, /group\.fulfilment_method!==\"visit\"/);
   assert.match(labRoute, /centre_visit:\"\+groupId\+\":\"\+st/);
-  assert.match(labRoute, /actor_role,note,event_key\) VALUES/);
+  assert.match(labRoute, /actor_role,note,event_key\) SELECT/);
   assert.match(worker, /order\.fulfilment_groups=/);
   assert.match(worker, /if\(p===\"\/api\/v1\/track\"&&m===\"POST\"\)/);
   assert.match(worker, /r\.fulfilment_groups=\(groups\.results\|\|\[\]\)\.map/);
