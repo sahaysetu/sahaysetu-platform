@@ -7,5 +7,5 @@ run(["run","verify"]);
 console.log("\n[2/3] Checking the complete Preview static asset bundle...");
 run(["run","verify:preview-assets"]);
 console.log("\n[3/3] Deploying Worker and public/ assets together to the configured Preview Worker...");
-run(["exec","--","wrangler","deploy","--config","wrangler.jsonc","--keep-vars"]);
+run(["exec","--yes","--package=wrangler","--","wrangler","deploy","--config","wrangler.jsonc","--keep-vars"]);
 console.log("\nPreview deployment command completed. Run npm run verify:preview-live to verify the deployed routes.");
