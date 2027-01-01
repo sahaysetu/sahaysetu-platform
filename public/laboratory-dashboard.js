@@ -69,7 +69,7 @@ function renderLaboratoryDashboard(items){
   else{next={requested:o.cash_payment_status==='paid'?'sampling_done':null,sampling_done:'processing',processing:'test_done',test_done:'report_ready'}[status];nextLabel={sampling_done:'Confirm sample collected',processing:'Start laboratory testing',test_done:'Mark test done',report_ready:'Mark report ready'}[next]||''}
   if(visitGroups.length&&!homeGroup)next=null;
   if(o.request_status==='completed')next=null;
-  const bookingState=o.request_status==='completed'?'Service completed · read-only':allGroupsReady?'All fulfilment groups · Report Ready · awaiting Admin completion':status==='report_ready'?'One fulfilment group is Report Ready · other group updates pending':'Booking '+String(o.request_status||'pending').replaceAll('_',' ');
+  const bookingState=o.request_status==='completed'?'Service completed · read-only':allGroupsReady?'Every fulfilment group is Report Ready · awaiting Admin completion':status==='report_ready'?'One fulfilment group is Report Ready · other group updates pending':'Booking '+String(o.request_status||'pending').replaceAll('_',' ');
   const patientId=o.patient_user_id||'Guest / unlinked account';
   let agent='<p class="muted">Collection agent: not assigned yet</p>';
   if(o.collection_method==='home')agent='<div class="lab-agent-status"><b>Agent Assignment</b><p>'+esc(o.collection_agent_name||'Awaiting manual admin assignment')+' · '+esc((o.collection_agent_status||'unassigned').replaceAll('_',' '))+'</p><p>Assignment: '+esc((o.collection_agent_assignment||'pending').replaceAll('_',' '))+'</p>'+(o.collection_agent_note?'<p>'+esc(o.collection_agent_note)+'</p>':'')+'</div>';
