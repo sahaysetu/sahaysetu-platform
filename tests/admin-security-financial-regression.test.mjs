@@ -1040,7 +1040,8 @@ test("Admin request controls use a terminal-aware renderer and gate diagnostic c
   const end = adminUi.indexOf("\\nfunction render()", start);
   const route = adminUi.slice(start, end);
   assert.match(route, /\['completed','rejected','cancelled'\]\.includes\(x\.status\)/);
-  assert.match(route, /allGroupsReady=groups\.length\?groups\.every/);\n  assert.match(route, /diagnostic&&allGroupsReady\?\['completed'\]:\[\]/);
+  assert.match(route, /allGroupsReady=groups\.length\?groups\.every/);
+  assert.match(route, /diagnostic&&allGroupsReady\?\['completed'\]:\[\]/);
   assert.match(adminUi, /requestStatusActions\(x\)/);
 });
 
