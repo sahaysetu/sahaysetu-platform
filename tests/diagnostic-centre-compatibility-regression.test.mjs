@@ -129,7 +129,7 @@ test('legacy diagnostic Centre Visit does not require an address or PIN, while H
 });
 
 test('generic booking review displays the Diagnostic Centre name, not its internal provider ID', () => {
-  const review = between(app, 'function showDiagnosticCheckoutReview()', 'async function submitDiagnosticBooking()');
+  const review = between(app, 'async function showDiagnosticCheckoutReview(options={})', 'async function submitDiagnosticBooking()');
   assert.match(review, /diagnosticCart\[0\]\?\.centreName\|\|'Selected Diagnostic Centre'/);
   assert.doesNotMatch(review, /diagnosticCart\[0\]\?\.lab\|\|'Selected Diagnostic Centre'/);
 });
@@ -147,7 +147,7 @@ test('booking submission revalidates every pathology test against the single sel
 test('authentication overlay preserves the selected centre and cart through the pending checkout session', () => {
   assert.match(app, /ss_diagnostic_checkout_pending/);
   assert.match(app, /cart:diagnosticCart,lab:diagnosticCartLab/);
-  assert.match(app, /diagnosticCart=pending\.cart\|\|\[\]/);
+  assert.match(app, /diagnosticCart=Array\.isArray\(pending\.cart\)\?pending\.cart:\[\]/);
   assert.match(app, /diagnosticCartLab=pending\.lab\|\|null/);
   assert.match(app, /restorePendingDiagnosticCheckout/);
 });
@@ -256,4 +256,19 @@ test('laboratory status updates are role-scoped, require Admin acceptance and pr
   assert.match(route, /WHERE request_ref=\? AND lab_id=\?/);
   assert.match(route, /INSERT INTO diagnostic_status_history/);
   assert.match(route, /await env\.DB\.batch\(statements\)/);
+});
+
+test('successful patient authentication restores the saved mixed-group snapshot and advances directly to review without rerunning form validation', () => {
+  const restore = between(app, 'async function restorePendingDiagnosticCheckout()', 'function activateDiagnosticCheckoutPatient');
+  assert.match(restore, /pending\.groupSchedules\?\.\[method\]/);
+  assert.match(restore, /diagnosticCheckoutReviewSnapshot=\{cart:diagnosticCart\.map/);
+  assert.match(restore, /restoredAfterAuthentication:true/);
+  const review = between(app, 'async function showDiagnosticCheckoutReview(options={})', 'async function submitDiagnosticBooking()');
+  assert.match(review, /!options\.restoredAfterAuthentication/);
+  assert.match(review, /setDiagnosticCheckoutPanel\(\$\('#unifiedCheckoutAccess'\),false\)/);
+  const login = between(app, "$('#checkoutLogin').addEventListener('submit'", "$('#trackForm').addEventListener('submit'");
+  assert.match(login, /await restorePendingDiagnosticCheckout\(\);await showDiagnosticCheckoutReview\(\{restoredAfterAuthentication:true\}\)/);
+  assert.match(login, /await showDiagnosticCheckoutReview\(\{restoredAfterAuthentication:true\}\)/);
+  const registration = login.slice(login.indexOf("$('#checkoutRegister').addEventListener"));
+  assert.match(registration, /await restorePendingDiagnosticCheckout\(\);await showDiagnosticCheckoutReview\(\{restoredAfterAuthentication:true\}\)/);
 });
