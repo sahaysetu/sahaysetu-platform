@@ -1137,6 +1137,45 @@ if(p==="/api/v1/account/provider/diagnostic-status"&&m==="POST"){
  try{const results=await env.DB.batch(statements);if(!(results[0]?.meta?.changes>0))return json({ok:false,message:"The order changed while you were updating it. Refresh and try again; no partial update was saved."},409)}catch(error){if(String(error?.message||error).includes("UNIQUE"))return json({ok:false,message:"This laboratory update was already recorded. Refresh the order."},409);throw error}
  return json({ok:true,reference:rr,status:st});
 }
+// Complete one diagnostic fulfilment group independently. Admin and the assigned laboratory share this authoritative path.
+if(p==="/api/v1/diagnostic-fulfilment-group/complete"&&m==="POST"){
+ let b;try{b=await req.json()}catch{return json({ok:false,message:"Invalid completion request."},400)}
+ const rr=clean(b.reference,30),groupId=clean(b.groupId,80),note=clean(b.note,500);
+ if(!rr||!groupId)return json({ok:false,message:"Booking reference and fulfilment group are required."},400);
+ const admin=await adminActor(req);
+ let actorId=null,actorRole=null,providerId=null;
+ if(admin&&["super_admin","staff_admin"].includes(admin.role)){actorId=admin.id;actorRole=admin.role;}
+ else{
+  const user=await userFrom(req);if(!user)return json({ok:false,message:"Please sign in."},401);
+  if(user.role!=="laboratory")return json({ok:false,message:"Only the assigned Diagnostic Centre or Admin can complete a diagnostic group."},403);
+  const provider=await env.DB.prepare("SELECT id FROM providers WHERE user_id=? AND provider_type='laboratory' AND verification_status='verified' AND is_active=1").bind(user.id).first();
+  if(!provider)return json({ok:false,message:"Your Diagnostic Centre is not verified and active."},403);
+  actorId=user.id;actorRole="laboratory";providerId=provider.id;
+ }
+ const group=await env.DB.prepare("SELECT bg.id,bg.fulfilment_method,bg.provider_id,sr.status request_status,d.tracking_status,d.lab_id FROM diagnostic_service_booking_groups bg JOIN service_requests sr ON sr.reference=bg.request_ref JOIN diagnostic_orders d ON d.request_ref=bg.request_ref WHERE bg.id=? AND bg.request_ref=?").bind(groupId,rr).first();
+ if(!group)return json({ok:false,message:"Fulfilment group not found."},404);
+ if(providerId&&group.provider_id!==providerId&&group.lab_id!==providerId)return json({ok:false,message:"This fulfilment group does not belong to your Diagnostic Centre."},403);
+ if(["cancelled","rejected"].includes(group.request_status))return json({ok:false,message:"The parent booking is cancelled or rejected."},409);
+ const completionKey="fulfilment_group:"+groupId+":completed";
+ const already=await env.DB.prepare("SELECT id FROM service_lifecycle_events WHERE request_ref=? AND event_key=? LIMIT 1").bind(rr,completionKey).first();
+ if(already)return json({ok:true,reference:rr,groupId,status:"completed",alreadyCompleted:true});
+ let readyStatus=group.tracking_status;
+ if(group.fulfilment_method==="visit"){
+  const prefix="centre_visit:"+groupId+":";
+  const latest=await env.DB.prepare("SELECT status FROM diagnostic_status_history WHERE request_ref=? AND substr(event_key,1,length(?))=? ORDER BY created_at DESC,id DESC LIMIT 1").bind(rr,prefix,prefix).first();
+  readyStatus=latest?.status||"confirmed";
+ }
+ if(readyStatus!=="report_ready")return json({ok:false,message:"This fulfilment group can be completed only after its report is marked Ready."},409);
+ const exceptions=await env.DB.prepare("SELECT id,event_data_json FROM service_lifecycle_events WHERE request_ref=? AND journey_label='Service Not Completed' ORDER BY created_at,id").bind(rr).all();
+ for(const ex of exceptions.results||[]){let d={};try{d=JSON.parse(ex.event_data_json||"{}")}catch{}if(d.groupId===groupId){const resolved=await env.DB.prepare("SELECT id FROM service_lifecycle_events WHERE request_ref=? AND event_key=? LIMIT 1").bind(rr,"service_exception_resolved:"+ex.id).first();if(!resolved)return json({ok:false,message:"Resolve this group's Service Not Completed exception before completing it."},409);}}
+ const details=JSON.stringify({groupId,fulfilmentMethod:group.fulfilment_method,status:"completed",completedBy:actorRole});
+ const saved=await env.DB.batch([
+  env.DB.prepare("INSERT INTO service_lifecycle_events(id,request_ref,event_key,journey_label,actor_id,actor_role,note,event_data_json) VALUES(?,?,?,?,?,?,?,?)").bind("SLE-"+crypto.randomUUID(),rr,completionKey,"Fulfilment Group Completed",actorId,actorRole,note||"Fulfilment group completed",details),
+  env.DB.prepare("INSERT INTO audit_logs(actor,action,entity_ref,details) VALUES(?,?,?,?)").bind(actorId,"diagnostic_fulfilment_group_completed",rr,details)
+ ]);
+ if(!(saved[0]?.meta?.changes>0))return json({ok:false,message:"The group completion could not be saved. Refresh and try again."},409);
+ return json({ok:true,reference:rr,groupId,status:"completed",completedBy:actorRole});
+}
 if(p==="/api/v1/account/provider/diagnostic-complete"&&m==="POST"){
  const user=await userFrom(req);if(!user)return json({ok:false,message:"Please sign in."},401);
  if(user.role!=="laboratory")return json({ok:false,message:"Verified Diagnostic Centre accounts only."},403);
