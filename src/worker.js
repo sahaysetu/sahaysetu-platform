@@ -1075,24 +1075,26 @@ if(p==="/api/v1/account/provider/diagnostic-group-status"&&m==="POST"){
  const user=await userFrom(req);if(!user)return json({ok:false,message:"Please sign in."},401);
  if(user.role!=="laboratory")return json({ok:false,message:"Laboratory accounts only."},403);
  let b;try{b=await req.json()}catch{return json({ok:false,message:"Invalid update."},400)}
- const provider=await env.DB.prepare("SELECT id FROM providers WHERE user_id=? AND provider_type='laboratory' AND verification_status='verified' AND is_active=1").bind(user.id).first();
- if(!provider)return json({ok:false,message:"Your laboratory is not yet verified."},403);
+ const provider=await env.DB.prepare("SELECT id FROM providers WHERE provider_type='laboratory' AND verification_status='verified' AND is_active=1 AND (user_id=? OR lower(email)=lower(?)) ORDER BY CASE WHEN user_id=? THEN 0 ELSE 1 END LIMIT 1").bind(user.id,user.email,user.id).first();
+ if(!provider)return json({ok:false,message:"Your laboratory is not yet verified and linked to this login."},403);
  const rr=clean(b.reference,30),groupId=clean(b.groupId,80),st=clean(b.status,30),note=clean(b.note,300);
  if(!rr||!groupId||!["sample_collected","processing","test_done","report_ready"].includes(st))return json({ok:false,message:"Choose a valid Centre Visit update."},400);
  const group=await env.DB.prepare("SELECT bg.id,bg.fulfilment_method,d.cash_payment_status,sr.status request_status FROM diagnostic_service_booking_groups bg JOIN diagnostic_orders d ON d.request_ref=bg.request_ref JOIN service_requests sr ON sr.reference=bg.request_ref WHERE bg.id=? AND bg.request_ref=? AND bg.provider_id=?").bind(groupId,rr,provider.id).first();
  if(!group||group.fulfilment_method!=="visit")return json({ok:false,message:"This Centre Visit group does not belong to your laboratory."},404);
  if(!["accepted","confirmed"].includes(group.request_status))return json({ok:false,message:"This booking is no longer active."},409);
+ if(st==="sample_collected"&&group.cash_payment_status!=="paid")return json({ok:false,message:"Admin must record payment received before the Diagnostic Centre can mark Patient Arrived."},409);
  const latest=await env.DB.prepare("SELECT status FROM diagnostic_status_history WHERE request_ref=? AND event_key LIKE ? ORDER BY created_at DESC,id DESC LIMIT 1").bind(rr,"centre_visit:"+groupId+":%").first();
  const current=latest?.status||"confirmed";
  const expected={sample_collected:"confirmed",processing:"sample_collected",test_done:"processing",report_ready:"test_done"}[st];
  if(current!==expected)return json({ok:false,message:"Complete the previous Centre Visit step first. Refresh the order and try again."},409);
  const eventKey="centre_visit:"+groupId+":"+st;
  try{
-  await env.DB.batch([
-   env.DB.prepare("INSERT INTO diagnostic_status_history(id,request_ref,status,actor_id,actor_role,note,event_key) VALUES(?,?,?,?,?,?,?)").bind("DSH-"+crypto.randomUUID(),rr,st,user.id,"laboratory",note||"Centre Visit updated by Diagnostic Centre",eventKey),
-   env.DB.prepare("INSERT INTO service_lifecycle_events(id,request_ref,event_key,journey_label,actor_id,actor_role,note,event_data_json) VALUES(?,?,?,?,?,?,?,?)").bind("SLE-"+crypto.randomUUID(),rr,eventKey,({sample_collected:"Patient Arrived",processing:"Procedure going on",test_done:"Procedure going on",report_ready:"Report Ready"})[st],user.id,"laboratory",note||null,JSON.stringify({groupId,fulfilmentMethod:"visit",status:st})),
-   env.DB.prepare("INSERT INTO audit_logs(actor,action,entity_ref,details) VALUES(?,?,?,?)").bind(user.id,"diagnostic_centre_visit_"+st,rr,JSON.stringify({group_id:groupId,fulfilment_method:"visit"}))
+  const results=await env.DB.batch([
+   env.DB.prepare("INSERT INTO diagnostic_status_history(id,request_ref,status,actor_id,actor_role,note,event_key) SELECT ?,?,?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM diagnostic_status_history WHERE request_ref=? AND event_key=?) AND COALESCE((SELECT status FROM diagnostic_status_history WHERE request_ref=? AND event_key LIKE ? ORDER BY created_at DESC,id DESC LIMIT 1),'confirmed')=? AND EXISTS(SELECT 1 FROM service_requests sr JOIN diagnostic_orders d ON d.request_ref=sr.reference WHERE sr.reference=? AND sr.status IN ('accepted','confirmed') AND d.lab_id=? AND d.cash_payment_status=?)").bind("DSH-"+crypto.randomUUID(),rr,st,user.id,"laboratory",note||"Centre Visit updated by Diagnostic Centre",eventKey,rr,eventKey,rr,"centre_visit:"+groupId+":%",expected,rr,provider.id,st==="sample_collected"?"paid":group.cash_payment_status),
+   env.DB.prepare("INSERT INTO service_lifecycle_events(id,request_ref,event_key,journey_label,actor_id,actor_role,note,event_data_json) SELECT ?,?,?,?,?,?,?,? WHERE changes()=1").bind("SLE-"+crypto.randomUUID(),rr,eventKey,({sample_collected:"Patient Arrived",processing:"Test going on at Diagnostic centre",test_done:"Procedure completed",report_ready:"Report Ready"})[st],user.id,"laboratory",note||null,JSON.stringify({groupId,fulfilmentMethod:"visit",status:st})),
+   env.DB.prepare("INSERT INTO audit_logs(actor,action,entity_ref,details) SELECT ?,?,?,? WHERE changes()=1").bind(user.id,"diagnostic_centre_visit_"+st,rr,JSON.stringify({group_id:groupId,fulfilment_method:"visit"}))
   ]);
+  if(!(results[0]?.meta?.changes>0))return json({ok:false,message:"The booking changed or this update was already recorded. Refresh the order and try again."},409);
  }catch(error){if(String(error?.message||error).includes("UNIQUE"))return json({ok:false,message:"This Centre Visit update was already recorded. Refresh the order."},409);throw error}
  return json({ok:true,reference:rr,groupId,status:st});
 }
