@@ -38,6 +38,14 @@ test('Centre Visit order feed includes event_key when projecting group-specific 
   assert.ok(worker.includes('String(e.event_key||"").startsWith("centre_visit:"+g.id+":")'));
 });
 
+test('Centre Visit updates require Admin payment confirmation and atomic expected-state transition', () => {
+  const route = between(worker, 'if(p==="/api/v1/account/provider/diagnostic-group-status"', 'if(p==="/api/v1/account/provider/diagnostic-status"');
+  assert.match(route, /st==="sample_collected"&&group\.cash_payment_status!=="paid"/);
+  assert.match(route, /INSERT INTO diagnostic_status_history[\s\S]*?WHERE NOT EXISTS/);
+  assert.match(route, /COALESCE\(\(SELECT status FROM diagnostic_status_history/);
+  assert.match(route, /results\[0\]\?\.meta\?\.changes>0/);
+});
+
 test('Centre Visit-only orders use group progress rather than a duplicate parent progress control', () => {
   assert.match(laboratory, /if\(visitGroups\.length&&!homeGroup\)next=null/);
   assert.match(laboratory, /allGroupsReady=fulfilmentGroups\.length\?fulfilmentGroups\.every/);
