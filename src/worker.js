@@ -1231,7 +1231,7 @@ if(p==="/api/v1/account/provider/service-not-completed"&&m==="POST"){
   env.DB.prepare("INSERT INTO service_lifecycle_events(id,request_ref,event_key,journey_label,actor_id,actor_role,note,event_data_json) SELECT ?,?,?,?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM service_lifecycle_events WHERE request_ref=? AND event_key='service_not_completed')").bind(eid,rr,"service_not_completed","Service Not Completed",actor.id,actor.role,reason,details,rr),
   env.DB.prepare("INSERT INTO audit_logs(actor,action,entity_ref,details) SELECT ?,?,?,? WHERE changes()=1").bind(actor.id,"service_not_completed",rr,details)
  ]);if(!(saved[0]?.meta?.changes>0))return json({ok:true,reference:rr,status:"service_not_completed",alreadyRecorded:true,message:"This exception is already in the Admin service journey."});}catch(error){throw error}
- return json({ok:true,reference:rr,status:"service_not_completed",message:"Admin has been notified. Refund review is pending."},201);
+ return json({ok:true,reference:rr,status:"service_not_completed",message:"Service exception recorded in the Admin diagnostic journey. Admin review is required; any refund is a separate Admin action."},201);
 }
 // Doctor-owned appointment journey and rescheduling. Admin retains booking confirmation authority.
 if(p==="/api/v1/account/provider/appointment-journey"&&m==="POST"){
