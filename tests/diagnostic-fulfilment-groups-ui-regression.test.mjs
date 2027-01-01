@@ -92,7 +92,7 @@ test('patient booking account renders one booking with separate Home Collection 
   assert.match(app, /function diagnosticFulfilmentGroupsMarkup\(r\)/);
   assert.match(app, /No Collection Agent is assigned/);
   assert.match(app, /This order goes directly to/);
-  assert.match(app, /diagnosticHistoryMarkup\(g\.tracking_history\|\|\[\],r\.reference,diagnosticCentreName\(r\),method,r\.status\)/);
+  assert.match(app, /diagnosticHistoryMarkup\(g\.tracking_history\|\|\[\],r\.reference,diagnosticCentreName\(r\),method,r\.status,r\.receipt\?\.paidAt\|\|''\)/);
   assert.match(app, /const diagnosticCentreVisitStages=\[/);
   assert.match(app, /const stages=isVisit\?diagnosticCentreVisitStages:diagnosticJourneyStages/);
 });
