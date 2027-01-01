@@ -57,7 +57,8 @@ test('Diagnostic Centre provider identity resolution matches dashboard account l
   assert.match(route, /user_id=\? OR lower\(email\)=lower\(\?\)/);
   assert.match(route, /ORDER BY CASE WHEN user_id=\? THEN 0 ELSE 1 END/);
 });
-\ntest('Centre Visit-only orders use group progress rather than a duplicate parent progress control', () => {
+
+test('Centre Visit-only orders use group progress rather than a duplicate parent progress control', () => {
   assert.match(laboratory, /if\(visitGroups\.length&&!homeGroup\)next=null/);
   assert.match(laboratory, /allGroupsReady=fulfilmentGroups\.length\?fulfilmentGroups\.every/);
   assert.match(laboratory, /allGroupsReady&&o\.request_status!==\'completed\'/);
