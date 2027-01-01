@@ -4,6 +4,22 @@
  */
 /* ===== Integrated Doctor Dashboard module: public/doctor-api.js ===== */
 (()=>{'use strict';
+
+// Enforce the SAHAYSETU Indian mobile format on editable mobile fields.
+(function installIndianMobileValidation(){
+ const selector='input[name*="phone" i],input[name*="mobile" i],input[id*="phone" i],input[id*="mobile" i]';
+ const check=input=>{
+  if(!input||input.disabled||input.readOnly||input.type==='hidden')return true;
+  input.type='tel';input.inputMode='numeric';input.autocomplete=input.autocomplete||'tel-national';input.maxLength=10;input.minLength=10;input.pattern='[6-9][0-9]{9}';input.title='Enter a 10-digit Indian mobile number beginning with 6, 7, 8 or 9.';
+  const digits=String(input.value||'').replace(/[^0-9]/g,'').slice(0,10);if(input.value!==digits)input.value=digits;
+  const valid=!digits&&!input.required||/^[6-9][0-9]{9}$/.test(digits);input.setCustomValidity(valid?'':'Enter a valid 10-digit Indian mobile number beginning with 6, 7, 8 or 9.');return valid;
+ };
+ document.addEventListener('focusin',e=>{if(e.target.matches?.(selector))check(e.target)});
+ document.addEventListener('input',e=>{if(e.target.matches?.(selector))check(e.target)});
+ document.addEventListener('change',e=>{if(e.target.matches?.(selector))check(e.target)});
+ document.addEventListener('submit',e=>{const fields=[...e.target.querySelectorAll(selector)].filter(x=>!x.disabled&&!x.readOnly&&x.type!=='hidden');let ok=true;for(const f of fields)if(!check(f))ok=false;if(!ok){e.preventDefault();e.stopImmediatePropagation();fields.find(x=>!x.checkValidity())?.reportValidity()}},true);
+})();
+
 const TOKEN_KEY='ss_account_token';
 let unauthorizedNotified=false;
 async function request(path,options={}){
