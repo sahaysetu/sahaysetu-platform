@@ -1083,7 +1083,7 @@ if(p==="/api/v1/account/provider/diagnostic-group-status"&&m==="POST"){
  if(!rr||!groupId||!["sample_collected","processing","test_done","report_ready"].includes(st))return json({ok:false,message:"Choose a valid Centre Visit update."},400);
  const group=await env.DB.prepare("SELECT bg.id,bg.fulfilment_method,d.cash_payment_status,sr.status request_status FROM diagnostic_service_booking_groups bg JOIN diagnostic_orders d ON d.request_ref=bg.request_ref JOIN service_requests sr ON sr.reference=bg.request_ref WHERE bg.id=? AND bg.request_ref=? AND bg.provider_id=?").bind(groupId,rr,provider.id).first();
  if(!group||group.fulfilment_method!=="visit")return json({ok:false,message:"This Centre Visit group does not belong to your laboratory."},404);
- if(group.request_status!=="confirmed")return json({ok:false,message:"Admin must confirm this booking before the Diagnostic Centre can process the Centre Visit."},409);
+ if(!["accepted","confirmed"].includes(group.request_status))return json({ok:false,message:"Admin must confirm this booking before the Diagnostic Centre can process the Centre Visit."},409);
  if(st==="sample_collected"&&group.cash_payment_status!=="paid")return json({ok:false,message:"Admin must record payment received before the Diagnostic Centre can mark Patient Arrived."},409);
  const latest=await env.DB.prepare("SELECT status FROM diagnostic_status_history WHERE request_ref=? AND event_key LIKE ? ORDER BY created_at DESC,id DESC LIMIT 1").bind(rr,"centre_visit:"+groupId+":%").first();
  const current=latest?.status||"confirmed";
