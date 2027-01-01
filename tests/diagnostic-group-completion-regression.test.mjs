@@ -34,9 +34,8 @@ test('Diagnostic Centre completion and Admin completion use the same group-readi
 });
 
 test('Centre Visit order feed includes event_key when projecting group-specific status history', () => {
-  const feed = between(worker, 'const [items,genericItems,history,groups]=await Promise.all([', 'r.fulfilment_groups=(groups.results||[]).map');
-  assert.match(feed, /SELECT status,event_key,created_at FROM diagnostic_status_history/);
-  assert.match(worker, /String\\(e\\.event_key\\|\\|\\"\\"\\)\\.startsWith\\(\\"centre_visit:\\"\\+g\\.id\\+\\":\\"\\)/);
+  assert.match(worker, /SELECT status,actor_role,note,event_key,created_at FROM diagnostic_status_history/);
+  assert.ok(worker.includes('String(e.event_key||"").startsWith("centre_visit:"+g.id+":")'));
 });
 
 test('Centre Visit-only orders use group progress rather than a duplicate parent progress control', () => {
