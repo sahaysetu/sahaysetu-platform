@@ -41,7 +41,7 @@ test('Centre Visit-only orders use group progress rather than a duplicate parent
 });
 
 test('Admin can request completion, but the Worker remains the authoritative readiness gate', () => {
-  assert.match(admin, /\.\.\.\['completed'\]/);
+  assert.match(admin, /diagnostic&&allGroupsReady\?\['completed'\]:\[\]/);
   assert.match(worker, /if\(st==="completed"&&current\.care_type==="diagnostic"\)/);
 });
 
