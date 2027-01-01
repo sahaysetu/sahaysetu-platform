@@ -33,6 +33,7 @@ const REF_ALPHABET="23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 const ref=()=>{const bytes=crypto.getRandomValues(new Uint8Array(6));return "SS-"+Array.from(bytes,b=>REF_ALPHABET[b&31]).join("");};
 
 async function diagnosticFulfilmentGroupsReady(db,reference,providerId,parentTrackingStatus){
+ const parent=await db.prepare("SELECT status FROM service_requests WHERE reference=?").bind(reference).first();
  const groups=await db.prepare("SELECT id,fulfilment_method FROM diagnostic_service_booking_groups WHERE request_ref=? AND provider_id=? ORDER BY id").bind(reference,providerId).all();
  const rows=groups.results||[];
  if(!rows.length)return parentTrackingStatus==="report_ready";
@@ -40,7 +41,7 @@ async function diagnosticFulfilmentGroupsReady(db,reference,providerId,parentTra
   let status=parentTrackingStatus;
   if(group.fulfilment_method==="visit"){
    const latest=await db.prepare("SELECT status FROM diagnostic_status_history WHERE request_ref=? AND event_key LIKE ? ORDER BY created_at DESC,id DESC LIMIT 1").bind(reference,"centre_visit:"+group.id+":%").first();
-   status=latest?.status||"confirmed";
+   status=latest?.status||(parent?.status==="confirmed"?"confirmed":"requested");
   }
   if(status!=="report_ready")return false;
  }
@@ -1082,7 +1083,7 @@ if(p==="/api/v1/account/provider/diagnostic-group-status"&&m==="POST"){
  if(!rr||!groupId||!["sample_collected","processing","test_done","report_ready"].includes(st))return json({ok:false,message:"Choose a valid Centre Visit update."},400);
  const group=await env.DB.prepare("SELECT bg.id,bg.fulfilment_method,d.cash_payment_status,sr.status request_status FROM diagnostic_service_booking_groups bg JOIN diagnostic_orders d ON d.request_ref=bg.request_ref JOIN service_requests sr ON sr.reference=bg.request_ref WHERE bg.id=? AND bg.request_ref=? AND bg.provider_id=?").bind(groupId,rr,provider.id).first();
  if(!group||group.fulfilment_method!=="visit")return json({ok:false,message:"This Centre Visit group does not belong to your laboratory."},404);
- if(!["accepted","confirmed"].includes(group.request_status))return json({ok:false,message:"This booking is no longer active."},409);
+ if(group.request_status!=="confirmed")return json({ok:false,message:"Admin must confirm this booking before the Diagnostic Centre can process the Centre Visit."},409);
  if(st==="sample_collected"&&group.cash_payment_status!=="paid")return json({ok:false,message:"Admin must record payment received before the Diagnostic Centre can mark Patient Arrived."},409);
  const latest=await env.DB.prepare("SELECT status FROM diagnostic_status_history WHERE request_ref=? AND event_key LIKE ? ORDER BY created_at DESC,id DESC LIMIT 1").bind(rr,"centre_visit:"+groupId+":%").first();
  const current=latest?.status||"confirmed";
@@ -1141,7 +1142,7 @@ if(p==="/api/v1/account/provider/diagnostic-complete"&&m==="POST"){
  const current=await env.DB.prepare("SELECT sr.status request_status,d.tracking_status FROM diagnostic_orders d JOIN service_requests sr ON sr.reference=d.request_ref WHERE d.request_ref=? AND d.lab_id=?").bind(rr,provider.id).first();
  if(!current)return json({ok:false,message:"This diagnostic booking does not belong to your Diagnostic Centre."},404);
  if(current.request_status==="completed")return json({ok:true,reference:rr,status:"completed",alreadyCompleted:true});
- if(!["accepted","confirmed"].includes(current.request_status))return json({ok:false,message:"Only an active diagnostic booking can be completed."},409);
+ if(current.request_status!=="confirmed")return json({ok:false,message:"Admin must confirm the diagnostic booking before it can be completed."},409);
  const allGroupsReady=await diagnosticFulfilmentGroupsReady(env.DB,rr,provider.id,current.tracking_status);if(!allGroupsReady)return json({ok:false,message:"Every Home Collection and Centre Visit group must reach Report Ready before the whole diagnostic booking can be completed."},409);
  const statements=[
   env.DB.prepare("UPDATE service_requests SET status='completed',updated_at=datetime('now') WHERE reference=? AND provider_id=? AND care_type='diagnostic' AND status IN ('accepted','confirmed') AND EXISTS(SELECT 1 FROM diagnostic_orders WHERE request_ref=? AND lab_id=?)").bind(rr,provider.id,rr,provider.id),
