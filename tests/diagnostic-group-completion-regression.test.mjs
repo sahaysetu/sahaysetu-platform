@@ -71,10 +71,21 @@ test('Admin can request completion, but the Worker remains the authoritative rea
   assert.match(worker, /if\(st==="completed"&&current\.care_type==="diagnostic"\)/);
 });
 
-test('Service Not Completed creates one exception event per booking and avoids duplicate audit rows', () => {
-  const route = between(worker, 'if(p==="/api/v1/account/provider/service-not-completed"', 'if(p==="/api/v1/account/provider/appointment-journey"');
-  assert.match(route, /event_key='service_not_completed' LIMIT 1/);
-  assert.match(route, /WHERE NOT EXISTS\(SELECT 1 FROM service_lifecycle_events WHERE request_ref=\? AND event_key='service_not_completed'\)/);
-  assert.match(route, /WHERE changes\(\)=1/);
-  assert.match(route, /alreadyRecorded:true/);
+test('Service Not Completed records independently repeatable, group-scoped exception events', () => {
+  const route = between(worker, 'if(p==="/api/v1/account/provider/service-not-completed"', 'if(p==="/api/v1/admin/diagnostic-exceptions/resolve"');
+  assert.match(route, /if\(!groupId\)/);
+  assert.match(route, /WHERE id=\? AND request_ref=\? AND provider_id=\?/);
+  assert.match(route, /"service_not_completed:"\+groupId\+":"\+crypto\.randomUUID\(\)/);
+  assert.match(route, /groupId:group\?\.id\|\|null/);
+  assert.match(route, /INSERT INTO audit_logs/);
+});
+
+test('one fulfilment group can complete without waiting for another group', () => {
+  const route = between(worker, 'if(p==="/api/v1/diagnostic-fulfilment-group/complete"', 'if(p==="/api/v1/account/provider/diagnostic-complete"');
+  assert.match(route, /WHERE bg\.id=\? AND bg\.request_ref=\?/);
+  assert.match(route, /readyStatus!=="report_ready"/);
+  assert.match(route, /fulfilment_group:"\+groupId\+":completed"/);
+  assert.doesNotMatch(route, /diagnosticFulfilmentGroupsReady/);
+  assert.match(laboratory, /data-diagnostic-group-complete/);
+  assert.match(admin, /data-admin-group-complete/);
 });
