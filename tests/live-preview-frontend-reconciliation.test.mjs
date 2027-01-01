@@ -480,7 +480,7 @@ test("Doctor consultations use a dedicated appointment journey and never show di
   const trackEnd = app.indexOf("function doctorAppointmentJourneyMarkup(", trackStart);
   const tracking = app.slice(trackStart, trackEnd);
   assert.ok(tracking.includes("html+=doctorAppointmentJourneyMarkup(item)"));
-  assert.ok(tracking.includes("item.care_type==='diagnostic'&&item.service_journey?.length"), "legacy diagnostic lifecycle history must remain diagnostic-only");
+  assert.ok(!tracking.includes("item.service_journey?.length"), "public tracking must not duplicate the approved diagnostic milestone timeline with legacy generic history");
   const accountStart = app.indexOf("function renderAccountRequests(");
   const accountEnd = app.indexOf("function formatSavedAddress(", accountStart);
   const account = app.slice(accountStart, accountEnd);
