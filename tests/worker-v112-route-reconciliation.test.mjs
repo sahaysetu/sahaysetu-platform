@@ -78,6 +78,7 @@ test("candidate-only route conditions are limited to the documented V2 lifecycle
     "POST /api/v1/admin/diagnostic-centre-foundation/review",
     "POST /api/v1/admin/diagnostic-centre-foundation/service-definitions",
     "POST /api/v1/admin/diagnostic-centre-foundation/services",
+    "POST /api/v1/admin/diagnostic-exceptions/resolve",
     "POST /api/v1/admin/diagnostic-schedules/publish",
     "POST /api/v1/admin/diagnostic-schedules/withdraw",
     "POST /api/v1/admin/doctor-availability/exceptions/delete",
@@ -88,6 +89,7 @@ test("candidate-only route conditions are limited to the documented V2 lifecycle
     "POST /api/v1/admin/payments/confirm",
     "POST /api/v1/admin/service-refunds",
     "POST /api/v1/agent/account/closure-request",
+    "POST /api/v1/diagnostic-fulfilment-group/complete",
     "POST /api/v1/diagnostic-services/book",
     "PUT /api/v1/admin/diagnostic-centre-foundation/branches",
     "PUT /api/v1/admin/diagnostic-centre-foundation/services"
