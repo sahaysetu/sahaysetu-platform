@@ -14,7 +14,7 @@ test('Admin cancellation rejects diagnostic bookings after any Centre Visit grou
   const end = worker.indexOf('if(p==="/api/v1/admin/clinic-closures"', start);
   const route = worker.slice(start, end);
   assert.match(route, /SELECT id,fulfilment_method FROM diagnostic_service_booking_groups/);
-  assert.match(route, /centre_visit:\+group\.id\+":%"/);
+  assert.match(route, /centre_visit:"\+group\.id\+":%"/);
   assert.match(route, /A Centre Visit group has already started/);
 });
 test("privacy request list and review require Super Admin at the API boundary", () => {
