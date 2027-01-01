@@ -1222,7 +1222,7 @@ if(p==="/api/v1/account/provider/service-not-completed"&&m==="POST"){
  const actor=await userFrom(req);if(!actor)return json({ok:false,message:"Please sign in."},401);
  if(!["doctor","laboratory"].includes(actor.role))return json({ok:false,message:"Doctor or Diagnostic Centre access only."},403);
  let b;try{b=await req.json()}catch{return json({ok:false,message:"Invalid update."},400)}
- const rr=clean(b.reference,30),reason=clean(b.reason,1000);
+ const rr=clean(b.reference,30),reason=clean(b.reason,1000),groupId=clean(b.groupId,80);
  if(!rr||reason.trim().length<5)return json({ok:false,message:"A reason is mandatory. Please explain why the service was not completed."},400);
  const provider=await env.DB.prepare("SELECT id,provider_type FROM providers WHERE user_id=? AND is_active=1 AND verification_status='verified'").bind(actor.id).first();
  if(!provider||((actor.role==="doctor"&&provider.provider_type!=="doctor")||(actor.role==="laboratory"&&provider.provider_type!=="laboratory")))return json({ok:false,message:"Verified provider profile required."},403);
@@ -1230,13 +1230,21 @@ if(p==="/api/v1/account/provider/service-not-completed"&&m==="POST"){
  if(!booking)return json({ok:false,message:"Service Request not found."},404);
  if((actor.role==="doctor"&&booking.provider_id!==provider.id)||(actor.role==="laboratory"&&booking.lab_id!==provider.id))return json({ok:false,message:"This Service Request does not belong to your account."},403);
  if(["completed","rejected","cancelled"].includes(booking.status))return json({ok:false,message:"This Service Request is already closed."},409);
- const eid="SLE-"+crypto.randomUUID(),details=JSON.stringify({reason,providerType:provider.provider_type});
- const existing=await env.DB.prepare("SELECT id FROM service_lifecycle_events WHERE request_ref=? AND event_key='service_not_completed' LIMIT 1").bind(rr).first();if(existing)return json({ok:true,reference:rr,status:"service_not_completed",alreadyRecorded:true,message:"This exception is already in the Admin service journey."});
- try{const saved=await env.DB.batch([
-  env.DB.prepare("INSERT INTO service_lifecycle_events(id,request_ref,event_key,journey_label,actor_id,actor_role,note,event_data_json) SELECT ?,?,?,?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM service_lifecycle_events WHERE request_ref=? AND event_key='service_not_completed')").bind(eid,rr,"service_not_completed","Service Not Completed",actor.id,actor.role,reason,details,rr),
-  env.DB.prepare("INSERT INTO audit_logs(actor,action,entity_ref,details) SELECT ?,?,?,? WHERE changes()=1").bind(actor.id,"service_not_completed",rr,details)
- ]);if(!(saved[0]?.meta?.changes>0))return json({ok:true,reference:rr,status:"service_not_completed",alreadyRecorded:true,message:"This exception is already in the Admin service journey."});}catch(error){throw error}
- return json({ok:true,reference:rr,status:"service_not_completed",message:"Service exception recorded in the Admin diagnostic journey. Admin review is required; any refund is a separate Admin action."},201);
+ let group=null;
+ if(booking.care_type==="diagnostic"){
+  if(actor.role!=="laboratory")return json({ok:false,message:"Only the assigned Diagnostic Centre can report a diagnostic fulfilment exception."},403);
+  if(!groupId)return json({ok:false,message:"Choose the affected Home Collection or Centre Visit group."},400);
+  group=await env.DB.prepare("SELECT id,fulfilment_method FROM diagnostic_service_booking_groups WHERE id=? AND request_ref=? AND provider_id=?").bind(groupId,rr,provider.id).first();
+  if(!group)return json({ok:false,message:"The selected fulfilment group does not belong to this Diagnostic Centre booking."},404);
+ }
+ const eid="SLE-"+crypto.randomUUID(),eventKey=booking.care_type==="diagnostic"?"service_not_completed:"+groupId+":"+crypto.randomUUID():"service_not_completed:"+crypto.randomUUID();
+ const details=JSON.stringify({reason,providerType:provider.provider_type,groupId:group?.id||null,fulfilmentMethod:group?.fulfilment_method||null,exceptionId:eid});
+ const saved=await env.DB.batch([
+  env.DB.prepare("INSERT INTO service_lifecycle_events(id,request_ref,event_key,journey_label,actor_id,actor_role,note,event_data_json) VALUES(?,?,?,?,?,?,?,?)").bind(eid,rr,eventKey,"Service Not Completed",actor.id,actor.role,reason,details),
+  env.DB.prepare("INSERT INTO audit_logs(actor,action,entity_ref,details) VALUES(?,?,?,?)").bind(actor.id,"service_not_completed",rr,details)
+ ]);
+ if(!(saved[0]?.meta?.changes>0))return json({ok:false,message:"The service exception could not be recorded. Refresh and try again."},409);
+ return json({ok:true,reference:rr,groupId:group?.id||null,exceptionId:eid,status:"service_not_completed",message:"The affected service group is now awaiting Admin review."},201);
 }
 // Doctor-owned appointment journey and rescheduling. Admin retains booking confirmation authority.
 if(p==="/api/v1/account/provider/appointment-journey"&&m==="POST"){
