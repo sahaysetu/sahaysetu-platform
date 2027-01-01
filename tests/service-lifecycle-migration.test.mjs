@@ -16,6 +16,7 @@ test('unified lifecycle migration is additive and preserves existing service rec
 
 const worker = readFileSync(new URL('../src/worker.js', import.meta.url), 'utf8');
 const patient = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
+const clientAssets = readFileSync(new URL('../src/client-assets.js', import.meta.url), 'utf8');
 const admin = readFileSync(new URL('../public/admin-centre.js', import.meta.url), 'utf8');
 const doctor = readFileSync(new URL('../public/doctor-dashboard.js', import.meta.url), 'utf8');
 const laboratory = readFileSync(new URL('../public/laboratory-dashboard.js', import.meta.url), 'utf8');
@@ -55,6 +56,8 @@ test('patient account history and reference tracking expose journey and refund s
   assert.match(patient, /Payment Received/);
   assert.match(patient, /paymentReceivedAt/);
   assert.match(patient, /r\.receipt\?\.paidAt\|\|''/);
+  assert.match(clientAssets, /paymentReceivedAt/);
+  assert.match(clientAssets, /r\.receipt\?\.paidAt\|\|''/);
   assert.doesNotMatch(patient, /item\.service_journey\.map\(e=>'<li>/);
   assert.doesNotMatch(patient, /const serviceJourney=!provider/);
   assert.match(patient, /Refund Completed/);
