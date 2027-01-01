@@ -773,7 +773,6 @@ $('#trackForm').addEventListener('submit',async e=>{
   }
   if(item.care_type!=='diagnostic'&&item.receipt)html+='<p><b>Payment received by SAHAYSETU Admin</b> · '+esc(item.receipt.paidAt||'')+'</p>';else if(item.care_type!=='diagnostic'&&item.cash_payment_status==='paid')html+='<p><b>Historical payment record</b> · '+esc(item.cash_paid_at||'')+'</p>'
   if(item.report_complete)html+='<p class="report-ready"><b>Report prepared.</b> '+esc(item.report_delivery_message||'Your Diagnostic Centre has marked the report prepared. The centre will deliver the physical report directly to you.')+'</p>';
-  if(item.care_type==='diagnostic'&&item.service_journey?.length){html+='<section class="diagnostic-history"><h4>Service Journey</h4><ol>'+item.service_journey.map(e=>'<li><b>'+esc(e.journey_label||e.event_key)+'</b>'+(e.note?'<p>'+esc(e.note)+'</p>':'')+'<small>'+esc(e.created_at||'')+'</small></li>').join('')+'</ol></section>'}
   if(item.refund){const f=item.refund;html+='<section class="report-ready"><b>'+(f.status==='completed'?'Refund Completed':'Refund Initiated')+'</b><p>Amount: ₹'+(Number(f.refund_amount_paise||0)/100).toFixed(2)+'</p><p>Reason: '+esc(f.reason||'')+'</p>'+(f.status==='completed'?'<p>Refund reference: '+esc(f.refund_reference||'')+'</p>':'<p>Admin is processing the refund.</p>')+'</section>'}
 
   html+='<small>Submitted: '+esc(item.created_at)+'</small>';
