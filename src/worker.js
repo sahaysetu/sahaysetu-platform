@@ -1113,6 +1113,29 @@ if(p==="/api/v1/account/provider/diagnostic-status"&&m==="POST"){
  try{const results=await env.DB.batch(statements);if(!(results[0]?.meta?.changes>0))return json({ok:false,message:"The order changed while you were updating it. Refresh and try again; no partial update was saved."},409)}catch(error){if(String(error?.message||error).includes("UNIQUE"))return json({ok:false,message:"This laboratory update was already recorded. Refresh the order."},409);throw error}
  return json({ok:true,reference:rr,status:st});
 }
+if(p==="/api/v1/account/provider/diagnostic-complete"&&m==="POST"){
+ const user=await userFrom(req);if(!user)return json({ok:false,message:"Please sign in."},401);
+ if(user.role!=="laboratory")return json({ok:false,message:"Verified Diagnostic Centre accounts only."},403);
+ let b;try{b=await req.json()}catch{return json({ok:false,message:"Invalid completion request."},400)}
+ const rr=clean(b.reference,30),note=clean(b.note,500);
+ if(!rr)return json({ok:false,message:"A valid booking reference is required."},400);
+ const provider=await env.DB.prepare("SELECT id FROM providers WHERE user_id=? AND provider_type='laboratory' AND verification_status='verified' AND is_active=1").bind(user.id).first();
+ if(!provider)return json({ok:false,message:"Your Diagnostic Centre is not yet verified and active."},403);
+ const current=await env.DB.prepare("SELECT sr.status request_status,d.tracking_status FROM diagnostic_orders d JOIN service_requests sr ON sr.reference=d.request_ref WHERE d.request_ref=? AND d.lab_id=?").bind(rr,provider.id).first();
+ if(!current)return json({ok:false,message:"This diagnostic booking does not belong to your Diagnostic Centre."},404);
+ if(current.request_status==="completed")return json({ok:true,reference:rr,status:"completed",alreadyCompleted:true});
+ if(!["accepted","confirmed"].includes(current.request_status))return json({ok:false,message:"Only an active diagnostic booking can be completed."},409);
+ if(current.tracking_status!=="report_ready")return json({ok:false,message:"The report must be marked Ready before the booking can be completed."},409);
+ const statements=[
+  env.DB.prepare("UPDATE service_requests SET status='completed',updated_at=datetime('now') WHERE reference=? AND provider_id=? AND care_type='diagnostic' AND status IN ('accepted','confirmed') AND EXISTS(SELECT 1 FROM diagnostic_orders WHERE request_ref=? AND lab_id=? AND tracking_status='report_ready')").bind(rr,provider.id,rr,provider.id),
+  env.DB.prepare("INSERT INTO diagnostic_status_history(id,request_ref,status,actor_id,actor_role,note,event_key) SELECT ?,?,?,?,?,?,? WHERE changes()=1").bind("DSH-"+crypto.randomUUID(),rr,"completed",user.id,"laboratory",note||"Diagnostic booking completed by Diagnostic Centre","diagnostic_booking_completed"),
+  env.DB.prepare("INSERT INTO service_lifecycle_events(id,request_ref,event_key,journey_label,actor_id,actor_role,note,event_data_json) SELECT ?,?,?,?,?,?,?,? WHERE changes()=1").bind("SLE-"+crypto.randomUUID(),rr,"diagnostic_booking_completed","Completed",user.id,"laboratory",note||"Diagnostic booking completed by Diagnostic Centre",JSON.stringify({careType:"diagnostic",status:"completed",completedBy:"laboratory"})),
+  env.DB.prepare("INSERT INTO audit_logs(actor,action,entity_ref,details) SELECT ?,?,?,? WHERE changes()=1").bind(user.id,"diagnostic_booking_completed",rr,JSON.stringify({actor_role:"laboratory",provider_id:provider.id}))
+ ];
+ let saved;try{const results=await env.DB.batch(statements);saved=results[0]}catch(error){throw Object.assign(new Error("Diagnostic completion could not be committed: "+String(error?.message||error).slice(0,300)),{code:error?.code||"D1_BATCH_FAILED"})}
+ if(!(saved?.meta?.changes>0)){const latest=await env.DB.prepare("SELECT status FROM service_requests WHERE reference=?").bind(rr).first();if(latest?.status==="completed")return json({ok:true,reference:rr,status:"completed",alreadyCompleted:true});return json({ok:false,message:"The booking changed in another session. Refresh the order and try again."},409)}
+ return json({ok:true,reference:rr,status:"completed",completedBy:"laboratory"});
+}
 // Admin login is handled by the Super Admin bootstrap route below; keep one authoritative handler.
 // Staff and collection-agent authentication. Super Admin is bootstrapped only by ADMIN_SECRET.
 if(p==="/api/v1/admin/login"&&m==="POST"){if(!env.ADMIN_SECRET)return json({ok:false,message:"ADMIN_SECRET is not configured."},503);let b;try{b=await req.json()}catch{return json({ok:false,message:"Invalid sign-in."},400)}if(String(b.secret||"")!==env.ADMIN_SECRET)return json({ok:false,message:"Invalid admin credentials."},401);const payload=enc(new TextEncoder().encode(JSON.stringify({role:"admin",exp:Date.now()+8*3600000})));return json({ok:true,token:payload+"."+await sign(env.ADMIN_SECRET,payload),role:"super_admin",expiresIn:28800})}
@@ -1901,7 +1924,7 @@ if(p==="/api/v1/admin/requests/status"&&m==="POST"){
  if(!current)return json({ok:false,message:"Booking not found."},404);if(current.care_type!=="diagnostic"&&st==="confirmed"){const coordination=await env.DB.prepare("SELECT patient_contact_status,doctor_contact_status,availability_verified FROM appointment_coordination WHERE request_ref=?").bind(rr).first();if(!coordination||coordination.patient_contact_status!=="reached"||coordination.doctor_contact_status!=="reached"||Number(coordination.availability_verified)!==1)return json({ok:false,message:"Before confirming, record patient and doctor contact outcomes and verify the requested clinic/time availability in Admin coordination."},409)}
  if(current.status==="confirmed"&&st==="accepted")return json({ok:false,message:"This booking is already confirmed. Its status cannot be reset to accepted."},409);
  if(["rejected","cancelled"].includes(current.status)&&["accepted","confirmed","completed"].includes(st))return json({ok:false,message:"A rejected or cancelled booking cannot be reactivated from this control."},409);
- if(current.status==="completed"&&st!=="completed")return json({ok:false,message:"A completed booking cannot be moved backwards."},409);
+ if(current.status==="completed"&&st!=="completed")return json({ok:false,message:"A completed booking cannot be moved backwards."},409);if(current.status==="completed"&&st==="completed")return json({ok:true,reference:rr,status:"completed",careType:current.care_type,collectionMethod:current.collection_method||null,alreadyCompleted:true});
  const isHomeCollection=current.care_type==="diagnostic"&&current.collection_method==="home";
  if(st==="completed"&&current.collection_method&&current.tracking_status!=="report_ready")return json({ok:false,message:"A diagnostic booking can be completed only after its report is ready."},409);
  if(isHomeCollection&&["rejected","cancelled"].includes(st)&&((current.collection_status&&!["unassigned","scheduled","assigned","cancelled"].includes(current.collection_status))||(current.tracking_status&&!["requested","accepted","cancelled"].includes(current.tracking_status))))return json({ok:false,message:"Collection has already started. Resolve the active collection before cancelling this booking."},409);
@@ -1910,6 +1933,10 @@ if(p==="/api/v1/admin/requests/status"&&m==="POST"){
  const agentAssignment=isHomeCollection&&st==="confirmed"?"manual_required":"not_required";
  const statements=[env.DB.prepare("UPDATE service_requests SET status=?,updated_at=datetime('now') WHERE reference=? AND status=? AND (? NOT IN ('rejected','cancelled') OR NOT EXISTS(SELECT 1 FROM collection_jobs cj JOIN diagnostic_orders d ON d.request_ref=cj.request_ref WHERE cj.request_ref=service_requests.reference AND d.collection_method='home' AND (cj.status NOT IN ('unassigned','scheduled','assigned','cancelled') OR d.tracking_status NOT IN ('requested','accepted','cancelled'))))").bind(st,rr,current.status,st)];
  statements.push(env.DB.prepare("INSERT INTO audit_logs(actor,action,entity_ref,details) SELECT ?,?,?,? WHERE changes()=1").bind(actor.id,"request_"+st,rr,JSON.stringify({previous_status:current.status,status:st,agent_assignment:agentAssignment,assignment_mode:isHomeCollection?"admin_manual":"not_applicable",actor_role:actor.role})));
+ if(current.care_type==="diagnostic"&&st==="completed"){
+  statements.push(env.DB.prepare("INSERT INTO diagnostic_status_history(id,request_ref,status,actor_id,actor_role,note,event_key) SELECT ?,?,?,?,?,?,? WHERE changes()=1").bind("DSH-"+crypto.randomUUID(),rr,"completed",actor.id,actor.role,clean(b.note,500)||"Diagnostic booking completed by Admin","diagnostic_booking_completed"));
+  statements.push(env.DB.prepare("INSERT INTO service_lifecycle_events(id,request_ref,event_key,journey_label,actor_id,actor_role,note,event_data_json) SELECT ?,?,?,?,?,?,?,? WHERE changes()=1").bind("SLE-"+crypto.randomUUID(),rr,"diagnostic_booking_completed","Completed",actor.id,actor.role,clean(b.note,500)||"Diagnostic booking completed by Admin",JSON.stringify({careType:"diagnostic",status:"completed",completedBy:"admin"})));
+ }
  if(current.care_type!=="diagnostic"&&["accepted","confirmed","rejected"].includes(st)){
   const label=({accepted:"Accepted",confirmed:"Confirmed",rejected:"Rejected"})[st];
   statements.push(env.DB.prepare("INSERT INTO service_lifecycle_events(id,request_ref,event_key,journey_label,actor_id,actor_role,note,event_data_json) SELECT ?,?,?,?,?,?,?,? WHERE changes()=1").bind("SLE-"+crypto.randomUUID(),rr,"admin_status:"+crypto.randomUUID(),label,actor.id,actor.role,clean(b.note,500)||null,JSON.stringify({careType:current.care_type,status:st,updatedBy:"admin"})));
