@@ -47,7 +47,7 @@ test('Centre Visit updates require Admin payment confirmation and atomic expecte
 });
 
 test('Diagnostic Centre lifecycle is visible after Admin confirmation and central payment receipt', () => {
-  assert.match(worker, /diagnostic_admin_\+st/);
+  assert.match(worker, /"diagnostic_admin_"\+st/);
   assert.match(worker, /"Service Confirmed":"Service Accepted"/);
   assert.match(worker, /"payment_received:"\+receiptNumber/);
   assert.match(worker, /"Payment Received"/);
