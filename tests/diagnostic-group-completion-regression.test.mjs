@@ -18,7 +18,7 @@ test('whole diagnostic completion requires every persisted fulfilment group to r
   const helper = between(worker, 'async function diagnosticFulfilmentGroupsReady', 'const today=');
   assert.match(helper, /FROM diagnostic_service_booking_groups WHERE request_ref=\? AND provider_id=\?/);
   assert.match(helper, /group\.fulfilment_method==="visit"/);
-  assert.match(helper, /event_key LIKE \?/);
+  assert.match(helper, /substr\(event_key,1,length\(\?\)\)=\?/);
   assert.match(helper, /status!=="report_ready"/);
   assert.match(helper, /if\(!rows\.length\)return parentTrackingStatus==="report_ready"/);
 });
