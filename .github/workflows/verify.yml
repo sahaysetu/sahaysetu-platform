@@ -30,3 +30,12 @@ jobs:
         run: npm run verify
       - name: Verify existing Preview asset bundle and target bindings
         run: npm run verify:preview-assets
+      - name: Deploy to the existing Preview Worker
+        run: npm run deploy:preview
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: 13c08b52728508bc993b47ad8e352d4c
+      - name: Verify deployed Preview routes
+        run: npm run verify:preview-live
+        env:
+          PREVIEW_BASE_URL: https://sahaysetu-platform-preview.sahaysetu-recovery.workers.dev
