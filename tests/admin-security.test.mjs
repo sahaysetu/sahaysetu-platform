@@ -21,7 +21,7 @@ test("payment confirmation and exception resolution use separate permissions", (
 });
 
 test("refund initiation and completion use different permissions", () => {
-  assert.match(worker, /action==="initiate"\?"refunds\.initiate":action==="complete"\?"refunds\.complete":null/);
+  assert.match(worker, /requireAdminPermission\(action==="initiate"\?"refunds\.initiate":"refunds\.complete"\)/);
 });
 
 test("clinical prescription access remains Super Admin only", () => {
