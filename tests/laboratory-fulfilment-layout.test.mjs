@@ -33,3 +33,14 @@ test('Home Collection status and Service Not Completed actions stay inside its o
  assert.match(homePanel,/data-booking-group=/);
  assert.match(dashboard,/!fulfilmentGroups\.length/,'booking-level status controls must not create a separate island for grouped bookings');
 });
+
+test('mixed booking renders the Centre Visit group exactly once, outside the Home Collection panel',()=>{
+ assert.equal((dashboard.match(/<section class="lab-panel lab-centre-visit-group">/g)||[]).length,1);
+ assert.doesNotMatch(dashboard,/lab-associated-visit-groups|Centre Visit services in this booking/);
+ const home=dashboard.indexOf('<section class="lab-panel lab-home-collection-group">');
+ const homeEnd=dashboard.indexOf('</section>',home);
+ const homePanel=dashboard.slice(home,homeEnd);
+ assert.match(homePanel,/data-journey-method="home"/);
+ assert.match(homePanel,/data-service-not-completed=/);
+ assert.match(homePanel,/data-diagnostic-status=/);
+});
