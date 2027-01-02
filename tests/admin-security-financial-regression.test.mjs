@@ -714,12 +714,14 @@ test("every Admin API route rejects collection-agent staff sessions before route
   const firstRoute = worker.indexOf('if(p==="/api/v1/admin/account-recovery-requests"', dispatcher);
   assert.ok(dispatcher >= 0 && firstRoute > dispatcher, "Admin dispatcher and first route must exist");
   const boundary = worker.slice(dispatcher, firstRoute);
-  assert.match(boundary, /if\(!\["super_admin","staff_admin"\]\.includes\(actor\.role\)\)return json\(\{ok:false,message:"Admin staff permission required\."\},403\)/);
+  assert.match(boundary, /requireAdminPermission\(adminPermissionFor\(p,m\)\)/);
+  assert.match(boundary, /if\(actor instanceof Response\)return actor/);
 });
 
 test("Admin namespace permits only Super Admin and Staff Admin; Collection Agent uses its isolated API", () => {
   const dispatcher = worker.slice(worker.indexOf('if(p.startsWith("/api/v1/admin/"))'), worker.indexOf('if(p.startsWith("/api/v1/agent/")'));
-  assert.match(dispatcher, /!\["super_admin","staff_admin"\]\.includes\(actor\.role\)/);
+  assert.match(dispatcher, /requireAdminPermission\(adminPermissionFor\(p,m\)\)/);
+  assert.match(worker, /if\(a\.role!=="staff_admin"\)return json/);
   assert.ok(worker.includes('if(p==="/api/v1/agent/dashboard"'));
 });
 
@@ -802,7 +804,7 @@ test("Admin operational read endpoints remain behind the Super Admin or Staff Ad
     assert.ok(start > dispatcher, marker + " is inside authenticated Admin namespace");
   }
   const boundary = worker.slice(dispatcher, worker.indexOf('if(p==="/api/v1/admin/account-recovery-requests"', dispatcher));
-  assert.match(boundary, /!\["super_admin","staff_admin"\]\.includes\(actor\.role\)/);
+  assert.match(boundary, /requireAdminPermission\(adminPermissionFor\(p,m\)\)/);
 });
 
 test("Staff Admin retains collection assignment and decision access without widening agent access", () => {
@@ -1046,7 +1048,7 @@ test("laboratory dashboard distinguishes report-ready pending Admin completion f
 
 test("Admin request controls use a terminal-aware renderer and gate diagnostic completion on report readiness", () => {
   const start = adminUi.indexOf("function requestStatusActions");
-  const end = adminUi.indexOf("\\nfunction render()", start);
+  const end = adminUi.indexOf("\nfunction render()", start);
   const route = adminUi.slice(start, end);
   assert.match(route, /\['completed','rejected','cancelled'\]\.includes\(x\.status\)/);
   assert.match(route, /allGroupsReady=groups\.length\?groups\.every/);
