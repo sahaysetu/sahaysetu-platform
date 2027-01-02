@@ -2740,3 +2740,48 @@ body.patient-account-active{overflow:hidden}
 .ssj-stage>.medical-journey-stage-button .medical-journey-copy,.ssj-stage>.medical-journey-stage-button .ssj-stage-body{min-width:0;overflow-wrap:anywhere;word-break:normal;}
 .ssj-stage>.medical-journey-stage-button .medical-journey-copy>b,.ssj-stage>.medical-journey-stage-button .ssj-stage-body>b{white-space:normal;overflow-wrap:anywhere;word-break:normal;}
 @media(max-width:520px){.ssj-stage>.medical-journey-stage-button{grid-template-columns:30px minmax(0,1fr) auto!important;gap:8px!important;}}
+
+
+/* Patient diagnostic journey: make the milestone button span the complete timeline row. */
+.diagnostic-fulfilment-card .medical-journey-item>.medical-journey-stage-button{
+ grid-column:1/-1;
+ display:grid;
+ width:100%;
+ min-width:0;
+ grid-template-columns:34px minmax(0,1fr) auto;
+ align-items:start;
+ gap:11px;
+ padding:0;
+ border:0;
+ background:transparent;
+ text-align:left;
+ color:inherit;
+ font:inherit;
+ cursor:default;
+}
+.diagnostic-fulfilment-card .medical-journey-stage-button>.medical-journey-copy{
+ min-width:0;
+ overflow-wrap:anywhere;
+ word-break:normal;
+}
+.diagnostic-fulfilment-card .medical-journey-stage-button>.medical-journey-copy>b,
+.diagnostic-fulfilment-card .medical-journey-stage-button>.medical-journey-copy>small{
+ white-space:normal;
+ overflow-wrap:anywhere;
+ word-break:normal;
+}
+@media(max-width:520px){
+ .diagnostic-fulfilment-card .medical-journey-item>.medical-journey-stage-button{
+  grid-template-columns:30px minmax(0,1fr);
+  gap:8px;
+ }
+ .diagnostic-fulfilment-card .medical-journey-stage-button>.medical-journey-marker{width:30px;height:30px}
+ .diagnostic-fulfilment-card .medical-journey-stage-button>.medical-journey-state{
+  grid-column:2;
+  justify-self:start;
+  align-self:start;
+  margin-top:2px;
+  font-size:9px;
+  padding:4px 6px;
+ }
+}
