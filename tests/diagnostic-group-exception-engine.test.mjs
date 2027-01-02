@@ -58,6 +58,11 @@ test('patient clarification response, where retained, is restricted to the ownin
   assert.match(route, /status:"responded"/);
 });
 
+test('Admin Reattempt is visible only when the group is failed and its Service Not Completed exception is unresolved', () => {
+  assert.match(admin, /g\.operational_status==='service_not_completed'&&hasOpenGroupException\(g\)/);
+  assert.doesNotMatch(admin, /g\.operational_status==='service_not_completed'\|\|hasOpenGroupException\(g\)/);
+});
+
 test('Admin UI exposes group cancellation and does not expose obsolete group clarification or reschedule actions', () => {
   assert.match(admin, /data-group-exception="cancel"/);
   assert.match(admin, /data-group-exception="reattempt"/);
