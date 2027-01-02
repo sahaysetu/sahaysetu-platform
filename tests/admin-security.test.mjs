@@ -34,14 +34,14 @@ test("booking list and overview APIs retain explicit authentication", () => {
 });
 
 test("sensitive Admin routes authenticate centrally and enforce their exact handler permission", () => {
-  assert.match(worker, /innerPermissionRoutes=new Set\(\["\\/api\\/v1\\/admin\\/payments\\/confirm","\\/api\\/v1\\/admin\\/diagnostic-exceptions\\/resolve","\\/api\\/v1\\/admin\\/service-refunds"\]\)/);
-  assert.match(worker, /innerPermissionRoutes\.has\(p\)\?await requireAdmin\(\):await requireAdminPermission\(adminPermissionFor\(p,m\)\)/);
-  assert.match(worker, /requireAdminPermission\("payments\.confirm"\)/);
-  assert.match(worker, /requireAdminPermission\("exceptions\.manage"\)/);
-  assert.match(worker, /action==="initiate"\?"refunds\.initiate":action==="complete"\?"refunds\.complete":null/);
+  assert.ok(worker.includes('innerPermissionRoutes=new Set(["/api/v1/admin/payments/confirm","/api/v1/admin/diagnostic-exceptions/resolve","/api/v1/admin/service-refunds"])'));
+  assert.ok(worker.includes('innerPermissionRoutes.has(p)?await requireAdmin():await requireAdminPermission(adminPermissionFor(p,m))'));
+  assert.ok(worker.includes('requireAdminPermission("payments.confirm")'));
+  assert.ok(worker.includes('requireAdminPermission("exceptions.manage")'));
+  assert.ok(worker.includes('action==="initiate"?"refunds.initiate":action==="complete"?"refunds.complete":null'));
 });
 
 test("unmapped Admin routes remain Super Admin only", () => {
-  assert.match(worker, /if\(!permission\)return json\(\{ok:false,message:"This operation is reserved for Super Admin\."\},403\)/);
-  assert.match(worker, /return null\s*\};\s*const requireUser/);
+  assert.ok(worker.includes('if(!permission)return json({ok:false,message:"This operation is reserved for Super Admin."},403)'));
+  assert.ok(worker.includes('return null\n};\nconst requireUser'));
 });
