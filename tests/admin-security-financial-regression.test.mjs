@@ -62,7 +62,11 @@ test("diagnostic payment is Admin-only and the central receipt is immutable and 
   assert.match(route, /UPDATE diagnostic_orders SET cash_payment_status='paid'/);
   assert.match(route, /service_payment_receipt_issued/);
   assert.match(route, /items:lines/);
-  assert.match(route, /totalPaidPaise:final/);
+  assert.match(route, /totalPaidPaise:amountPaise/);
+  assert.match(route, /paymentMethod/);
+  assert.match(route, /paymentReference/);
+  assert.match(route, /payment_evidence_note/);
+  assert.match(route, /PAYMENT_AMOUNT_MISMATCH/);
   assert.match(route, /alreadyRecorded:true/);
 });
 
@@ -1124,4 +1128,70 @@ test("in-person booking preflight and final insert both validate clinic-specific
   assert.match(booking, /calculateClinicOpdSlots\([\s\S]*?closures:closures\.results\|\|\[\]/);
   assert.match(booking, /\?<>'in_person' OR NOT EXISTS\(SELECT 1 FROM clinic_closures cc/);
   assert.match(booking, /if\(care==="video"\)[\s\S]*?provider_availability/);
+});
+
+
+test("central payment confirmation records actual method, reference and evidence against the saved payable amount", () => {
+  const start = worker.indexOf('if(p==="/api/v1/admin/payments/confirm"');
+  const end = worker.indexOf('if(p==="/api/v1/admin/service-receipts"', start);
+  const route = worker.slice(start, end);
+  assert.match(route, /requireAdminPermission\("payments\.confirm"\)/);
+  assert.match(route, /paymentMethod/);
+  assert.match(route, /paymentReference/);
+  assert.match(route, /paymentEvidenceNote/);
+  assert.match(route, /amountPaise!==final/);
+  assert.match(route, /payment_method,payment_reference,payment_evidence_note/);
+  assert.match(route, /payment_received:/);
+  assert.match(route, /alreadyRecorded:true/);
+});
+
+test("refund initiation supports booking, appointment and diagnostic-group scopes with partial balance caps", () => {
+  const start = worker.indexOf('if(p==="/api/v1/admin/service-refunds"');
+  const end = worker.indexOf('if(p==="/api/v1/client-errors"', start);
+  const route = worker.slice(start, end);
+  assert.match(route, /requireAdminPermission\(action==="initiate"\?"refunds\.initiate":"refunds\.complete"\)/);
+  assert.match(route, /scopeType/);
+  assert.match(route, /diagnostic_service_booking_groups/);
+  assert.match(route, /SUM\(final_price_paise_snapshot\)/);
+  assert.match(route, /status IN \('initiated','completed'\)/);
+  assert.match(route, /amountPaise>maximum/);
+  assert.match(route, /idempotency_key/);
+  assert.match(route, /REFUND_ALREADY_PENDING/);
+  assert.match(route, /refund_initiated:/);
+  assert.match(route, /refund_completed:/);
+  assert.match(route, /refund_method/);
+  assert.match(route, /completion_evidence/);
+  assert.match(route, /WHERE id=\? AND status='initiated'/);
+});
+
+test("patient can retrieve each completed refund receipt only for their own booking", () => {
+  const start = worker.indexOf('if(p==="/api/v1/account/receipts"&&m==="GET")');
+  const end = worker.indexOf('if(p==="/api/v1/account/applications"', start);
+  const route = worker.slice(start, end);
+  assert.match(route, /patient_user_id=\?/);
+  assert.match(route, /refundId=clean\(u\.searchParams\.get\("refundId"\)/);
+  assert.match(route, /AND \(\?='' OR id=\?\)/);
+  assert.match(route, /status='completed'/);
+  assert.match(route, /receipt_snapshot_json/);
+});
+
+test("patient account shows the full refund history and individual completed refund receipts", () => {
+  assert.match(worker, /item\.refund_history=refundHistory\.results\|\|\[\]/);
+  assert.match(app, /refundRows=Array\.isArray\(r\.refund_history\)/);
+  assert.match(app, /data-refund-id=/);
+  assert.match(app, /refundId\?'&refundId='/);
+});
+
+test("Stage 0075 finance migration adds evidence and scoped-refund metadata without destructive changes", () => {
+  const migration = readFileSync(new URL("../migrations/0075_central_payment_evidence_and_scoped_refunds.sql", import.meta.url), "utf8");
+  assert.match(migration, /payment_method/);
+  assert.match(migration, /payment_reference/);
+  assert.match(migration, /payment_evidence_note/);
+  assert.match(migration, /scope_type/);
+  assert.match(migration, /scope_ref/);
+  assert.match(migration, /refund_method/);
+  assert.match(migration, /completion_evidence/);
+  assert.match(migration, /idempotency_key/);
+  assert.match(migration, /CREATE UNIQUE INDEX/);
+  assert.doesNotMatch(migration, /DROP TABLE|DELETE FROM|DROP COLUMN/i);
 });
