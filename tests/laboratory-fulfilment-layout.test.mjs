@@ -4,9 +4,13 @@ import { readFileSync } from 'node:fs';
 
 const dashboard=readFileSync(new URL('../public/laboratory-dashboard.js',import.meta.url),'utf8');
 const embeddedSource=readFileSync(new URL('../src/client-assets.js',import.meta.url),'utf8');
-const match=embeddedSource.match(/const LABORATORY_DASHBOARD_JS = ("(?:\\\\.|[^"\\\\])*");/);
-assert.ok(match,'embedded laboratory dashboard asset must exist');
-const embedded=JSON.parse(match[1]);
+const marker='const LABORATORY_DASHBOARD_JS = ';
+const start=embeddedSource.indexOf(marker);
+assert.ok(start>=0,'embedded laboratory dashboard asset must exist');
+const literalStart=start+marker.length;
+const end=embeddedSource.indexOf(';\\n',literalStart);
+assert.ok(end>literalStart,'embedded laboratory dashboard literal must be terminated');
+const embedded=JSON.parse(embeddedSource.slice(literalStart,end));
 
 test('mixed Home Collection and Centre Visit fulfilment groups render together inside Home Collection',()=>{
  const home=dashboard.indexOf('<section class="lab-panel lab-home-collection-group">');
