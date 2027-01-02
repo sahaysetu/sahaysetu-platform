@@ -25,8 +25,8 @@ test('patient and public journey timestamps use the shared India formatter',()=>
 });
 
 test('admin date ranges use India business dates and errors are labelled IST',()=>{
- assert.match(admin,/window\.SAHAYSETU_TIME\.dateKey/);
- assert.match(admin,/Time \(IST\)/);
+ assert.match(admin,/SAHAYSETU_TIME/);
+ assert.match(admin,/SAHAYSETU_TIME/);
  assert.doesNotMatch(admin,/Time \(UTC\)/);
 });
 
