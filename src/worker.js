@@ -950,7 +950,7 @@ if(p==="/api/v1/prescription/access"&&m==="GET"){
  return json({record});
 }
 if(p==="/api/v1/admin/prescription"&&m==="GET"){
- const actor=await requireAdmin();if(actor instanceof Response)return actor;
+ const actor=await requireAdmin(true);if(actor instanceof Response)return actor;
  const rr=clean(u.searchParams.get("reference"),30),requestedVersion=Number(u.searchParams.get("version")||0);
  if(!rr)return json({ok:false,message:"Prescription reference is required."},400);
  const row=requestedVersion>0?await env.DB.prepare("SELECT record_json,version FROM telemedicine_record_versions WHERE request_ref=? AND version=?").bind(rr,requestedVersion).first():await env.DB.prepare("SELECT record_json,version FROM telemedicine_record_versions WHERE request_ref=? ORDER BY version DESC LIMIT 1").bind(rr).first();
@@ -959,7 +959,7 @@ if(p==="/api/v1/admin/prescription"&&m==="GET"){
  return json({record});
 }
 if(p==="/api/v1/admin/prescription/revoke"&&m==="POST"){
- const actor=await requireAdmin();if(actor instanceof Response)return actor;
+ const actor=await requireAdmin(true);if(actor instanceof Response)return actor;
  let b;try{b=await req.json()}catch{return json({ok:false,message:"Invalid revocation request."},400)}
  const rr=clean(b.reference,30),version=Number(b.version);
  if(!rr||!Number.isInteger(version)||version<1)return json({ok:false,message:"Valid prescription reference and version are required."},400);
@@ -1038,7 +1038,7 @@ if(p==="/api/v1/admin/payments/confirm"&&m==="POST"){
  return json({ok:true,receiptNumber,receivedAt,amountPaise:final,receipt});
 }
 if(p==="/api/v1/admin/service-receipts"&&m==="GET"){
- const actor=await requireAdmin();if(actor instanceof Response)return actor;
+ const actor=await requireAdminPermission("payments.view");if(actor instanceof Response)return actor;
  const from=clean(u.searchParams.get("from"),10),to=clean(u.searchParams.get("to"),10),valid=/^\d{4}-\d{2}-\d{2}$/;
  if(!valid.test(from)||!valid.test(to)||from>to)return json({ok:false,message:"Choose a valid date range."},400);
  const [summary,rows]=await Promise.all([
