@@ -8,7 +8,7 @@ const marker='const LABORATORY_DASHBOARD_JS = ';
 const start=embeddedSource.indexOf(marker);
 assert.ok(start>=0,'embedded laboratory dashboard asset must exist');
 const literalStart=start+marker.length;
-const end=embeddedSource.indexOf(';\\n',literalStart);
+const end=embeddedSource.indexOf(';\n',literalStart);
 assert.ok(end>literalStart,'embedded laboratory dashboard literal must be terminated');
 const embedded=JSON.parse(embeddedSource.slice(literalStart,end));
 
