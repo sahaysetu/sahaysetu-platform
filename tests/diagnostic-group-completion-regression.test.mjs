@@ -14,6 +14,16 @@ function between(source, startMarker, endMarker) {
   return source.slice(start, end);
 }
 
+test('group-scoped refund events are attached to their matching diagnostic fulfilment journey and not rendered as a separate booking panel', () => {
+  const track = between(worker, 'if(p==="/api/v1/track"', 'if(p==="/api/v1/account/provider/document"');
+  assert.match(track, /scope_type,scope_ref FROM service_refunds/);
+  assert.match(track, /data\.scopeType==="group"&&data\.scopeRef===g\.id/);
+  assert.match(app, /if\(item\.refund&&!\(item\.care_type===\'diagnostic\'&&item\.refund\.scope_type===\'group\'\)\)/);
+  assert.match(app, /Refund amount:/);
+  assert.match(app, /Awaiting Admin completion/);
+  assert.match(app, /Refund completed/);
+});
+
 test('whole diagnostic completion requires every persisted fulfilment group to reach Report Ready', () => {
   const helper = between(worker, 'async function diagnosticFulfilmentGroupsReady', 'const today=');
   assert.match(helper, /FROM diagnostic_service_booking_groups WHERE request_ref=\? AND provider_id=\?/);
