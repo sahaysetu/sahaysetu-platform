@@ -134,7 +134,7 @@ test('patient and public tracking journeys use the same group lifecycle projecti
   assert.match(accountRoute, /SELECT event_key,journey_label,actor_id,actor_role,note,event_data_json,created_at FROM service_lifecycle_events/);
   assert.match(accountRoute, /const \[legacyItems,genericItems,history,groups,journey\]=await Promise\.all/);
   assert.match(accountRoute, /item\.service_journey=journey\.results\|\|\[\];for\(const group of groups\.results\|\|\[\]\)/);
-  assert.match(accountRoute, /String\(data\.scopeRef\|\|data\.groupId\|\|''\)===String\(group\.id\)/);
+  assert.match(accountRoute, /String\(data\.scopeRef\|\|""\)===String\(group\.id\)\|\|String\(data\.groupId\|\|""\)===String\(group\.id\)/);
   assert.match(accountRoute, /SELECT id,request_ref,status,actor_role,note,event_key,created_at FROM diagnostic_status_history/);
   assert.match(accountRoute, /details:e\.note\|\|""/);
   const publicTrack = worker.slice(worker.indexOf('if(p==="\/api\/v1\/track"'), worker.indexOf('if(p==="\/api\/v1\/account\/provider\/document"'));
@@ -142,7 +142,7 @@ test('patient and public tracking journeys use the same group lifecycle projecti
   assert.match(publicTrack, /clarification_question/);
   assert.match(publicTrack, /latest_notification_message/);
   assert.match(publicTrack, /_sourceIndex:\(history\.results\|\|\[\]\)\.findIndex/);
-  assert.match(publicTrack, /String\(data\.scopeRef\|\|data\.groupId\|\|""\)===String\(g\.id\)/);
+  assert.match(publicTrack, /String\(data\.scopeRef\|\|""\)===String\(g\.id\)\|\|String\(data\.groupId\|\|""\)===String\(g\.id\)/);
   assert.match(app, /r\.receipt\?\.paidAt\|\|r\.cash_paid_at/);
   assert.match(app, /html\+=diagnosticFulfilmentGroupsMarkup\(item\)/);
   assert.match(app, /function diagnosticFulfilmentGroupsMarkup\(r\)/);
