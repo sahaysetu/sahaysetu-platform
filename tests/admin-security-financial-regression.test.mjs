@@ -953,7 +953,7 @@ test("patient account tracking omits internal diagnostic staff notes while retai
   const start = worker.indexOf('if(p==="/api/v1/account/requests"&&m==="GET")');
   const end = worker.indexOf('if(p==="/api/v1/account/applications"&&m==="POST")', start);
   const route = worker.slice(start, end);
-  assert.match(route, /SELECT request_ref,status,actor_role,created_at FROM diagnostic_status_history/);
+  assert.match(route, /SELECT id,request_ref,status,actor_role,event_key,created_at FROM diagnostic_status_history/);
   assert.doesNotMatch(route, /SELECT request_ref,status,actor_role,note,created_at FROM diagnostic_status_history/);
 });
 
