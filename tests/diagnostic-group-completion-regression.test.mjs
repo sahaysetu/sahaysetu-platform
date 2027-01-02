@@ -27,7 +27,7 @@ test('group-scoped refund events are attached to their matching diagnostic fulfi
 });
 
 test('patient account and public tracking render scoped lifecycle events in the same fulfilment Service Journey', () => {
-  assert.match(worker, /service_journey:item\.service_journey\.filter/);
+  assert.match(worker, /const groupJourney=item\.service_journey\.filter/);
   assert.match(app, /function diagnosticHistoryMarkup\(events,reference='',labName='',fulfilmentMethod='home',requestStatus='pending',paymentReceivedAt='',lifecycleEvents=\[\]\)/);
   assert.match(app, /const extraMarkup=\(Array\.isArray\(lifecycleEvents\)/);
   assert.doesNotMatch(app, /Group updates/);
