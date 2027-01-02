@@ -139,7 +139,11 @@ test('patient and public tracking journeys use the same group lifecycle projecti
   assert.match(accountRoute, /details:e\.note\|\|""/);
   const publicTrack = worker.slice(worker.indexOf('if(p==="\/api\/v1\/track"'), worker.indexOf('if(p==="\/api\/v1\/account\/provider\/document"'));
   assert.match(publicTrack, /bg\.collection_address/);
-  assert.match(publicTrack, /data\.scopeRef===g\.id\|\|data\.groupId===g\.id/);
+  assert.match(publicTrack, /clarification_question/);
+  assert.match(publicTrack, /latest_notification_message/);
+  assert.match(publicTrack, /_sourceIndex:\(history\.results\|\|\[\]\)\.findIndex/);
+  assert.match(publicTrack, /String\(data\.scopeRef\|\|data\.groupId\|\|""\)===String\(g\.id\)/);
+  assert.match(app, /r\.receipt\?\.paidAt\|\|r\.cash_paid_at/);
   assert.match(app, /html\+=diagnosticFulfilmentGroupsMarkup\(item\)/);
   assert.match(app, /function diagnosticFulfilmentGroupsMarkup\(r\)/);
 });
