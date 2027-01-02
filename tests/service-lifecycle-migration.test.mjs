@@ -58,8 +58,7 @@ test('patient account history and reference tracking expose journey and refund s
   assert.match(patient, /Payment Received/);
   assert.match(patient, /paymentReceivedAt/);
   assert.match(patient, /r\.receipt\?\.paidAt\|\|''/);
-  const embeddedPatientAsset = clientAssets.match(/^export const APP_JS = ("(?:\\.|[^"\\])*");
-export const LABORATORY_DASHBOARD_JS = /);
+  const embeddedPatientAsset = clientAssets.match(/^export const APP_JS = ("(?:\\\\.|[^"\\\\])*");\nexport const LABORATORY_DASHBOARD_JS = /);
   assert.ok(embeddedPatientAsset, 'Worker fallback patient asset export must be present.');
   assert.equal(JSON.parse(embeddedPatientAsset[1]), patient, 'Worker fallback patient asset must exactly match public/app.js.');
   assert.doesNotMatch(patient, /item\.service_journey\.map\(e=>'<li>/);
