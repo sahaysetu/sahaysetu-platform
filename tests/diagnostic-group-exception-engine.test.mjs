@@ -51,7 +51,7 @@ test('provider-reported diagnostic failure moves only the selected group into Se
 });
 
 test('patient clarification response, where retained, is restricted to the owning patient and an open clarification', () => {
-  const route = routeBetween(worker, 'if(p==="/api/v1/account/diagnostic-group-clarification"&&m==="POST"){', 'if(p==="/api/v1/account/');
+  const route = routeBetween(worker, 'if(p==="/api/v1/account/diagnostic-group-clarification"&&m==="POST"){', 'if(p==="/api/v1/account/provider/config"&&m==="POST")');
   assert.match(route, /requireUser\(\["patient"\]\)/);
   assert.match(route, /patient_user_id=\?/);
   assert.match(route, /status='open'/);
