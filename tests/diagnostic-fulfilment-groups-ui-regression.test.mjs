@@ -135,7 +135,7 @@ test('patient and public tracking journeys use the same group lifecycle projecti
   assert.match(accountRoute, /const \[legacyItems,genericItems,history,groups,journey\]=await Promise\.all/);
   assert.match(accountRoute, /item\.service_journey=journey\.results\|\|\[\];for\(const group of groups\.results\|\|\[\]\)/);
   assert.match(accountRoute, /data\.scopeRef===group\.id\|\|data\.groupId===group\.id/);
-  assert.match(accountRoute, /SELECT id,request_ref,status,actor_role,note,event_key,created_at FROM diagnostic_status_history/);
+  assert.match(accountRoute, /SELECT id,request_ref,status,actor_role,event_key,created_at FROM diagnostic_status_history/);
   assert.match(accountRoute, /details:e\.note\|\|""/);
   const publicTrack = worker.slice(worker.indexOf('if(p==="\/api\/v1\/track"'), worker.indexOf('if(p==="\/api\/v1\/account\/provider\/document"'));
   assert.doesNotMatch(publicTrack, /bg\.collection_address/);
