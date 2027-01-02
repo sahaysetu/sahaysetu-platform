@@ -435,7 +435,8 @@ test("patient diagnostic timelines use only the approved Home Collection and Cen
   assert.match(app, /const diagnosticJourneyStages=\[\s*\{status:'confirmed'/);
   assert.ok(app.includes("medical-journey-list"), "patient tracking must use the vertical milestone timeline");
   const publicTracking=app.slice(app.indexOf("$('#trackForm').addEventListener('submit'"), app.indexOf("function diagnosticProgressLabel"));
-  assert.ok(publicTracking.includes("diagnosticHistoryMarkup(events,item.reference,diagnosticCentreName(item),home?'home':'visit',item.status,item.receipt?.paidAt||'',g.service_journey||[])"), "Track Booking fulfilment groups must render the shared approved vertical milestone journey");
+  assert.ok(publicTracking.includes("html+=diagnosticFulfilmentGroupsMarkup(item)"), "Track Booking uses the shared group journey renderer");
+  assert.ok(app.includes("diagnosticHistoryMarkup(g.tracking_history||[],r.reference,diagnosticCentreName(r),method,r.status,r.receipt?.paidAt||'',g.service_journey||[])"), "each group renders its scoped vertical milestone journey");
   assert.ok(publicTracking.includes("else if(item.care_type==='diagnostic')"), "diagnostic-only fallback must remain scoped to diagnostic bookings");
   assert.ok(publicTracking.includes("html+=doctorAppointmentJourneyMarkup(item)"), "Doctor appointments must render their own appointment journey");
   assert.ok(!publicTracking.includes("const timeline=events.length?"), "Track Booking must not render the retired grey event-only timeline");
