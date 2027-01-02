@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { ADMIN_CENTRE_JS } from "../src/client-assets.js";
 
 const worker = readFileSync(new URL("../src/worker.js", import.meta.url), "utf8");
 const admin = readFileSync(new URL("../public/admin-centre.js", import.meta.url), "utf8");
@@ -43,9 +44,7 @@ test("Admin forms capture Login ID and initial password for both provider types"
   assert.match(admin, /\/api\/v1\/admin\/laboratories/);
 });
 
-test("Admin Control Centre loads its current standalone JavaScript asset, not the legacy embedded bundle", () => {
-  const routeStart = worker.indexOf('if((m==="GET"||m==="HEAD")');
-  const routeEnd = worker.indexOf('if(req.headers.has("Origin")', routeStart);
-  const staticRoute = worker.slice(routeStart, routeEnd);
-  assert.doesNotMatch(staticRoute, /p==="\/admin-centre\.js"/);
+test("embedded Admin Control Centre bundle exactly matches its current public source", () => {
+  assert.equal(ADMIN_CENTRE_JS, admin);
+  assert.match(worker, /p==="\\/admin-centre\\.js"\)\{const body=p==="\\/app\\.js"\?APP_JS:ADMIN_CENTRE_JS/);
 });
