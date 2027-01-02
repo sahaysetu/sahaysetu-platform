@@ -92,7 +92,7 @@ test('patient booking account renders one booking with separate Home Collection 
   assert.match(app, /function diagnosticFulfilmentGroupsMarkup\(r\)/);
   assert.match(app, /No Collection Agent is assigned/);
   assert.match(app, /This order goes directly to/);
-  assert.match(app, /diagnosticHistoryMarkup\(g\.tracking_history\|\|\[\],r\.reference,diagnosticCentreName\(r\),method,r\.status,r\.receipt\?\.paidAt\|\|'',g\.service_journey\|\|\[\],g\.operational_status\|\|'')/);
+  assert.ok(app.includes("diagnosticHistoryMarkup(g.tracking_history||[],r.reference,diagnosticCentreName(r),method,r.status,r.receipt?.paidAt||'',g.service_journey||[],g.operational_status||'')"));
   assert.match(app, /const diagnosticCentreVisitStages=\[/);
   assert.match(app, /const baseStages=isVisit\?diagnosticCentreVisitStages:diagnosticJourneyStages/);
 });
@@ -150,7 +150,7 @@ test('patient and public tracking journeys use the same group lifecycle projecti
 
 test('diagnostic journey status history includes stable event identity and never assigns unscoped booking events to Home Collection', () => {
   const worker = readFileSync(new URL('../src/worker.js', import.meta.url), 'utf8');
-  assert.match(worker, /SELECT id,request_ref,status,actor_role,note,event_key,created_at FROM diagnostic_status_history/);
+  assert.match(worker, /SELECT id,request_ref,status,actor_role,event_key,created_at FROM diagnostic_status_history/);
   assert.match(worker, /String\(e\.event_key\|\|\"\"\)\.startsWith\(\"home_collection:\"\+group\.id\+\":\"\)\|\|String\(e\.event_key\|\|\"\"\)\.startsWith\(\"home:\"\+group\.id\+\":\"\)/);
   assert.doesNotMatch(worker, /:!String\(e\.event_key\|\|\"\"\)\.startsWith\(\"centre_visit:\"\)/);
 });
