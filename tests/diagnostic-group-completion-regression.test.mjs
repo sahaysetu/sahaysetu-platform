@@ -28,7 +28,7 @@ test('group-scoped refund events are attached to their matching diagnostic fulfi
 
 test('patient account and public tracking render scoped lifecycle events in the same fulfilment Service Journey', () => {
   assert.match(worker, /const groupJourney=item\.service_journey\.filter/);
-  assert.match(app, /function diagnosticHistoryMarkup\(events,reference='',labName='',fulfilmentMethod='home',requestStatus='pending',paymentReceivedAt='',lifecycleEvents=\[\]\)/);
+  assert.match(app, /function diagnosticHistoryMarkup\(events,reference='',labName='',fulfilmentMethod='home',requestStatus='pending',paymentReceivedAt='',lifecycleEvents=\[\],groupStatus=''\)/);
   assert.match(app, /const extraMarkup=\(Array\.isArray\(lifecycleEvents\)/);
   assert.doesNotMatch(app, /Group updates/);
   assert.match(app, /g\.service_journey\|\|\[\]/);
@@ -45,7 +45,7 @@ test('patient tracking and account journeys share scoped lifecycle events and bu
   assert.match(html, /app\.js\?v=unified-service-journey-20270102-1/);
 });
 test('group-scoped refunds render only in the matching fulfilment Service Journey on Track Request and Patient Account', () => {
-  assert.match(app, /diagnosticHistoryMarkup\(g\.tracking_history\|\|\[\],r\.reference,diagnosticCentreName\(r\),method,r\.status,r\.receipt\?\.paidAt\|\|\x27\x27,g\.service_journey\|\|\[\]\)/);
+  assert.match(app, /diagnosticHistoryMarkup\(g\.tracking_history\|\|\[\],r\.reference,diagnosticCentreName\(r\),method,r\.status,r\.receipt\?\.paidAt\|\|\x27\x27,g\.service_journey\|\|\[\],g\.operational_status\|\|'')/);
   assert.match(app, /bookingRefundRows=refundRows\.filter\(f=>f\.scope_type!==\x27group\x27\)/);
   assert.match(app, /const extraMarkup=\(Array\.isArray\(lifecycleEvents\)/);
   assert.match(app, /refund&&\!\(item\.care_type===\x27diagnostic\x27&&item\.refund\.scope_type===\x27group\x27\)/);
