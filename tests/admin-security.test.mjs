@@ -10,8 +10,9 @@ test("Staff Admin permissions are checked against explicit database grants", () 
   assert.match(worker, /code:"STAFF_PERMISSION_REQUIRED"/);
 });
 
-test("all Admin API routes pass through the central permission gate", () => {
-  assert.match(worker, /if\(p\.startsWith\("\/api\/v1\/admin\/"\)\)\{const actor=await requireAdminPermission\(adminPermissionFor\(p,m\)\)/);
+test("all Admin API routes pass through the central authentication and permission gate", () => {
+  assert.ok(worker.includes('if(p.startsWith("/api/v1/admin/")){const innerPermissionRoutes=new Set('));
+  assert.ok(worker.includes('innerPermissionRoutes.has(p)?await requireAdmin():await requireAdminPermission(adminPermissionFor(p,m))'));
 });
 
 test("payment confirmation and exception resolution use separate permissions", () => {
