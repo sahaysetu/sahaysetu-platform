@@ -1431,6 +1431,7 @@ if(p==="/api/v1/admin/diagnostic-exceptions/resolve"&&m==="POST"){
  const exception=await env.DB.prepare("SELECT id,event_key,note,event_data_json FROM service_lifecycle_events WHERE id=? AND request_ref=? AND journey_label='Service Not Completed'").bind(exceptionId,rr).first();
  if(!exception)return json({ok:false,message:"The service exception was not found for this booking."},404);
  let details={};try{details=JSON.parse(exception.event_data_json||"{}")}catch{}
+ if(details.groupId)return json({ok:false,code:"VERSIONED_GROUP_EXCEPTION_REQUIRED",message:"Diagnostic fulfilment group exceptions must be resolved through the versioned group-specific Admin workflow."},410);
  if(details.groupId){
   const group=await env.DB.prepare("SELECT id,fulfilment_method,provider_id FROM diagnostic_service_booking_groups WHERE id=? AND request_ref=?").bind(details.groupId,rr).first();
   if(!group)return json({ok:false,message:"The affected fulfilment group no longer exists."},409);
