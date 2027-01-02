@@ -1545,7 +1545,7 @@ if(p==="/api/v1/admin/service-refunds"&&m==="POST"){
  let b;try{b=await req.json()}catch{return json({ok:false,message:"Invalid refund details."},400)}
  const rr=clean(b.reference,30).toUpperCase(),action=clean(b.action,20),reason=clean(b.reason,1000),refundReference=clean(b.refundReference,100),completionNote=clean(b.completionNote,500),scopeType=clean(b.scopeType,20)||"booking",scopeRef=clean(b.scopeRef,100),amountPaise=Number(b.amountPaise),idempotencyKey=clean(b.idempotencyKey,100),refundId=clean(b.refundId,100),refundMethod=clean(b.refundMethod,30),completionEvidence=clean(b.completionEvidence,500);
  if(!rr||!["preview","initiate","complete"].includes(action))return json({ok:false,message:"Choose a valid booking and refund action."},400);
- const actor=await requireAdminPermission(action==="complete"?"refunds.complete":"refunds.initiate");if(actor instanceof Response)return actor;
+ const previewActor=action==="preview"?await requireAdminPermission("refunds.initiate"):null;if(previewActor instanceof Response)return previewActor;const actor=action==="preview"?previewActor:await requireAdminPermission(action==="initiate"?"refunds.initiate":"refunds.complete");if(actor instanceof Response)return actor;
  const booking=await env.DB.prepare("SELECT sr.reference,sr.status,sr.care_type,pr.receipt_number,pr.payment_amount_paise,pr.snapshot_json FROM service_requests sr LEFT JOIN service_payment_receipts pr ON pr.request_ref=sr.reference WHERE sr.reference=?").bind(rr).first();
  if(!booking)return json({ok:false,message:"Service Request not found."},404);
  if(!booking.receipt_number)return json({ok:false,message:"No central Payment Receipt exists for this Service Request. Refund cannot be recorded."},409);
