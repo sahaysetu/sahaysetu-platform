@@ -12,12 +12,13 @@ const end=embeddedSource.indexOf(';\n',literalStart);
 assert.ok(end>literalStart,'embedded laboratory dashboard literal must be terminated');
 const embedded=JSON.parse(embeddedSource.slice(literalStart,end));
 
-test('mixed Home Collection and Centre Visit fulfilment groups render together inside Home Collection',()=>{
+test('mixed Home Collection and Centre Visit fulfilment groups render as separate single panels',()=>{
  const home=dashboard.indexOf('<section class="lab-panel lab-home-collection-group">');
- const associated=dashboard.indexOf('<div class="lab-associated-visit-groups">',home);
- const visit=dashboard.indexOf("'+visitMarkup+'</div>'",associated);
- assert.ok(home>=0&&associated>home&&visit>associated,'Centre Visit group markup must be nested inside the Home Collection panel');
- assert.match(dashboard,/:visitMarkup\)/,'standalone Centre Visit bookings retain their own group display');
+ const visit=dashboard.indexOf('<section class="lab-panel lab-centre-visit-group">');
+ assert.ok(home>=0&&visit>=0,'both fulfilment groups must render');
+ assert.equal((dashboard.match(/<section class="lab-panel lab-centre-visit-group">/g)||[]).length,1,'Centre Visit group must render once');
+ assert.doesNotMatch(dashboard,/lab-associated-visit-groups|Centre Visit services in this booking/,'Centre Visit must not be duplicated inside Home Collection');
+ assert.match(dashboard,/data-journey-method="home"/,'Home Collection keeps its own journey');
 });
 
 test('embedded laboratory dashboard matches the public dashboard source',()=>{
