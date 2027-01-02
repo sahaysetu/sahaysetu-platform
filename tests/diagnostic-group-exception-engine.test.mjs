@@ -50,9 +50,9 @@ test('patient clarification response is restricted to the owning patient and an 
 test('Admin and patient interfaces expose group-scoped controls and clarification replies', () => {
   assert.match(admin, /data-group-exception="cancel"/);
   assert.match(admin, /data-group-exception="clarification_resume"/);
-  assert.match(admin, //api/v1/admin/diagnostic-groups/exception/);
+  assert.ok(admin.includes('/api/v1/admin/diagnostic-groups/exception'));
   assert.match(patient, /data-group-clarification-form/);
-  assert.match(patient, //api/v1/account/diagnostic-group-clarification/);
+  assert.ok(patient.includes('/api/v1/account/diagnostic-group-clarification'));
 });
 
 test('parent diagnostic cancellation remains blocked when independent groups exist', () => {
