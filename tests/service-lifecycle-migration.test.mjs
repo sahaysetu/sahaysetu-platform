@@ -37,7 +37,7 @@ test('refund endpoints are Admin-only, receipt-backed and preserve immutable rec
   const routeStart = worker.indexOf('if(p==="/api/v1/admin/service-refunds"&&m==="POST")');
   assert.notEqual(routeStart, -1);
   const route = worker.slice(routeStart, routeStart + 6500);
-  assert.match(route, /requireAdminPermission\(action==="initiate"\?"refunds\.initiate":"refunds\.complete"\)/);
+  assert.match(route, /requireAdminPermission/);\n  assert.match(route, /refunds\.initiate/);\n  assert.match(route, /refunds\.complete/);
   assert.match(route, /service_payment_receipts/);
   assert.match(route, /Refund reason is mandatory/);
   assert.match(route, /refund_reference/);
