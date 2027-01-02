@@ -135,7 +135,7 @@ test('patient and public tracking journeys use the same group lifecycle projecti
   assert.match(accountRoute, /const \[legacyItems,genericItems,history,groups,journey\]=await Promise\.all/);
   assert.match(accountRoute, /item\.service_journey=journey\.results\|\|\[\];for\(const group of groups\.results\|\|\[\]\)/);
   assert.match(accountRoute, /data\.scopeRef===group\.id\|\|data\.groupId===group\.id/);
-  assert.match(accountRoute, /SELECT request_ref,status,actor_role,created_at FROM diagnostic_status_history/);
+  assert.match(accountRoute, /SELECT id,request_ref,status,actor_role,note,event_key,created_at FROM diagnostic_status_history/);
   assert.match(accountRoute, /details:e\.note\|\|""/);
   const publicTrack = worker.slice(worker.indexOf('if(p==="\/api\/v1\/track"'), worker.indexOf('if(p==="\/api\/v1\/account\/provider\/document"'));
   assert.doesNotMatch(publicTrack, /bg\.collection_address/);
@@ -146,4 +146,18 @@ test('patient and public tracking journeys use the same group lifecycle projecti
   assert.match(app, /r\.receipt\?\.paidAt\|\|''/);
   assert.match(app, /html\+=diagnosticFulfilmentGroupsMarkup\(item\)/);
   assert.match(app, /function diagnosticFulfilmentGroupsMarkup\(r\)/);
+});
+
+test('diagnostic journey status history includes stable event identity and never assigns unscoped booking events to Home Collection', () => {
+  const worker = readFileSync(new URL('../src/worker.js', import.meta.url), 'utf8');
+  assert.match(worker, /SELECT id,request_ref,status,actor_role,note,event_key,created_at FROM diagnostic_status_history/);
+  assert.match(worker, /String\(e\.event_key\|\|\"\"\)\.startsWith\(\"home_collection:\"\+group\.id\+\":\"\)\|\|String\(e\.event_key\|\|\"\"\)\.startsWith\(\"home:\"\+group\.id\+\":\"\)/);
+  assert.doesNotMatch(worker, /:!String\(e\.event_key\|\|\"\"\)\.startsWith\(\"centre_visit:\"\)/);
+});
+test('diagnostic journey renderer reconciles terminal group states and removes duplicate lifecycle milestone rows', () => {
+  assert.match(app, /const cancelled=String\(groupStatus\|\|''\)\.toLowerCase\(\)==='cancelled'/);
+  assert.match(app, /const groupCompleted=String\(groupStatus\|\|''\)\.toLowerCase\(\)==='completed'/);
+  assert.match(app, /if\(stageLabels\.has\(label\)\)return false/);
+  assert.match(app, /g\.service_journey\|\|\[\],g\.operational_status\|\|''/);
+  assert.match(app, /g\.collection_agent_name\|\|'Assignment being arranged'/);
 });
