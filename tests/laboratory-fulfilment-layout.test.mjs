@@ -23,3 +23,13 @@ test('mixed Home Collection and Centre Visit fulfilment groups render together i
 test('embedded laboratory dashboard matches the public dashboard source',()=>{
  assert.equal(embedded,dashboard);
 });
+
+test('Home Collection status and Service Not Completed actions stay inside its own journey panel',()=>{
+ const home=dashboard.indexOf('<section class="lab-panel lab-home-collection-group">');
+ const homeEnd=dashboard.indexOf('</section>',home);
+ const homePanel=dashboard.slice(home,homeEnd);
+ assert.match(homePanel,/data-service-not-completed=/);
+ assert.match(homePanel,/data-diagnostic-status=/);
+ assert.match(homePanel,/data-booking-group=/);
+ assert.match(dashboard,/!fulfilmentGroups\.length/,'booking-level status controls must not create a separate island for grouped bookings');
+});
