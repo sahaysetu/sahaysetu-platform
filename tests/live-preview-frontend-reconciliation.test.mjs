@@ -365,7 +365,7 @@ test("extensionless and .html Doctor dashboard routes both serve the standalone 
   const routeEnd = worker.indexOf('if(p==="/admin-centre.html"', routeStart);
   assert.ok(routeStart >= 0 && routeEnd > routeStart, "explicit Doctor dashboard asset route exists before the generic asset fallback");
   const route = worker.slice(routeStart, routeEnd);
-  assert.match(route, /doctorAssetUrl\.pathname="\/doctor-dashboard\.html"/);
+  assert.match(route, /doctorAssetUrl\.pathname="\/doctor-dashboard"/);
   assert.match(route, /env\.ASSETS\.fetch\(new Request\(doctorAssetUrl,req\)\)/);
   assert.match(route, /headers\.set\("Cache-Control","no-store"\)/);
 });
@@ -395,7 +395,7 @@ test("Extensionless and .html Laboratory dashboard routes serve the standalone a
   const routeEnd = worker.indexOf('if(p==="/admin-centre.html"', routeStart);
   assert.ok(routeStart >= 0 && routeEnd > routeStart);
   const route = worker.slice(routeStart, routeEnd);
-  assert.match(route, /laboratoryAssetUrl\.pathname="\/laboratory-dashboard\.html"/);
+  assert.match(route, /laboratoryAssetUrl\.pathname="\/laboratory-dashboard"/);
   assert.match(route, /env\.ASSETS\.fetch\(new Request\(laboratoryAssetUrl,req\)\)/);
   assert.match(route, /headers\.set\("Cache-Control","no-store"\)/);
 });
