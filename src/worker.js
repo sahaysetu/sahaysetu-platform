@@ -1544,19 +1544,19 @@ if(p==="/api/v1/account/provider/appointment-journey"&&m==="POST"){
 if(p==="/api/v1/admin/service-refunds"&&m==="POST"){
  let b;try{b=await req.json()}catch{return json({ok:false,message:"Invalid refund details."},400)}
  const rr=clean(b.reference,30).toUpperCase(),action=clean(b.action,20),reason=clean(b.reason,1000),refundReference=clean(b.refundReference,100),completionNote=clean(b.completionNote,500),scopeType=clean(b.scopeType,20)||"booking",scopeRef=clean(b.scopeRef,100),amountPaise=Number(b.amountPaise),idempotencyKey=clean(b.idempotencyKey,100),refundId=clean(b.refundId,100),refundMethod=clean(b.refundMethod,30),completionEvidence=clean(b.completionEvidence,500);
- if(!rr||!["initiate","complete"].includes(action))return json({ok:false,message:"Choose a valid booking and refund action."},400);
- const actor=await requireAdminPermission(action==="initiate"?"refunds.initiate":"refunds.complete");if(actor instanceof Response)return actor;
+ if(!rr||!["preview","initiate","complete"].includes(action))return json({ok:false,message:"Choose a valid booking and refund action."},400);
+ const actor=await requireAdminPermission(action==="complete"?"refunds.complete":"refunds.initiate");if(actor instanceof Response)return actor;
  const booking=await env.DB.prepare("SELECT sr.reference,sr.status,sr.care_type,pr.receipt_number,pr.payment_amount_paise,pr.snapshot_json FROM service_requests sr LEFT JOIN service_payment_receipts pr ON pr.request_ref=sr.reference WHERE sr.reference=?").bind(rr).first();
  if(!booking)return json({ok:false,message:"Service Request not found."},404);
  if(!booking.receipt_number)return json({ok:false,message:"No central Payment Receipt exists for this Service Request. Refund cannot be recorded."},409);
- if(action==="initiate"){
-  if(reason.trim().length<5)return json({ok:false,message:"Refund reason is mandatory."},400);
-  if(!Number.isSafeInteger(amountPaise)||amountPaise<=0)return json({ok:false,message:"Enter a positive refund amount in paise."},400);
+ if(action==="initiate"||action==="preview"){
+  if(action==="initiate"&&reason.trim().length<5)return json({ok:false,message:"Refund reason is mandatory."},400);
+  if(action==="initiate"&&(!Number.isSafeInteger(amountPaise)||amountPaise<=0))return json({ok:false,message:"Enter a positive refund amount in paise."},400);
   if(!["booking","group","appointment"].includes(scopeType))return json({ok:false,message:"Choose a valid refund scope."},400);
-  if(idempotencyKey.length<12)return json({ok:false,message:"A unique refund request key is required."},400);
-  const duplicate=await env.DB.prepare("SELECT id,status,refund_amount_paise FROM service_refunds WHERE idempotency_key=?").bind(idempotencyKey).first();
+  if(action==="initiate"&&idempotencyKey.length<12)return json({ok:false,message:"A unique refund request key is required."},400);
+  const duplicate=action==="initiate"?await env.DB.prepare("SELECT id,status,refund_amount_paise FROM service_refunds WHERE idempotency_key=?").bind(idempotencyKey).first():null;
   if(duplicate)return json({ok:true,alreadyRecorded:true,refundId:duplicate.id,status:duplicate.status,amountPaise:Number(duplicate.refund_amount_paise)});
-  const pending=await env.DB.prepare("SELECT id FROM service_refunds WHERE request_ref=? AND status='initiated' LIMIT 1").bind(rr).first();
+  const pending=action==="initiate"?await env.DB.prepare("SELECT id FROM service_refunds WHERE request_ref=? AND status='initiated' LIMIT 1").bind(rr).first():null;
   if(pending)return json({ok:false,code:"REFUND_ALREADY_PENDING",message:"Complete or resolve the pending refund before initiating another refund for this booking."},409);
   let scopeAllocation=Number(booking.payment_amount_paise);
   if(scopeType==="group"){
@@ -1572,6 +1572,7 @@ if(p==="/api/v1/admin/service-refunds"&&m==="POST"){
   const scopeTotals=await env.DB.prepare("SELECT COALESCE(SUM(refund_amount_paise),0) reserved FROM service_refunds WHERE request_ref=? AND scope_type=? AND COALESCE(scope_ref,'')=? AND status IN ('initiated','completed')").bind(rr,scopeType,scopeRef||"").first();
   const remainingBooking=Number(booking.payment_amount_paise)-Number(totals?.reserved||0),remainingScope=scopeAllocation-Number(scopeTotals?.reserved||0),maximum=Math.min(remainingBooking,remainingScope);
   if(!Number.isSafeInteger(maximum)||maximum<=0)return json({ok:false,code:"NO_REFUNDABLE_BALANCE",message:"No refundable balance remains for this booking or selected group."},409);
+  if(action==="preview")return json({ok:true,scopeType,scopeRef:scopeRef||null,amountPaise:maximum,paidAmountPaise:Number(booking.payment_amount_paise),scopeAllocationPaise:scopeAllocation,previouslyReservedBookingPaise:Number(totals?.reserved||0),previouslyReservedScopePaise:Number(scopeTotals?.reserved||0)});
   if(amountPaise>maximum)return json({ok:false,code:"REFUND_EXCEEDS_BALANCE",maximumRefundPaise:maximum,message:"Refund amount exceeds the remaining refundable balance of ₹"+(maximum/100).toFixed(2)+"."},409);
   const id="SRF-"+crypto.randomUUID();
   let saved;try{saved=await env.DB.batch([
