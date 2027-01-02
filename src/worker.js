@@ -1588,7 +1588,7 @@ if(p==="/api/v1/admin/service-refunds"&&m==="POST"){
  if(refund.status==="completed")return json({ok:true,alreadyCompleted:true,refundId:refund.id,status:"completed",amountPaise:Number(refund.refund_amount_paise)});
  if(refund.status!=="initiated")return json({ok:false,message:"This refund is not awaiting completion."},409);
  if(!["cash","upi","bank_transfer","card","other"].includes(refundMethod))return json({ok:false,message:"Choose the actual refund method."},400);
- if(refundReference.trim().length<3||completionEvidence.trim().length<3)return json({ok:false,message:"Record the successful refund transaction/voucher reference and execution evidence."},400);
+ if(completionEvidence.trim().length<3)return json({ok:false,message:"Record execution evidence confirming the refund was actually completed."},400);
  let paymentSnapshot={};try{paymentSnapshot=JSON.parse(booking.snapshot_json||"{}")}catch{return json({ok:false,message:"Payment receipt snapshot is unavailable; refund receipt was not issued."},500)}
  const refundSnapshot={...paymentSnapshot,receiptNumber:"REF-"+refund.id,bookingId:rr,refundAmountPaise:Number(refund.refund_amount_paise),refundReason:refund.reason,refundReference,refundMethod,completionEvidence,refundScopeType:refund.scope_type,refundScopeRef:refund.scope_ref||null,refundCompletedAt:new Date().toISOString(),receiptType:"Refund Receipt"};
  const saved=await env.DB.batch([
