@@ -25,6 +25,14 @@ test('group-scoped refund events are attached to their matching diagnostic fulfi
   assert.match(app, /Refund completed/);
 });
 
+test('patient account and public tracking render scoped lifecycle events in the same fulfilment Service Journey', () => {
+  assert.match(worker, /item\.fulfilment_groups=item\.fulfilment_groups\.map\(g=>\(\{\.\.\.g,service_journey:item\.service_journey\.filter/);
+  assert.match(app, /function diagnosticHistoryMarkup\(events,reference='',labName='',fulfilmentMethod='home',requestStatus='pending',paymentReceivedAt='',lifecycleEvents=\[\]\)/);
+  assert.match(app, /const extraMarkup=\(Array\.isArray\(lifecycleEvents\)/);
+  assert.doesNotMatch(app, /Group updates/);
+  assert.match(app, /g\.service_journey\|\|\[\]/);
+  assert.match(app, /Awaiting Admin completion/);
+});
 test('whole diagnostic completion requires every persisted fulfilment group to reach Report Ready', () => {
   const helper = between(worker, 'async function diagnosticFulfilmentGroupsReady', 'const today=');
   assert.match(helper, /FROM diagnostic_service_booking_groups WHERE request_ref=\? AND provider_id=\?/);
