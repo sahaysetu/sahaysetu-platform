@@ -271,3 +271,8 @@ test("Video consultation end is not treated as final completion until the clinic
   assert.match(completeRoute, /"consultation_completed","Consultation Completed"/);
   assert.match(completeRoute, /results\[7\].*meta\?\.changes/);
 });
+
+test("Doctor and Laboratory dashboard asset handlers request canonical extensionless static paths", () => {
+  assert.ok(worker.includes('doctorAssetUrl.pathname="/doctor-dashboard"'), "Doctor route must fetch the canonical extensionless asset path");
+  assert.ok(worker.includes('laboratoryAssetUrl.pathname="/laboratory-dashboard"'), "Laboratory route must fetch the canonical extensionless asset path");
+});
