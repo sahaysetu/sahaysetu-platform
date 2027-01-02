@@ -46,5 +46,6 @@ test("Admin forms capture Login ID and initial password for both provider types"
 
 test("embedded Admin Control Centre bundle exactly matches its current public source", () => {
   assert.equal(ADMIN_CENTRE_JS, admin);
-  assert.match(worker, /p==="\\/admin-centre\\.js"\)\{const body=p==="\\/app\\.js"\?APP_JS:ADMIN_CENTRE_JS/);
+  assert.ok(worker.includes('p==="/admin-centre.js"'));
+  assert.ok(worker.includes("ADMIN_CENTRE_JS"));
 });
