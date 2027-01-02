@@ -1461,12 +1461,28 @@ if(p==="/api/v1/admin/diagnostic-exceptions/resolve"&&m==="POST"){
   }
  }
  const resolutionId="SLE-"+crypto.randomUUID(),label=({reattempt:"Service Reattempt Approved",reschedule:"Service Rescheduled",cancel:"Affected Service Cancelled",clarification:"Clarification Requested"})[action];
- const resolutionData=JSON.stringify({exceptionId,groupId:details.groupId||null,fulfilmentMethod:details.fulfilmentMethod||null,action,resolvedBy:actor.role});
- await env.DB.batch([
-  env.DB.prepare("INSERT INTO service_lifecycle_events(id,request_ref,event_key,journey_label,actor_id,actor_role,note,event_data_json) VALUES(?,?,?,?,?,?,?,?)").bind(resolutionId,rr,"service_exception_resolved:"+exceptionId,label,actor.id,actor.role,note,resolutionData),
-  env.DB.prepare("INSERT INTO audit_logs(actor,action,entity_ref,details) VALUES(?,?,?,?)").bind(actor.id,"diagnostic_exception_"+action,rr,resolutionData)
- ]);
- return json({ok:true,reference:rr,exceptionId,action,groupId:details.groupId||null,message:"Admin exception resolution recorded. The original reason and complete history have been preserved."});
+ let appointment=null;
+ if(action==="reattempt"&&!details.groupId){
+  appointment=await env.DB.prepare("SELECT reference,status,care_type,provider_id,preferred_date,preferred_time FROM service_requests WHERE reference=?").bind(rr).first();
+  if(!appointment||!["video","in_person"].includes(appointment.care_type))return json({ok:false,message:"This booking is not a doctor appointment eligible for reattempt."},409);
+  if(!["accepted","confirmed"].includes(appointment.status))return json({ok:false,message:"Only an accepted or confirmed doctor appointment can be approved for reattempt."},409);
+  const completed=await env.DB.prepare("SELECT 1 FROM service_lifecycle_events WHERE request_ref=? AND event_key IN ('appointment_done','consultation_completed') LIMIT 1").bind(rr).first();
+  if(completed||appointment.status==="completed")return json({ok:false,message:"A completed consultation cannot be reopened for reattempt."},409);
+ }
+ const resolutionData=JSON.stringify({exceptionId,groupId:details.groupId||null,fulfilmentMethod:details.fulfilmentMethod||null,action,resolvedBy:actor.role,careType:appointment?.care_type||null,previousStatus:appointment?.status||null,retainedDate:appointment?.preferred_date||null,retainedTime:appointment?.preferred_time||null});
+ const statements=[];
+ if(appointment){
+  statements.push(env.DB.prepare("UPDATE service_requests SET status='accepted',updated_at=datetime('now') WHERE reference=? AND status=? AND care_type IN ('video','in_person') AND NOT EXISTS(SELECT 1 FROM service_lifecycle_events WHERE request_ref=? AND event_key IN ('appointment_done','consultation_completed'))").bind(rr,appointment.status,rr));
+  statements.push(env.DB.prepare("INSERT INTO service_lifecycle_events(id,request_ref,event_key,journey_label,actor_id,actor_role,note,event_data_json) SELECT ?,?,?,?,?,?,?,? WHERE changes()=1").bind(resolutionId,rr,"service_exception_resolved:"+exceptionId,label,actor.id,actor.role,note,resolutionData));
+  statements.push(env.DB.prepare("INSERT INTO audit_logs(actor,action,entity_ref,details) SELECT ?,?,?,? WHERE changes()=1").bind(actor.id,"doctor_appointment_reattempt_approved",rr,resolutionData));
+  statements.push(env.DB.prepare("INSERT INTO appointment_coordination(request_ref,patient_contact_status,doctor_contact_status,availability_verified,coordinated_by,coordinated_by_role,coordination_note,last_contact_at,updated_at) SELECT ?,'not_attempted','not_attempted',0,?,?,?,NULL,datetime('now') WHERE EXISTS(SELECT 1 FROM service_lifecycle_events WHERE request_ref=? AND event_key=?) ON CONFLICT(request_ref) DO UPDATE SET patient_contact_status='not_attempted',doctor_contact_status='not_attempted',availability_verified=0,coordinated_by=excluded.coordinated_by,coordinated_by_role=excluded.coordinated_by_role,coordination_note=excluded.coordination_note,last_contact_at=NULL,updated_at=datetime('now')").bind(rr,actor.id,actor.role,"Reattempt approved by Admin. Contact both parties and verify the retained appointment slot before confirming. "+note,rr,"service_exception_resolved:"+exceptionId));
+ }else{
+  statements.push(env.DB.prepare("INSERT INTO service_lifecycle_events(id,request_ref,event_key,journey_label,actor_id,actor_role,note,event_data_json) VALUES(?,?,?,?,?,?,?,?)").bind(resolutionId,rr,"service_exception_resolved:"+exceptionId,label,actor.id,actor.role,note,resolutionData));
+  statements.push(env.DB.prepare("INSERT INTO audit_logs(actor,action,entity_ref,details) VALUES(?,?,?,?)").bind(actor.id,"diagnostic_exception_"+action,rr,resolutionData));
+ }
+ let saved;try{saved=await env.DB.batch(statements)}catch(error){console.error("service_exception_resolution_failed",error);return json({ok:false,message:"The exception resolution could not be recorded. Refresh and retry."},409);}
+ if(appointment&&!(saved[0]?.meta?.changes>0))return json({ok:false,message:"Appointment changed in another session. Refresh before retrying."},409);
+ return json({ok:true,reference:rr,exceptionId,action,groupId:details.groupId||null,appointmentStatus:appointment?"accepted":null,coordinationReset:!!appointment,message:appointment?"Doctor appointment reattempt approved. Admin must contact both parties and verify the slot before confirming.":"Admin exception resolution recorded. The original reason and complete history have been preserved."});
 }
 // Doctor-owned appointment journey and rescheduling. Admin retains booking confirmation authority.
 if(p==="/api/v1/account/provider/appointment-journey"&&m==="POST"){
