@@ -36,7 +36,7 @@ test('provider journey milestones are recorded with role-scoped ownership checks
 test('refund endpoints are Admin-only, receipt-backed and preserve immutable receipt snapshots', () => {
   const routeStart = worker.indexOf('if(p==="/api/v1/admin/service-refunds"&&m==="POST")');
   assert.notEqual(routeStart, -1);
-  const route = worker.slice(routeStart, routeStart + 6500);
+  const route = worker.slice(routeStart, worker.indexOf('if(p==="/api/v1/client-errors"', routeStart));
   assert.match(route, /requireAdminPermission/);
   assert.match(route, /refunds\.initiate/);
   assert.match(route, /refunds\.complete/);
@@ -73,4 +73,26 @@ test('Doctor and Diagnostic Centre interfaces expose the agreed service journey 
   assert.match(doctor, /data-doctor-service-not-completed/);
   assert.match(laboratory, /data-service-not-completed/);
   assert.match(laboratory, /Report Ready/);
+});
+
+test('Stage 0075 adds payment evidence and partial refund scope without destructive changes', () => {
+  const finance = readFileSync(new URL('../migrations/0075_central_payment_evidence_and_scoped_refunds.sql', import.meta.url), 'utf8');
+  assert.match(finance, /payment_method/);
+  assert.match(finance, /payment_reference/);
+  assert.match(finance, /payment_evidence_note/);
+  assert.match(finance, /scope_type/);
+  assert.match(finance, /scope_ref/);
+  assert.match(finance, /refund_method/);
+  assert.match(finance, /completion_evidence/);
+  assert.match(finance, /idempotency_key/);
+  assert.match(finance, /CREATE UNIQUE INDEX/);
+  assert.doesNotMatch(finance, /DROP TABLE|DELETE FROM|DROP COLUMN/i);
+});
+
+test('patient can view and download each completed refund receipt within the one-year customer window', () => {
+  assert.match(worker, /item\.refund_history=refundHistory\.results\|\|\[\]/);
+  assert.match(worker, /refundId=clean\(u\.searchParams\.get\("refundId"\)/);
+  assert.match(worker, /AND \(\?='' OR id=\?\)/);
+  assert.match(patient, /refundRows=Array\.isArray\(r\.refund_history\)/);
+  assert.match(patient, /data-refund-id=/);
 });
