@@ -1397,12 +1397,12 @@ if(p==="/api/v1/admin/diagnostic-groups/exception"&&m==="POST"){
  if(Number(group.state_version)!==expected)return json({ok:false,code:"GROUP_STATE_VERSION_CONFLICT",message:"This group changed in another session. Refresh before resolving it."},409);
  if(["completed","cancelled"].includes(group.operational_status))return json({ok:false,message:"This fulfilment group is already closed."},409);
  let next=group.operational_status;
- if(action==="reattempt"){if(group.operational_status!=="service_not_completed")return json({ok:false,message:"Only a Service Not Completed group can be approved for reattempt."},409);next="reattempt_pending";}
- if(action==="reschedule"){if(!["scheduled","assigned","in_progress","service_not_completed","reattempt_pending","reschedule_pending","clarification_pending"].includes(group.operational_status))return json({ok:false,message:"This group cannot be rescheduled from its current state."},409);next="reschedule_pending";}
+ if(action==="reattempt"){if(group.operational_status!=="service_not_completed")return json({ok:false,message:"Only a Service Not Completed group can be approved for reattempt."},409);next="scheduled";}
+ if(action==="reschedule"){if(!["scheduled","assigned","in_progress","service_not_completed","reattempt_pending","reschedule_pending","clarification_pending"].includes(group.operational_status))return json({ok:false,message:"This group cannot be rescheduled from its current state."},409);next="scheduled";}
  if(action==="clarification"){if(group.operational_status==="clarification_pending")return json({ok:false,message:"This group already has a pending clarification."},409);next="clarification_pending";}
  if(action==="cancel"||action==="clarification_cancel")next="cancelled";
  if(action==="clarification_resume")next="scheduled";
- if(action==="clarification_reschedule")next="reschedule_pending";
+ if(action==="clarification_reschedule")next="scheduled";
  if(action==="assign"){if(group.fulfilment_method!=="home")return json({ok:false,message:"Collection Agent assignment applies only to a Home Collection group."},409);const agent=await env.DB.prepare("SELECT id FROM staff_accounts WHERE id=? AND role='collection_agent' AND is_active=1").bind(agentId).first();if(!agent)return json({ok:false,message:"The selected active Collection Agent was not found."},404);next="assigned";}
  if(action==="clarification_resume"||action==="clarification_reschedule"||action==="clarification_cancel"){const clarification=await env.DB.prepare("SELECT id,status FROM diagnostic_group_clarifications WHERE group_id=? ORDER BY asked_at DESC LIMIT 1").bind(groupId).first();if(!clarification||clarification.status!=="responded")return json({ok:false,message:"The patient has not submitted a response to the latest clarification."},409);}
  const eventId="DGSE-"+crypto.randomUUID(),lifeId="SLE-"+crypto.randomUUID(),version=expected+1,details={groupId,fulfilmentMethod:group.fulfilment_method,action,previousStatus:group.operational_status,status:next,stateVersion:version,date:date||null,time:time||null,availabilityVerified:b.availabilityVerified===true,agentStaffId:agentId||null,idempotencyKey:key};
