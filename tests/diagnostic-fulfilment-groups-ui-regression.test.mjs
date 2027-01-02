@@ -128,3 +128,18 @@ test('patient summary does not show a booking-wide collection status for mixed f
 });
 
   assert.match(app, /const stages=paymentReceivedAt/);
+test('patient and public tracking journeys use the same group lifecycle projection', () => {
+  const worker = readFileSync(new URL('../src/worker.js', import.meta.url), 'utf8');
+  const accountRoute = worker.slice(worker.indexOf('if(p==="\/api\/v1\/account\/requests"'), worker.indexOf('if(p==="\/api\/v1\/account\/receipts"'));
+  assert.match(accountRoute, /SELECT event_key,journey_label,actor_id,actor_role,note,event_data_json,created_at FROM service_lifecycle_events/);
+  assert.match(accountRoute, /const \[legacyItems,genericItems,history,groups,journey\]=await Promise\.all/);
+  assert.match(accountRoute, /item\.service_journey=journey\.results\|\|\[\];for\(const group of groups\.results\|\|\[\]\)/);
+  assert.match(accountRoute, /String\(data\.scopeRef\|\|data\.groupId\|\|''\)===String\(group\.id\)/);
+  assert.match(accountRoute, /SELECT id,request_ref,status,actor_role,note,event_key,created_at FROM diagnostic_status_history/);
+  assert.match(accountRoute, /details:e\.note\|\|''/);
+  const publicTrack = worker.slice(worker.indexOf('if(p==="\/api\/v1\/track"'), worker.indexOf('if(p==="\/api\/v1\/account\/provider\/document"'));
+  assert.match(publicTrack, /bg\.collection_address/);
+  assert.match(publicTrack, /data\.scopeRef===g\.id\|\|data\.groupId===g\.id/);
+  assert.match(app, /html\+=diagnosticFulfilmentGroupsMarkup\(item\)/);
+  assert.match(app, /function diagnosticFulfilmentGroupsMarkup\(r\)/);
+});
