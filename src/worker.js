@@ -1421,10 +1421,10 @@ if(p==="/api/v1/admin/diagnostic-groups/exception"&&m==="POST"){
  if(action==="clarification_resume")next="scheduled";
  if(action==="clarification_reschedule")next="scheduled";
  let selectedAgent=null,collectionJob=null;
- if(action==="reattempt"&&group.fulfilment_method==="home"){
+ if((action==="reattempt"||action==="assign")&&group.fulfilment_method==="home"){
   collectionJob=await env.DB.prepare("SELECT status,agent_staff_id FROM collection_jobs WHERE request_ref=?").bind(rr).first();
-  if(!collectionJob)return json({ok:false,message:"The Home Collection job is not available for a reattempt."},409);
-  if(["en_route","arrived"].includes(collectionJob.status))return json({ok:false,message:"The previous collection attempt is still active. Resolve it before approving a reattempt."},409);
+  if(!collectionJob)return json({ok:false,message:"The Home Collection job is not available for this action."},409);
+  if(["en_route","arrived"].includes(collectionJob.status))return json({ok:false,message:"The previous collection attempt is still active. Resolve it before continuing."},409);
  }
  if(action==="assign"){
   if(group.fulfilment_method!=="home")return json({ok:false,message:"Collection Agent assignment applies only to a Home Collection group."},409);
