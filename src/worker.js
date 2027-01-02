@@ -1096,8 +1096,8 @@ if(p==="/api/v1/track"&&m==="POST"){
    const [items,genericItems,history,groups]=await Promise.all([
     env.DB.prepare("SELECT test_name_snapshot FROM diagnostic_order_items WHERE request_ref=? ORDER BY created_at").bind(r.reference).all(),
     env.DB.prepare("SELECT service_name_snapshot,requirement_snapshot_json,booking_group_id FROM diagnostic_order_service_items WHERE request_ref=? ORDER BY created_at").bind(r.reference).all(),
-    env.DB.prepare("SELECT status,event_key,created_at FROM diagnostic_status_history WHERE request_ref=? ORDER BY created_at,id").bind(r.reference).all(),
-    env.DB.prepare("SELECT bg.id,bg.fulfilment_method,bg.branch_id,b.name branch_name,bg.preferred_date,bg.preferred_time FROM diagnostic_service_booking_groups bg LEFT JOIN diagnostic_centre_branches b ON b.id=bg.branch_id AND b.provider_id=bg.provider_id WHERE bg.request_ref=? ORDER BY CASE bg.fulfilment_method WHEN 'home' THEN 0 ELSE 1 END").bind(r.reference).all()
+    env.DB.prepare("SELECT id,status,event_key,note,created_at FROM diagnostic_status_history WHERE request_ref=? ORDER BY created_at,id").bind(r.reference).all(),
+    env.DB.prepare("SELECT bg.id,bg.fulfilment_method,bg.branch_id,b.name branch_name,bg.preferred_date,bg.preferred_time,bg.collection_address FROM diagnostic_service_booking_groups bg LEFT JOIN diagnostic_centre_branches b ON b.id=bg.branch_id AND b.provider_id=bg.provider_id WHERE bg.request_ref=? ORDER BY CASE bg.fulfilment_method WHEN 'home' THEN 0 ELSE 1 END").bind(r.reference).all()
    ]);
    r.tests=[...(items.results||[]).map(x=>x.test_name_snapshot)].filter(Boolean);r.tests=[...(r.tests||[]),...(genericItems.results||[]).map(x=>x.service_name_snapshot)].filter(Boolean);
    if(!r.tests.length&&d.lab_test_id){const legacy=await env.DB.prepare("SELECT test_name FROM lab_tests WHERE id=?").bind(d.lab_test_id).first();if(legacy)r.tests=[legacy.test_name]}
@@ -1106,7 +1106,7 @@ if(p==="/api/v1/track"&&m==="POST"){
    r.tracking_history=history.results||[];
    r.fulfilment_groups=(groups.results||[]).map(g=>{
     const groupItems=(genericItems.results||[]).filter(x=>x.booking_group_id===g.id);
-    const groupHistory=(history.results||[]).filter(e=>g.fulfilment_method==="visit"?String(e.event_key||"").startsWith("centre_visit:"+g.id+":"):!String(e.event_key||"").startsWith("centre_visit:"));.map(e=>({...e,details:e.note||""}))
+    const groupHistory=(history.results||[]).filter(e=>g.fulfilment_method==="visit"?String(e.event_key||"").startsWith("centre_visit:"+g.id+":"):!String(e.event_key||"").startsWith("centre_visit:")).map(e=>({...e,details:e.note||""}))
     return {...g,tests:groupItems.map(x=>x.service_name_snapshot).filter(Boolean),service_items:groupItems.map(x=>{let snap={};try{snap=JSON.parse(x.requirement_snapshot_json||"{}")}catch{}return{name:x.service_name_snapshot,preparationInstructions:snap.preparationInstructions||""}}),tracking_history:groupHistory};
    });
    if(!r.fulfilment_groups.length)r.fulfilment_groups=[{fulfilment_method:r.collection_method||"visit",branch_name:r.diagnostic_centre_name||r.diagnostic_lab_name||"",preferred_date:r.preferred_date,preferred_time:r.preferred_time,tests:r.tests,service_items:r.service_items,tracking_history:r.tracking_history}];
