@@ -44,6 +44,13 @@ test('patient tracking and account journeys share scoped lifecycle events and bu
   assert.doesNotMatch(app, /Group updates/);
   assert.match(html, /app\.js\?v=unified-service-journey-20270102-1/);
 });
+test('group-scoped refunds render only in the matching fulfilment Service Journey on Track Request and Patient Account', () => {
+  assert.match(app, /diagnosticHistoryMarkup\(g\.tracking_history\|\|\[\],r\.reference,diagnosticCentreName\(r\),method,r\.status,r\.receipt\?\.paidAt\|\|\x27\x27,g\.service_journey\|\|\[\]\)/);
+  assert.match(app, /bookingRefundRows=refundRows\.filter\(f=>f\.scope_type!==\x27group\x27\)/);
+  assert.match(app, /const extraMarkup=\(Array\.isArray\(lifecycleEvents\)/);
+  assert.match(app, /refund&&\!\(item\.care_type===\x27diagnostic\x27&&item\.refund\.scope_type===\x27group\x27\)/);
+  assert.match(worker, /data\.scopeRef===g\.id\|\|data\.groupId===g\.id/);
+});
 test('whole diagnostic completion requires every persisted fulfilment group to reach Report Ready', () => {
   const helper = between(worker, 'async function diagnosticFulfilmentGroupsReady', 'const today=');
   assert.match(helper, /FROM diagnostic_service_booking_groups WHERE request_ref=\? AND provider_id=\?/);
