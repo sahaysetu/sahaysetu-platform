@@ -1307,6 +1307,45 @@ if(p==="/api/v1/account/provider/service-not-completed"&&m==="POST"){
  if(!(saved[0]?.meta?.changes>0))return json({ok:false,message:"The service exception could not be recorded. Refresh and try again."},409);
  return json({ok:true,reference:rr,groupId:group?.id||null,exceptionId:eid,status:"service_not_completed",message:"The affected service group is now awaiting Admin review."},201);
 }
+if(p==="/api/v1/admin/diagnostic-groups/state"&&m==="POST"){
+ const actor=await requireAdminPermission("exceptions.manage");if(actor instanceof Response)return actor;
+ let b;try{b=await req.json()}catch{return json({ok:false,message:"Invalid diagnostic group state update."},400)}
+ const rr=clean(b.reference,30).toUpperCase(),groupId=clean(b.groupId,100),next=clean(b.status,40),note=clean(b.note,1000),idempotencyKey=clean(b.idempotencyKey,120),expectedVersion=Number(b.expectedVersion);
+ const states=["scheduled","assigned","in_progress","service_not_completed","reattempt_pending","reschedule_pending","clarification_pending","completed","cancelled"];
+ if(!rr||!groupId||!states.includes(next)||note.trim().length<5||!/^[A-Za-z0-9._:-]{8,120}$/.test(idempotencyKey)||!Number.isInteger(expectedVersion)||expectedVersion<0)return json({ok:false,message:"Provide a valid booking, group, target state, explanation, idempotency key and current state version."},400);
+ if(["completed","cancelled"].includes(next))return json({ok:false,code:"GROUP_TERMINAL_STATE_REQUIRES_WORKFLOW",message:"Completion and cancellation must use their dedicated report-ready and Admin exception workflows. A generic state update cannot close a service group."},409);
+ const prior=await env.DB.prepare("SELECT group_id,next_status,resulting_version FROM diagnostic_group_state_events WHERE request_ref=? AND idempotency_key=?").bind(rr,idempotencyKey).first();
+ if(prior){if(prior.group_id!==groupId||prior.next_status!==next)return json({ok:false,message:"This idempotency key was already used for a different group state operation."},409);return json({ok:true,alreadyApplied:true,reference:rr,groupId,status:prior.next_status,stateVersion:Number(prior.resulting_version)})}
+ const group=await env.DB.prepare("SELECT id,operational_status,state_version FROM diagnostic_service_booking_groups WHERE id=? AND request_ref=?").bind(groupId,rr).first();
+ if(!group)return json({ok:false,message:"Diagnostic fulfilment group was not found for this booking."},404);
+ const transitions={
+  scheduled:["assigned","in_progress","service_not_completed","reschedule_pending","clarification_pending"],
+  assigned:["in_progress","service_not_completed","reschedule_pending","clarification_pending"],
+  in_progress:["service_not_completed","reschedule_pending","clarification_pending"],
+  service_not_completed:["reattempt_pending","reschedule_pending","clarification_pending"],
+  reattempt_pending:["scheduled","assigned","in_progress","service_not_completed"],
+  reschedule_pending:["scheduled","assigned"],
+  clarification_pending:["scheduled","reschedule_pending"]
+ };
+ if(!transitions[group.operational_status]?.includes(next))return json({ok:false,message:"This diagnostic group state transition is not permitted. Refresh the group before continuing."},409);
+ if(Number(group.state_version)!==expectedVersion)return json({ok:false,code:"GROUP_STATE_VERSION_CONFLICT",message:"This group changed in another session. Refresh its current state before retrying."},409);
+ const eventId="DGSE-"+crypto.randomUUID(),lifecycleId="SLE-"+crypto.randomUUID(),resultingVersion=expectedVersion+1,details=JSON.stringify({groupId,previousStatus:group.operational_status,status:next,stateVersion:resultingVersion,idempotencyKey});
+ let saved;
+ try{
+  saved=await env.DB.batch([
+   env.DB.prepare("UPDATE diagnostic_service_booking_groups SET operational_status=?,state_version=state_version+1,updated_at=datetime('now') WHERE id=? AND request_ref=? AND operational_status=? AND state_version=?").bind(next,groupId,rr,group.operational_status,expectedVersion),
+   env.DB.prepare("INSERT INTO diagnostic_group_state_events(id,request_ref,group_id,previous_status,next_status,expected_version,resulting_version,actor_id,actor_role,note,idempotency_key) SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE changes()=1").bind(eventId,rr,groupId,group.operational_status,next,expectedVersion,resultingVersion,actor.id,actor.role,note,idempotencyKey),
+   env.DB.prepare("INSERT INTO service_lifecycle_events(id,request_ref,event_key,journey_label,actor_id,actor_role,note,event_data_json) SELECT ?,?,?,?,?,?,?,? WHERE changes()=1").bind(lifecycleId,rr,"diagnostic_group_state:"+eventId,"Diagnostic Group "+next.replace(/_/g," "),actor.id,actor.role,note,details),
+   env.DB.prepare("INSERT INTO audit_logs(actor,action,entity_ref,details) SELECT ?,?,?,? WHERE changes()=1").bind(actor.id,"diagnostic_group_state_changed",rr,details)
+  ]);
+ }catch(error){
+  const duplicate=await env.DB.prepare("SELECT group_id,next_status,resulting_version FROM diagnostic_group_state_events WHERE request_ref=? AND idempotency_key=?").bind(rr,idempotencyKey).first();
+  if(duplicate&&duplicate.group_id===groupId&&duplicate.next_status===next)return json({ok:true,alreadyApplied:true,reference:rr,groupId,status:duplicate.next_status,stateVersion:Number(duplicate.resulting_version)});
+  console.error("diagnostic_group_state_update_failed",error);return json({ok:false,message:"The group state was not changed. Refresh the record and retry with a new operation key."},409);
+ }
+ if(!(saved[0]?.meta?.changes>0))return json({ok:false,code:"GROUP_STATE_VERSION_CONFLICT",message:"This group changed in another session. Refresh its current state before retrying."},409);
+ return json({ok:true,reference:rr,groupId,status:next,stateVersion:resultingVersion});
+}
 if(p==="/api/v1/admin/diagnostic-exceptions/resolve"&&m==="POST"){
  const actor=await requireAdminPermission("exceptions.manage");if(actor instanceof Response)return actor;
  let b;try{b=await req.json()}catch{return json({ok:false,message:"Invalid exception resolution."},400)}
@@ -2040,7 +2079,10 @@ if(p==="/api/v1/admin/requests/status"&&m==="POST"){
  const rr=clean(b.reference,30),st=clean(b.status,20);
  if(!rr||!["accepted","confirmed","completed","rejected","cancelled"].includes(st))return json({ok:false,message:"Invalid booking reference or status."},400);
  const current=await env.DB.prepare("SELECT sr.reference,sr.status,sr.care_type,sr.locality,sr.service_address_snapshot,d.collection_method,d.tracking_status,d.lab_id,d.cash_payment_status,cj.status collection_status FROM service_requests sr LEFT JOIN diagnostic_orders d ON d.request_ref=sr.reference LEFT JOIN collection_jobs cj ON cj.request_ref=sr.reference WHERE sr.reference=?").bind(rr).first();
- if(!current)return json({ok:false,message:"Booking not found."},404);if(current.care_type!=="diagnostic"&&st==="confirmed"){const coordination=await env.DB.prepare("SELECT patient_contact_status,doctor_contact_status,availability_verified FROM appointment_coordination WHERE request_ref=?").bind(rr).first();if(!coordination||coordination.patient_contact_status!=="reached"||coordination.doctor_contact_status!=="reached"||Number(coordination.availability_verified)!==1)return json({ok:false,message:"Before confirming, record patient and doctor contact outcomes and verify the requested clinic/time availability in Admin coordination."},409)}
+ if(!current)return json({ok:false,message:"Booking not found."},404);if(current.care_type==="diagnostic"&&["rejected","cancelled"].includes(st)){
+  const groupCount=await env.DB.prepare("SELECT COUNT(*) total FROM diagnostic_service_booking_groups WHERE request_ref=?").bind(rr).first();
+  if(Number(groupCount?.total||0)>0)return json({ok:false,code:"GROUP_SCOPED_CANCELLATION_REQUIRED",message:"This diagnostic booking contains independent Home Collection and/or Centre Visit groups. Resolve and cancel the exact affected group through the Admin exception workflow; parent-level cancellation is blocked to protect sibling groups."},409);
+ }if(current.care_type!=="diagnostic"&&st==="confirmed"){const coordination=await env.DB.prepare("SELECT patient_contact_status,doctor_contact_status,availability_verified FROM appointment_coordination WHERE request_ref=?").bind(rr).first();if(!coordination||coordination.patient_contact_status!=="reached"||coordination.doctor_contact_status!=="reached"||Number(coordination.availability_verified)!==1)return json({ok:false,message:"Before confirming, record patient and doctor contact outcomes and verify the requested clinic/time availability in Admin coordination."},409)}
  if(current.status==="confirmed"&&st==="accepted")return json({ok:false,message:"This booking is already confirmed. Its status cannot be reset to accepted."},409);
  if(["rejected","cancelled"].includes(current.status)&&["accepted","confirmed","completed"].includes(st))return json({ok:false,message:"A rejected or cancelled booking cannot be reactivated from this control."},409);
  if(current.status==="completed"&&st!=="completed")return json({ok:false,message:"A completed booking cannot be moved backwards."},409);if(current.status==="completed"&&st==="completed")return json({ok:true,reference:rr,status:"completed",careType:current.care_type,collectionMethod:current.collection_method||null,alreadyCompleted:true});
