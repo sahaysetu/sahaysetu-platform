@@ -1412,7 +1412,6 @@ if(p==="/api/v1/admin/diagnostic-groups/exception"&&m==="POST"){
  const exceptionPrefix="service_not_completed:"+groupId+":";const openServiceException=["reattempt","cancel","assign"].includes(action)?await env.DB.prepare("SELECT e.id FROM service_lifecycle_events e WHERE e.request_ref=? AND e.journey_label='Service Not Completed' AND substr(e.event_key,1,length(?))=? AND NOT EXISTS(SELECT 1 FROM service_lifecycle_events r WHERE r.event_key='service_exception_resolved:'||e.id) ORDER BY e.created_at DESC,e.id DESC LIMIT 1").bind(rr,exceptionPrefix,exceptionPrefix).first():null;
  let next=group.operational_status;
  if(action==="reattempt"){if(group.operational_status!=="service_not_completed"||!openServiceException)return json({ok:false,message:"Only a fulfilment group with an unresolved Service Not Completed exception can be approved for reattempt."},409);next="scheduled";}
- if(action==="cancel"&&!openServiceException)return json({ok:false,message:"Cancellation is available only after an unresolved Service Not Completed exception is recorded for this group."},409);
  if(action==="assign"&&(group.operational_status==="service_not_completed"||openServiceException))return json({ok:false,message:"Approve Reattempt before assigning a new Collection Agent to this group."},409);
  if(action==="cancel")next="cancelled";
  let selectedAgent=null,collectionJob=null;
