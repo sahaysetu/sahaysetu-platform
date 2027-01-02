@@ -217,7 +217,7 @@ test('centre-specific test and package catalogue endpoints include canonical cen
 test('patient and agent screens prefer canonical centre names and retain legacy fallbacks', () => {
   assert.match(app, /const diagnosticCentreName=x=>String\(x\?\.diagnostic_centre_name\|\|x\?\.diagnostic_centre\?\.name\|\|x\?\.diagnostic_lab_name\|\|x\?\.lab_name\|\|x\?\.labName/);
   assert.match(app, /Diagnostic Centre:<\/strong>/);
-  assert.ok(app.includes("diagnosticHistoryMarkup(g.tracking_history||[],r.reference,diagnosticCentreName(r),method,r.status,r.receipt?.paidAt||'',g.service_journey||[])"));
+  assert.ok(app.includes("diagnosticHistoryMarkup(g.tracking_history||[],r.reference,diagnosticCentreName(r),method,r.status,r.receipt?.paidAt||'',g.service_journey||[],g.operational_status||'')"));
   assert.match(app, /diagnosticCentreName\(j\)/);
   assert.match(app, /<small>Diagnostic Centre<\/small>/);
 });
