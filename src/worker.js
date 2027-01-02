@@ -1188,7 +1188,7 @@ if(p==="/api/v1/diagnostic-fulfilment-group/complete"&&m==="POST"){
   if(!provider)return json({ok:false,message:"Your Diagnostic Centre is not verified and active."},403);
   actorId=user.id;actorRole="laboratory";providerId=provider.id;
  }
- const group=await env.DB.prepare("SELECT bg.id,bg.fulfilment_method,bg.provider_id,sr.status request_status,d.tracking_status,d.lab_id FROM diagnostic_service_booking_groups bg JOIN service_requests sr ON sr.reference=bg.request_ref JOIN diagnostic_orders d ON d.request_ref=bg.request_ref WHERE bg.id=? AND bg.request_ref=?").bind(groupId,rr).first();
+ const group=await env.DB.prepare("SELECT bg.id,bg.fulfilment_method,bg.provider_id,bg.operational_status,bg.state_version,sr.status request_status,d.tracking_status,d.lab_id FROM diagnostic_service_booking_groups bg JOIN service_requests sr ON sr.reference=bg.request_ref JOIN diagnostic_orders d ON d.request_ref=bg.request_ref WHERE bg.id=? AND bg.request_ref=?").bind(groupId,rr).first();
  if(!group)return json({ok:false,message:"Fulfilment group not found."},404);
  if(providerId&&group.provider_id!==providerId&&group.lab_id!==providerId)return json({ok:false,message:"This fulfilment group does not belong to your Diagnostic Centre."},403);
  if(["cancelled","rejected"].includes(group.request_status))return json({ok:false,message:"The parent booking is cancelled or rejected."},409);
@@ -1203,13 +1203,16 @@ if(p==="/api/v1/diagnostic-fulfilment-group/complete"&&m==="POST"){
  }
  if(readyStatus!=="report_ready")return json({ok:false,message:"This fulfilment group can be completed only after its report is marked Ready."},409);
  const exceptions=await env.DB.prepare("SELECT id,event_data_json FROM service_lifecycle_events WHERE request_ref=? AND journey_label='Service Not Completed' ORDER BY created_at,id").bind(rr).all();
- for(const ex of exceptions.results||[]){let d={};try{d=JSON.parse(ex.event_data_json||"{}")}catch{}if(d.groupId===groupId){const resolved=await env.DB.prepare("SELECT id FROM service_lifecycle_events WHERE request_ref=? AND event_key=? LIMIT 1").bind(rr,"service_exception_resolved:"+ex.id).first();if(!resolved)return json({ok:false,message:"Resolve this group's Service Not Completed exception before completing it."},409);}}
+ for(const ex of exceptions.results||[]){let d={};try{d=JSON.parse(ex.event_data_json||"{}")}catch{}if(d.groupId===groupId){const resolved=await env.DB.prepare("SELECT id FROM service_lifecycle_events WHERE request_ref=? AND event_key=? LIMIT 1").bind(rr,"service_exception_resolved:"+ex.id).first();const newer=await env.DB.prepare("SELECT event_data_json FROM service_lifecycle_events WHERE request_ref=? AND event_key LIKE 'diagnostic_group_exception:%' ORDER BY created_at DESC").bind(rr).all();const resolvedByGroup=(newer.results||[]).some(x=>{try{const v=JSON.parse(x.event_data_json||"{}");return v.groupId===groupId&&["reattempt","reschedule","clarification_resume","clarification_reschedule"].includes(v.action)}catch{return false}});if(!resolved&&!resolvedByGroup)return json({ok:false,message:"Resolve this group's Service Not Completed exception before completing it."},409);}}
  const details=JSON.stringify({groupId,fulfilmentMethod:group.fulfilment_method,status:"completed",completedBy:actorRole});
+ const expectedVersion=Number(group.state_version||0),resultingVersion=expectedVersion+1;
  const saved=await env.DB.batch([
-  env.DB.prepare("INSERT INTO service_lifecycle_events(id,request_ref,event_key,journey_label,actor_id,actor_role,note,event_data_json) VALUES(?,?,?,?,?,?,?,?)").bind("SLE-"+crypto.randomUUID(),rr,completionKey,"Fulfilment Group Completed",actorId,actorRole,note||"Fulfilment group completed",details),
-  env.DB.prepare("INSERT INTO audit_logs(actor,action,entity_ref,details) VALUES(?,?,?,?)").bind(actorId,"diagnostic_fulfilment_group_completed",rr,details)
+  env.DB.prepare("UPDATE diagnostic_service_booking_groups SET operational_status='completed',state_version=state_version+1,updated_at=datetime('now') WHERE id=? AND request_ref=? AND state_version=? AND operational_status<>'cancelled'").bind(groupId,rr,expectedVersion),
+  env.DB.prepare("INSERT INTO diagnostic_group_state_events(id,request_ref,group_id,previous_status,next_status,expected_version,resulting_version,actor_id,actor_role,note,idempotency_key) SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE changes()=1").bind("DGSE-"+crypto.randomUUID(),rr,groupId,group.operational_status,"completed",expectedVersion,resultingVersion,actorId,actorRole,note||"Fulfilment group completed after report ready","DGC-"+groupId+"-"+resultingVersion),
+  env.DB.prepare("INSERT INTO service_lifecycle_events(id,request_ref,event_key,journey_label,actor_id,actor_role,note,event_data_json) SELECT ?,?,?,?,?,?,?,? WHERE changes()=1").bind("SLE-"+crypto.randomUUID(),rr,completionKey,"Fulfilment Group Completed",actorId,actorRole,note||"Fulfilment group completed",details),
+  env.DB.prepare("INSERT INTO audit_logs(actor,action,entity_ref,details) SELECT ?,?,?,? WHERE changes()=1").bind(actorId,"diagnostic_fulfilment_group_completed",rr,details)
  ]);
- if(!(saved[0]?.meta?.changes>0))return json({ok:false,message:"The group completion could not be saved. Refresh and try again."},409);
+ if(!(saved[0]?.meta?.changes>0))return json({ok:false,message:"The group completion could not be saved because its state changed. Refresh and try again."},409);
  return json({ok:true,reference:rr,groupId,status:"completed",completedBy:actorRole});
 }
 if(p==="/api/v1/account/provider/diagnostic-complete"&&m==="POST"){
