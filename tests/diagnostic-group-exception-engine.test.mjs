@@ -72,6 +72,15 @@ test('Admin UI exposes group cancellation and does not expose obsolete group cla
   assert.match(patient, /function diagnosticFulfilmentGroupsMarkup\(r\)/);
 });
 
+test('group cancellation previews the server-calculated remaining refundable balance before Admin confirmation', () => {
+  const route = routeBetween(worker, 'if(p===\"/api/v1/admin/service-refunds\"&&m===\"POST\"){', 'if(p===\"/api/v1/client-errors\"');
+  assert.match(route, /\[\"preview\",\"initiate\",\"complete\"\]/);
+  assert.match(route, /if\(action===\"preview\"\)return json\(\{ok:true,scopeType,scopeRef:scopeRef\|\|null,amountPaise:maximum/);
+  assert.match(admin, /action:'preview',scopeType:'group',scopeRef:groupId/);
+  assert.match(admin, /automatically calculated refund of ₹/);
+  assert.doesNotMatch(admin, /Enter the refund amount in rupees for this cancellation/);
+});
+
 test('central refund initiation and completion are Admin-permission controlled and audited', () => {
   const route = routeBetween(worker, 'if(p==="/api/v1/admin/service-refunds"&&m==="POST"){', 'if(p==="/api/v1/client-errors"');
   assert.match(route, /requireAdminPermission\(action==="initiate"\?"refunds\.initiate":"refunds\.complete"\)/);
