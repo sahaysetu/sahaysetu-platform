@@ -22,7 +22,7 @@ test('patient dashboard attaches refunds only to their matching fulfilment group
   const route = worker.slice(start, end);
   assert.match(route, /item\.refund_history=refundHistory\.results\|\|\[\]/);
   assert.match(route, /refunds:item\.refund_history\.filter\(x=>x\.scope_type==='group'&&String\(x\.scope_ref\|\|''\)===String\(g\.id\)\)/);
-  assert.match(route, /String\(data\.scopeRef\?\?' '\)===String\(g\.id\)/);
+  assert.match(route, /String\(data\.scopeRef\?\?''\)===String\(g\.id\)/);
 });
 
 test('refund lifecycle remains Admin-permission controlled and records scope', () => {
