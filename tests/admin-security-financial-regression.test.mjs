@@ -1048,7 +1048,8 @@ test("laboratory dashboard distinguishes report-ready pending Admin completion f
 
 test("Admin request controls use a terminal-aware renderer and gate diagnostic completion on report readiness", () => {
   const start = adminUi.indexOf("function requestStatusActions");
-  const end = adminUi.indexOf("\\nfunction render()", start);
+  const end = adminUi.indexOf("
+function render()", start);
   const route = adminUi.slice(start, end);
   assert.match(route, /\['completed','rejected','cancelled'\]\.includes\(x\.status\)/);
   assert.match(route, /allGroupsReady=groups\.length\?groups\.every/);
