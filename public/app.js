@@ -1096,8 +1096,8 @@ function renderAccountRequests(items,target,provider=false){
   const prescription=!provider&&Number(r.prescription_version||0)>0?'<a class="btn light small" href="/prescription.html?reference='+encodeURIComponent(r.reference)+'" target="_blank" rel="noopener noreferrer">View / Print Prescription</a>':'';
   const doctorAppointment=!provider&&['video','audio','in_person'].includes(r.care_type);
   const appointmentJourney=doctorAppointment?doctorAppointmentJourneyMarkup(r):'';
-  const refundInfo=!provider&&r.refund?'<section class="report-ready"><b>'+(r.refund.status==='completed'?'Refund Completed':'Refund Initiated')+'</b><p>Amount: ₹'+(Number(r.refund.refund_amount_paise||0)/100).toFixed(2)+'</p><p>Reason: '+esc(r.refund.reason||'')+'</p>'+(r.refund.status==='completed'?'<p>Refund reference: '+esc(r.refund.refund_reference||'')+'</p>':'<p>Admin is processing the refund.</p>')+'</section>':'';
-  const receiptActions=!provider?'<div class="inline-actions">'+(r.receiptAvailable?'<button type="button" class="btn light small" data-customer-receipt="payment" data-request-ref="'+esc(r.reference)+'">Download Payment Receipt</button>':'')+(r.refundReceiptAvailable?'<button type="button" class="btn light small" data-customer-receipt="refund" data-request-ref="'+esc(r.reference)+'">Download Refund Receipt</button>':'')+'</div>':'';
+  const refundRows=Array.isArray(r.refund_history)&&r.refund_history.length?r.refund_history:(r.refund?[r.refund]:[]),refundInfo=!provider&&refundRows.length?'<section class="report-ready"><b>Refund history</b>'+refundRows.map(f=>'<article class="refund-history-row"><b>'+(f.status==='completed'?'Refund Completed':'Refund Initiated')+' · '+esc(f.scope_type||'booking')+'</b><p>Amount: ₹'+(Number(f.refund_amount_paise||0)/100).toFixed(2)+'</p><p>Reason: '+esc(f.reason||'')+'</p>'+(f.status==='completed'?'<p>Refund reference: '+esc(f.refund_reference||'')+'</p><button type="button" class="btn light small" data-customer-receipt="refund" data-request-ref="'+esc(r.reference)+'" data-refund-id="'+esc(f.id)+'">Download this refund receipt</button>':'<p>Admin is processing the refund.</p>')+'</article>').join('')+'</section>':'';
+  const receiptActions=!provider?'<div class="inline-actions">'+(r.receiptAvailable?'<button type="button" class="btn light small" data-customer-receipt="payment" data-request-ref="'+esc(r.reference)+'">Download Payment Receipt</button>':'')+'</div>':'';
 
   const providerActions=provider&&accountUser?.role==='laboratory'&&['pending','accepted','confirmed'].includes(r.status)?'<div class="inline-actions"><button class="btn light small" data-provider-status="accepted" data-request-ref="'+esc(r.reference)+'">Accept</button><button class="btn primary small" data-provider-status="confirmed" data-request-ref="'+esc(r.reference)+'">Confirm</button><button class="btn danger small" data-provider-status="rejected" data-request-ref="'+esc(r.reference)+'">Reject</button><button class="btn light small" data-provider-status="completed" data-request-ref="'+esc(r.reference)+'">Complete</button></div>':'';
   const consultationActions=!provider?(receiptActions||encounter?'<div class="patient-consultation-actions">'+receiptActions+encounter+'</div>':''):'';
@@ -1109,11 +1109,11 @@ function renderAccountRequests(items,target,provider=false){
 }
 
 async function openCustomerReceipt(button){
- const reference=button.dataset.requestRef,type=button.dataset.customerReceipt;if(!reference||!['payment','refund'].includes(type))return;
+ const reference=button.dataset.requestRef,type=button.dataset.customerReceipt,refundId=button.dataset.refundId;if(!reference||!['payment','refund'].includes(type))return;
  const win=window.open('','_blank');if(!win){alert('Allow pop-ups for this site to open your receipt.');return;}
  win.document.write('<!doctype html><title>Preparing receipt…</title><p style="font:16px Arial;padding:24px">Preparing your receipt…</p>');
  try{
-  const result=await api('/api/v1/account/receipts?reference='+encodeURIComponent(reference)+'&type='+encodeURIComponent(type),{headers:accountHeaders()});
+  const result=await api('/api/v1/account/receipts?reference='+encodeURIComponent(reference)+'&type='+encodeURIComponent(type)+(refundId?'&refundId='+encodeURIComponent(refundId):''),{headers:accountHeaders()});
   const r=result.receipt||{},money=n=>'₹'+(Number(n||0)/100).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
   const rows=(r.items||[]).map(x=>'<tr><td>'+esc(x.name||'Service')+'<small>'+esc(x.specification||'')+'</small></td><td>'+money(x.grossPaise)+'</td><td>'+money(x.discountPaise)+'</td><td>'+money(x.finalPaise)+'</td></tr>').join('');
   const refund=type==='refund',issued=refund?(r.refundCompletedAt||''):(r.paidAt||'');
