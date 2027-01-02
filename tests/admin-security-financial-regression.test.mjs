@@ -935,7 +935,7 @@ test("public tracking exposes diagnostic status events but not internal staff no
   const start = worker.indexOf('if(p==="/api/v1/track"&&m==="POST")');
   const end = worker.indexOf('if(p==="/api/v1/account/provider/document"&&m==="POST")', start);
   const route = worker.slice(start, end);
-  assert.match(route, /SELECT status,event_key,created_at FROM diagnostic_status_history/);
+  assert.match(route, /SELECT id,status,event_key,created_at FROM diagnostic_status_history/);
   assert.doesNotMatch(route, /SELECT status,actor_role,note,created_at FROM diagnostic_status_history/);
 });
 
