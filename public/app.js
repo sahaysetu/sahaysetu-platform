@@ -1137,7 +1137,7 @@ async function loadPatientAddresses(){
  }catch(e){$('#accountAddressList').textContent=e.message}
 }
 
-let patientWorkspaceBuilt=false,patientWorkspaceNodes=[],patientWorkspaceCartHome=null,patientWorkspaceTimer=null;
+let patientWorkspaceBuilt=false,patientWorkspaceNodes=[],patientWorkspaceCartHome=null,patientWorkspaceTimer=null,patientPortalNavigationVersion=0;
 function patientMoveInto(node,parent){
  if(!node||!parent)return;
  patientWorkspaceNodes.push({node,parent:node.parentElement,next:node.nextSibling,hidden:node.hidden});
@@ -1155,6 +1155,7 @@ function showPatientDashboardView(name='overview'){
  const main=$('#patientWorkspaceMain');if(main)main.scrollTo({top:0,behavior:'auto'});
 }
 function leavePatientPortalToSection(target='home'){
+ patientPortalNavigationVersion++;
  if(accountUser?.role==='patient')closePatientDashboard();
  const account=$('#accountPanel');if(account)account.hidden=true;
  const auth=$('#accountAuth');if(auth)auth.hidden=true;
@@ -1234,8 +1235,8 @@ function openPatientDashboard(){
  account.hidden=true;shell.hidden=false;closePatientAccount();document.body.classList.add('patient-dashboard-mode');
  renderDiagnosticCart();
  showPatientDashboardView('overview');
- if(patientWorkspaceTimer)clearInterval(patientWorkspaceTimer);
- patientWorkspaceTimer=setInterval(()=>{if(accountToken&&accountUser?.role==='patient'&&document.visibilityState==='visible')refreshPatientDashboard().catch(()=>{})},5000);
+ // Refresh only on explicit dashboard entry; periodic full-card replacement erased open consultation summaries.
+ refreshPatientDashboard().catch(error=>{const host=$('#patientRequests');if(host&&!host.children.length)host.innerHTML='<p class="form-message error">Could not refresh bookings: '+esc(error.message)+' Use Refresh to try again.</p>';});
 }
 function closePatientDashboard(){
  if(patientWorkspaceTimer){clearInterval(patientWorkspaceTimer);patientWorkspaceTimer=null}
@@ -1275,6 +1276,7 @@ function updatePatientDashboardOverview(items=[]){
 }
 
 async function loadAccount(){
+ const navigationVersion=patientPortalNavigationVersion;
  if(!accountToken){setAccountAuth(true);return {ok:false,error:'No active sign-in token.'}}
  let identityLoaded=false;
  try{
@@ -1299,11 +1301,15 @@ async function loadAccount(){
   $('#accountWelcome').textContent='Welcome, '+accountUser.display_name;
   $('#accountMeta').textContent=accountUser.email+' · patient account · '+(accountUser.email_verified?'Email verified':'Email not verified');
   $('#bookingAddAddress').hidden=false;$('#patientDashboard').hidden=false;
-  openPatientDashboard();await restorePatientDiagnosticCart();
+  const requestHost=$('#patientRequests');if(requestHost)requestHost.innerHTML='<p class="muted" role="status">Loading your bookings…</p>';
+  const overviewHost=$('#patientOverviewStats');if(overviewHost)overviewHost.innerHTML='<p class="muted" role="status">Loading your healthcare activity…</p>';
+  await restorePatientDiagnosticCart();
   const q=await api('/api/v1/account/requests',{headers:accountHeaders()});
-  renderAccountRequests(q.items,'#patientRequests');
+  renderAccountRequests(q.items||[],'#patientRequests');
   $('#accountRequestCount').textContent=String((q.items||[]).length);
-  await loadPatientAddresses();updatePatientDashboardOverview(q.items||[]);openPatientDashboard();
+  await loadPatientAddresses();updatePatientDashboardOverview(q.items||[]);
+  // Do not reopen the dashboard if the patient deliberately navigated back to the public homepage while requests were loading.
+  if(navigationVersion===patientPortalNavigationVersion)openPatientDashboard();
   return {ok:true};
  }catch(e){
   if(!identityLoaded){accountToken=null;sessionStorage.removeItem('ss_account_token');accountUser=null;setAccountAuth(true)}
@@ -1463,7 +1469,7 @@ $('#profileForm').addEventListener('submit',async e=>{e.preventDefault();const b
 $('#downloadMyData').addEventListener('click',async()=>{const button=$('#downloadMyData');button.disabled=true;accountMsg('#privacyMessage','Preparing your account export…');try{const r=await fetch('/api/v1/account/export',{method:'GET',headers:accountHeaders(),cache:'no-store'});if(!r.ok){let d={};try{d=await r.json()}catch{}throw Error(d.message||'Your data export could not be prepared. Please try again.')}const blob=await r.blob();if(!blob.size)throw Error('The export was empty. Please contact support.');const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='sahaysetu-account-export.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);accountMsg('#privacyMessage','Your account data has been downloaded as a JSON file.',true)}catch(e){accountMsg('#privacyMessage',e.message)}finally{button.disabled=false}});
 $('#deleteAccountForm').addEventListener('submit',async e=>{e.preventDefault();const form=e.currentTarget,b=Object.fromEntries(new FormData(form));if(b.confirmationText!=='DELETE'){accountMsg('#privacyMessage','Type DELETE exactly to confirm.');return}if(!confirm('FINAL CONFIRMATION: permanently deactivate this account and remove your profile, saved addresses and login access? Legally required booking/clinical records may be retained in de-identified form. This cannot be undone.'))return;const button=form.querySelector('button[type=submit]');button.disabled=true;try{const d=await api('/api/v1/account/delete',{method:'POST',headers:accountHeaders(),body:JSON.stringify({currentPassword:b.currentPassword,confirmationText:b.confirmationText})});alert(d.message);accountToken=null;accountUser=null;sessionStorage.removeItem('ss_account_token');form.reset();setAccountAuth(true)}catch(x){accountMsg('#privacyMessage',x.message)}finally{button.disabled=false}});
 $('#changePasswordForm').addEventListener('submit',async e=>{e.preventDefault();const form=e.currentTarget,b=Object.fromEntries(new FormData(form)),button=form.querySelector('button[type=submit]');button.disabled=true;accountMsg('#passwordMessage','Updating your password…');try{const d=await api('/api/v1/auth/change-password',{method:'POST',headers:accountHeaders(),body:JSON.stringify(b)});const updatedEmail=accountUser?.email||'';accountToken=null;accountUser=null;sessionStorage.removeItem('ss_account_token');window.sahaysetuAccountUser=null;form.reset();closePatientDashboard();setAccountAuth(true);openAuthPanel('#loginForm');if(updatedEmail)$('#loginForm [name=email]').value=updatedEmail;accountMsg('#loginMessage',d.message||'Password updated successfully. Sign in with your new password.',true)}catch(x){accountMsg('#passwordMessage',x.message)}finally{button.disabled=false}});
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-view-encounter]');if(!b)return;try{const d=await api('/api/v1/account/encounter',{method:'POST',headers:accountHeaders(),body:JSON.stringify({reference:b.dataset.viewEncounter})});const x=d.item;accountMsg('#encounter-'+b.dataset.viewEncounter,'Summary: '+x.clinical_summary+' | Advice: '+(x.advice||'—')+' | Follow-up: '+(x.follow_up||'—'),true)}catch(x){accountMsg('#encounter-'+b.dataset.viewEncounter,x.message)}});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-view-encounter]');if(!b)return;const reference=b.dataset.viewEncounter,host=$('#encounter-'+reference);b.disabled=true;b.textContent='Loading consultation summary…';try{const d=await api('/api/v1/account/encounter',{method:'POST',headers:accountHeaders(),body:JSON.stringify({reference})});const x=d.item;let modal=$('#patientEncounterSummaryModal');if(!modal){modal=document.createElement('section');modal.id='patientEncounterSummaryModal';modal.className='patient-tracking-modal';modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');modal.setAttribute('aria-labelledby','patientEncounterSummaryTitle');document.body.append(modal);}modal.innerHTML='<div class="patient-tracking-dialog"><button type="button" class="patient-tracking-close" aria-label="Close consultation summary">×</button><p class="eyebrow">CONSULTATION SUMMARY · '+esc(reference)+'</p><h3 id="patientEncounterSummaryTitle">Consultation summary</h3><p><b>Clinical summary</b><br>'+esc(x.clinical_summary||'Not provided')+'</p><p><b>Advice</b><br>'+esc(x.advice||'—')+'</p><p><b>Follow-up</b><br>'+esc(x.follow_up||'—')+'</p><button type="button" class="btn primary patient-tracking-dismiss">Close</button></div>';const close=()=>{modal.remove();b.disabled=false;b.textContent='View consultation summary';};modal.querySelector('.patient-tracking-close').addEventListener('click',close);modal.querySelector('.patient-tracking-dismiss').addEventListener('click',close);modal.addEventListener('click',event=>{if(event.target===modal)close()});modal.querySelector('.patient-tracking-close').focus();}catch(error){b.disabled=false;b.textContent='View consultation summary';accountMsg('#encounter-'+reference,error.message)}});
 
 
 
