@@ -37,7 +37,9 @@ test('refund endpoints are Admin-only, receipt-backed and preserve immutable rec
   const routeStart = worker.indexOf('if(p==="/api/v1/admin/service-refunds"&&m==="POST")');
   assert.notEqual(routeStart, -1);
   const route = worker.slice(routeStart, routeStart + 6500);
-  assert.match(route, /requireAdminPermission/);\n  assert.match(route, /refunds\.initiate/);\n  assert.match(route, /refunds\.complete/);
+  assert.match(route, /requireAdminPermission/);
+  assert.match(route, /refunds\.initiate/);
+  assert.match(route, /refunds\.complete/);
   assert.match(route, /service_payment_receipts/);
   assert.match(route, /Refund reason is mandatory/);
   assert.match(route, /refund_reference/);
@@ -56,7 +58,8 @@ test('patient account history and reference tracking expose journey and refund s
   assert.match(patient, /Payment Received/);
   assert.match(patient, /paymentReceivedAt/);
   assert.match(patient, /r\.receipt\?\.paidAt\|\|''/);
-  const embeddedPatientAsset = clientAssets.match(/^export const APP_JS = ("(?:\\.|[^"\\])*");\nexport const LABORATORY_DASHBOARD_JS = /);
+  const embeddedPatientAsset = clientAssets.match(/^export const APP_JS = ("(?:\\.|[^"\\])*");
+export const LABORATORY_DASHBOARD_JS = /);
   assert.ok(embeddedPatientAsset, 'Worker fallback patient asset export must be present.');
   assert.equal(JSON.parse(embeddedPatientAsset[1]), patient, 'Worker fallback patient asset must exactly match public/app.js.');
   assert.doesNotMatch(patient, /item\.service_journey\.map\(e=>'<li>/);
