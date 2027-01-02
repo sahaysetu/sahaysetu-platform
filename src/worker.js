@@ -1313,16 +1313,30 @@ if(p==="/api/v1/account/provider/service-not-completed"&&m==="POST"){
  if(booking.care_type==="diagnostic"){
   if(actor.role!=="laboratory")return json({ok:false,message:"Only the assigned Diagnostic Centre can report a diagnostic fulfilment exception."},403);
   if(!groupId)return json({ok:false,message:"Choose the affected Home Collection or Centre Visit group."},400);
-  group=await env.DB.prepare("SELECT id,fulfilment_method FROM diagnostic_service_booking_groups WHERE id=? AND request_ref=? AND provider_id=?").bind(groupId,rr,provider.id).first();
+  group=await env.DB.prepare("SELECT id,fulfilment_method,operational_status,state_version FROM diagnostic_service_booking_groups WHERE id=? AND request_ref=? AND provider_id=?").bind(groupId,rr,provider.id).first();
   if(!group)return json({ok:false,message:"The selected fulfilment group does not belong to this Diagnostic Centre booking."},404);
  }
  const eid="SLE-"+crypto.randomUUID(),eventKey=booking.care_type==="diagnostic"?"service_not_completed:"+groupId+":"+crypto.randomUUID():"service_not_completed:"+crypto.randomUUID();
  const details=JSON.stringify({reason,providerType:provider.provider_type,groupId:group?.id||null,fulfilmentMethod:group?.fulfilment_method||null,exceptionId:eid});
- const saved=await env.DB.batch([
-  env.DB.prepare("INSERT INTO service_lifecycle_events(id,request_ref,event_key,journey_label,actor_id,actor_role,note,event_data_json) VALUES(?,?,?,?,?,?,?,?)").bind(eid,rr,eventKey,"Service Not Completed",actor.id,actor.role,reason,details),
-  env.DB.prepare("INSERT INTO audit_logs(actor,action,entity_ref,details) VALUES(?,?,?,?)").bind(actor.id,"service_not_completed",rr,details)
- ]);
- if(!(saved[0]?.meta?.changes>0))return json({ok:false,message:"The service exception could not be recorded. Refresh and try again."},409);
+ let saved;
+ if(group){
+  if(["completed","cancelled"].includes(group.operational_status))return json({ok:false,message:"This fulfilment group is already closed."},409);
+  if(group.operational_status==="service_not_completed")return json({ok:false,message:"This group already has an open Service Not Completed exception. Admin review is pending."},409);
+  const expectedVersion=Number(group.state_version||0),resultingVersion=expectedVersion+1;
+  saved=await env.DB.batch([
+   env.DB.prepare("UPDATE diagnostic_service_booking_groups SET operational_status='service_not_completed',state_version=state_version+1,updated_at=datetime('now') WHERE id=? AND request_ref=? AND state_version=? AND operational_status=?").bind(group.id,rr,expectedVersion,group.operational_status),
+   env.DB.prepare("INSERT INTO diagnostic_group_state_events(id,request_ref,group_id,previous_status,next_status,expected_version,resulting_version,actor_id,actor_role,note,idempotency_key) SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE changes()=1").bind("DGSE-"+crypto.randomUUID(),rr,group.id,group.operational_status,"service_not_completed",expectedVersion,resultingVersion,actor.id,actor.role,reason,"PSE-"+eid),
+   env.DB.prepare("INSERT INTO service_lifecycle_events(id,request_ref,event_key,journey_label,actor_id,actor_role,note,event_data_json) SELECT ?,?,?,?,?,?,?,? WHERE changes()=1").bind(eid,rr,eventKey,"Service Not Completed",actor.id,actor.role,reason,details),
+   env.DB.prepare("INSERT INTO audit_logs(actor,action,entity_ref,details) SELECT ?,?,?,? WHERE changes()=1").bind(actor.id,"service_not_completed",rr,details)
+  ]);
+  if(!(saved[0]?.meta?.changes>0))return json({ok:false,message:"The group changed while the exception was being recorded. Refresh and try again."},409);
+ }else{
+  saved=await env.DB.batch([
+   env.DB.prepare("INSERT INTO service_lifecycle_events(id,request_ref,event_key,journey_label,actor_id,actor_role,note,event_data_json) VALUES(?,?,?,?,?,?,?,?)").bind(eid,rr,eventKey,"Service Not Completed",actor.id,actor.role,reason,details),
+   env.DB.prepare("INSERT INTO audit_logs(actor,action,entity_ref,details) VALUES(?,?,?,?)").bind(actor.id,"service_not_completed",rr,details)
+  ]);
+  if(!(saved[0]?.meta?.changes>0))return json({ok:false,message:"The service exception could not be recorded. Refresh and try again."},409);
+ }
  return json({ok:true,reference:rr,groupId:group?.id||null,exceptionId:eid,status:"service_not_completed",message:"The affected service group is now awaiting Admin review."},201);
 }
 if(p==="/api/v1/admin/diagnostic-groups/state"&&m==="POST"){
