@@ -38,3 +38,17 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_diagnostic_group_one_active_assignment
  ON diagnostic_group_assignments(group_id) WHERE status='active';
 CREATE INDEX IF NOT EXISTS idx_diagnostic_group_assignments_request
  ON diagnostic_group_assignments(request_ref,group_id,created_at);
+
+CREATE TABLE IF NOT EXISTS patient_service_notifications (
+ id TEXT PRIMARY KEY,
+ patient_user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ request_ref TEXT NOT NULL REFERENCES service_requests(reference) ON DELETE RESTRICT,
+ group_id TEXT REFERENCES diagnostic_service_booking_groups(id) ON DELETE RESTRICT,
+ notification_type TEXT NOT NULL,
+ title TEXT NOT NULL,
+ message TEXT NOT NULL,
+ created_at TEXT NOT NULL DEFAULT (datetime('now')),
+ read_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_patient_service_notifications_user_time
+ ON patient_service_notifications(patient_user_id,created_at DESC);
