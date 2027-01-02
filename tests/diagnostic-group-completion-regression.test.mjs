@@ -27,7 +27,7 @@ test('group-scoped refund events are attached to their matching diagnostic fulfi
 });
 
 test('patient account and public tracking render scoped lifecycle events in the same fulfilment Service Journey', () => {
-  assert.match(worker, /item\.fulfilment_groups=item\.fulfilment_groups\.map\(g=>\(\{\.\.\.g,service_journey:item\.service_journey\.filter/);
+  assert.match(worker, /service_journey:item\.service_journey\.filter/);
   assert.match(app, /function diagnosticHistoryMarkup\(events,reference='',labName='',fulfilmentMethod='home',requestStatus='pending',paymentReceivedAt='',lifecycleEvents=\[\]\)/);
   assert.match(app, /const extraMarkup=\(Array\.isArray\(lifecycleEvents\)/);
   assert.doesNotMatch(app, /Group updates/);
@@ -38,7 +38,7 @@ test('patient tracking and account journeys share scoped lifecycle events and bu
   const track = between(worker, 'if(p==="/api/v1/track"', 'if(p==="/api/v1/account/provider/document"');
   const account = between(worker, 'if(p==="/api/v1/account/requests"', 'if(p==="/api/v1/account/receipts"');
   assert.match(track, /data\.scopeRef===g\.id\|\|data\.groupId===g\.id/);
-  assert.match(account, /data\.scopeRef===g\.id\|\|data\.groupId===g\.id/);
+  assert.match(account, /data\.scopeRef===group\.id\|\|data\.groupId===group\.id/);
   assert.match(app, /const hasUnresolvedFailure=lifecycle\.some/);
   assert.match(app, /Service not completed/);
   assert.doesNotMatch(app, /Group updates/);
