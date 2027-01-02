@@ -117,7 +117,7 @@ if(p.startsWith("/api/v1/location/pincode/")&&m==="GET"){
 if(p==="/doctor-dashboard"||p==="/doctor-dashboard.html"){
  if(m!=="GET"&&m!=="HEAD")return json({ok:false,message:"Doctor dashboard only supports GET."},405);
  if(!env.ASSETS)return json({ok:false,message:"Static assets are not configured."},503);
- const doctorAssetUrl=new URL(req.url);doctorAssetUrl.pathname="/doctor-dashboard.html";
+ const doctorAssetUrl=new URL(req.url);doctorAssetUrl.pathname="/doctor-dashboard";
  const asset=await env.ASSETS.fetch(new Request(doctorAssetUrl,req));
  const headers=new Headers(asset.headers);
  headers.set("Content-Type","text/html; charset=utf-8");
@@ -130,7 +130,7 @@ if(p==="/doctor-dashboard"||p==="/doctor-dashboard.html"){
 }if(p==="/laboratory-dashboard"||p==="/laboratory-dashboard.html"){
  if(m!=="GET"&&m!=="HEAD")return json({ok:false,message:"Laboratory dashboard only supports GET."},405);
  if(!env.ASSETS)return json({ok:false,message:"Static assets are not configured."},503);
- const laboratoryAssetUrl=new URL(req.url);laboratoryAssetUrl.pathname="/laboratory-dashboard.html";
+ const laboratoryAssetUrl=new URL(req.url);laboratoryAssetUrl.pathname="/laboratory-dashboard";
  const asset=await env.ASSETS.fetch(new Request(laboratoryAssetUrl,req));
  const headers=new Headers(asset.headers);
  headers.set("Content-Type","text/html; charset=utf-8");
