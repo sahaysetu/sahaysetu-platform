@@ -247,7 +247,7 @@ test("Patient Account modal traps keyboard focus and supports backdrop dismissal
 });
 
 test("Homepage cache-busts the updated authentication and account-modal controller", () => {
-  assert.match(html, /app\.js\?v=doctor-appointment-tracking-20261229-4/);
+  assert.match(html, /app\.js\?v=unified-service-journey-20270102-1/);
 });
 
 test("Guest diagnostic checkout bypasses premature native validation and opens in-modal patient access", () => {
