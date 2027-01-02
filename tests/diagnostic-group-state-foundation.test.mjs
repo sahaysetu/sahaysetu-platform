@@ -20,6 +20,7 @@ test('Admin group state transitions require granular permission, optimistic vers
   const route = worker.slice(start, start + 6500);
   assert.match(route, /requireAdminPermission\("exceptions\.manage"\)/);
   assert.match(route, /expectedVersion/);
+  assert.match(worker, /innerPermissionRoutes=new Set\(\[[^\]]*diagnostic-groups\/state/);
   assert.match(route, /idempotencyKey/);
   assert.match(route, /state_version=state_version\+1/);
   assert.match(route, /GROUP_STATE_VERSION_CONFLICT/);
