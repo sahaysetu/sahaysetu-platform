@@ -1197,7 +1197,18 @@ if(p==="/api/v1/diagnostic-fulfilment-group/complete"&&m==="POST"){
  if(["cancelled","rejected"].includes(group.request_status))return json({ok:false,message:"The parent booking is cancelled or rejected."},409);
  const completionKey="fulfilment_group:"+groupId+":completed";
  const already=await env.DB.prepare("SELECT id FROM service_lifecycle_events WHERE request_ref=? AND event_key=? LIMIT 1").bind(rr,completionKey).first();
- if(already)return json({ok:true,reference:rr,groupId,status:"completed",alreadyCompleted:true});
+ if(already){
+  if(group.operational_status==="completed")return json({ok:true,reference:rr,groupId,status:"completed",alreadyCompleted:true,stateVersion:Number(group.state_version||0)});
+  if(group.operational_status==="cancelled")return json({ok:false,message:"A cancelled fulfilment group cannot be restored by a completion retry. Review its audit history."},409);
+  const expectedVersion=Number(group.state_version||0),nextVersion=expectedVersion+1;
+  const repaired=await env.DB.batch([
+   env.DB.prepare("UPDATE diagnostic_service_booking_groups SET operational_status='completed',state_version=state_version+1,updated_at=datetime('now') WHERE id=? AND request_ref=? AND state_version=? AND operational_status NOT IN ('completed','cancelled')").bind(groupId,rr,expectedVersion),
+   env.DB.prepare("INSERT INTO diagnostic_group_state_events(id,request_ref,group_id,previous_status,next_status,expected_version,resulting_version,actor_id,actor_role,note,idempotency_key) SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE changes()=1").bind("DGSE-"+crypto.randomUUID(),rr,groupId,group.operational_status,"completed",expectedVersion,nextVersion,actorId,actorRole,"Reconciled group state with its existing completion event","DGC-RECONCILE-"+groupId+"-"+nextVersion),
+   env.DB.prepare("INSERT INTO audit_logs(actor,action,entity_ref,details) SELECT ?,?,?,? WHERE changes()=1").bind(actorId,"diagnostic_fulfilment_group_completion_reconciled",rr,JSON.stringify({groupId,previousStatus:group.operational_status,status:"completed",stateVersion:nextVersion}))
+  ]);
+  if(!(repaired[0]?.meta?.changes>0))return json({ok:false,message:"The completion event exists, but the group changed during reconciliation. Refresh and inspect its audit history."},409);
+  return json({ok:true,reference:rr,groupId,status:"completed",alreadyCompleted:true,reconciled:true,stateVersion:nextVersion});
+ }
  let readyStatus=group.tracking_status;
  if(group.fulfilment_method==="visit"){
   const prefix="centre_visit:"+groupId+":";
