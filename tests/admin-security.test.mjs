@@ -39,7 +39,7 @@ test("sensitive Admin routes authenticate centrally and enforce their exact hand
   assert.ok(worker.includes('innerPermissionRoutes.has(p)?await requireAdmin():await requireAdminPermission(adminPermissionFor(p,m))'));
   assert.ok(worker.includes('requireAdminPermission("payments.confirm")'));
   assert.ok(worker.includes('requireAdminPermission("exceptions.manage")'));
-  assert.ok(worker.includes('action==="initiate"?"refunds.initiate":action==="complete"?"refunds.complete":null'));
+  assert.ok(worker.includes('requireAdminPermission(action==="initiate"?"refunds.initiate":"refunds.complete")'));
 });
 
 test("unmapped Admin routes remain Super Admin only", () => {
