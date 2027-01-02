@@ -33,6 +33,16 @@ test('patient account and public tracking render scoped lifecycle events in the 
   assert.match(app, /g\.service_journey\|\|\[\]/);
   assert.match(app, /Awaiting Admin completion/);
 });
+test('patient tracking and account journeys share scoped lifecycle events and bust the stale patient app cache', () => {
+  const track = between(worker, 'if(p==="/api/v1/track"', 'if(p==="/api/v1/account/provider/document"');
+  const account = between(worker, 'if(p==="/api/v1/account/requests"', 'if(p==="/api/v1/account/receipts"');
+  assert.match(track, /data\.scopeRef===g\.id\|\|data\.groupId===g\.id/);
+  assert.match(account, /data\.scopeRef===g\.id\|\|data\.groupId===g\.id/);
+  assert.match(app, /const hasUnresolvedFailure=lifecycle\.some/);
+  assert.match(app, /Service not completed/);
+  assert.doesNotMatch(app, /Group updates/);
+  assert.match(html, /app\.js\?v=unified-service-journey-20270102-1/);
+});
 test('whole diagnostic completion requires every persisted fulfilment group to reach Report Ready', () => {
   const helper = between(worker, 'async function diagnosticFulfilmentGroupsReady', 'const today=');
   assert.match(helper, /FROM diagnostic_service_booking_groups WHERE request_ref=\? AND provider_id=\?/);
