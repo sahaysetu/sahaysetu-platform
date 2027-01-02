@@ -1414,11 +1414,7 @@ if(p==="/api/v1/admin/diagnostic-groups/exception"&&m==="POST"){
  if(action==="reattempt"){if(group.operational_status!=="service_not_completed"||!openServiceException)return json({ok:false,message:"Only a fulfilment group with an unresolved Service Not Completed exception can be approved for reattempt."},409);next="scheduled";}
  if(action==="cancel"&&!openServiceException)return json({ok:false,message:"Cancellation is available only after an unresolved Service Not Completed exception is recorded for this group."},409);
  if(action==="assign"&&(group.operational_status==="service_not_completed"||openServiceException))return json({ok:false,message:"Approve Reattempt before assigning a new Collection Agent to this group."},409);
- if(action==="reschedule"){if(!["scheduled","assigned","in_progress","service_not_completed","reattempt_pending","reschedule_pending","clarification_pending"].includes(group.operational_status))return json({ok:false,message:"This group cannot be rescheduled from its current state."},409);next="scheduled";}
- if(action==="clarification"){if(group.operational_status==="clarification_pending")return json({ok:false,message:"This group already has a pending clarification."},409);next="clarification_pending";}
- if(action==="cancel"||action==="clarification_cancel")next="cancelled";
- if(action==="clarification_resume")next="scheduled";
- if(action==="clarification_reschedule")next="scheduled";
+ if(action==="cancel")next="cancelled";
  let selectedAgent=null,collectionJob=null;
  if((action==="reattempt"||action==="assign")&&group.fulfilment_method==="home"){
   collectionJob=await env.DB.prepare("SELECT status,agent_staff_id FROM collection_jobs WHERE request_ref=?").bind(rr).first();
