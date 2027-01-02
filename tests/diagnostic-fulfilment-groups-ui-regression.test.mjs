@@ -152,7 +152,7 @@ test('diagnostic journey status history includes stable event identity and never
   const worker = readFileSync(new URL('../src/worker.js', import.meta.url), 'utf8');
   assert.match(worker, /SELECT id,request_ref,status,actor_role,event_key,created_at FROM diagnostic_status_history/);
   assert.match(worker, /String\(e\.event_key\|\|\"\"\)\.startsWith\(\"home_collection:\"\+group\.id\+\":\"\)\|\|String\(e\.event_key\|\|\"\"\)\.startsWith\(\"home:\"\+group\.id\+\":\"\)/);
-  assert.match(worker, /home_collection:\\"\\+group\\.id/);
+  assert.ok(worker.includes('startsWith("home_collection:"+group.id+":")'));
 });
 test('diagnostic journey renderer reconciles terminal group states and removes duplicate lifecycle milestone rows', () => {
   assert.match(app, /const cancelled=String\(groupStatus\|\|''\)\.toLowerCase\(\)==='cancelled'/);
