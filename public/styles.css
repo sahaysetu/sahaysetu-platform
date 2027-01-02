@@ -2734,3 +2734,9 @@ body.patient-account-active{overflow:hidden}
 .sahaysetu-location-pin input{width:158px;max-width:100%;min-height:38px;padding:8px 11px;border:1px solid #cbdde0;border-radius:9px;background:#fff;color:#173d50;font:inherit;font-size:13px}
 .sahaysetu-location-message{flex-basis:100%;margin:0;color:#176b61;font-size:12px}
 @media(max-width:650px){.sahaysetu-location-bar{align-items:center;gap:9px;margin:10px 12px;padding:12px 14px;border-radius:17px}.sahaysetu-location-summary{min-width:0;flex:1 1 auto}.sahaysetu-location-actions{width:auto;justify-content:flex-end}.sahaysetu-location-actions .btn{flex:0 0 auto;min-width:42px;padding:0 13px}.sahaysetu-location-actions .text-btn{flex:0 0 auto}}
+
+/* A milestone's full-width button must span the whole timeline row, not inherit the marker column width. */
+.ssj-stage>.medical-journey-stage-button{grid-column:1/-1!important;width:100%;min-width:0;grid-template-columns:32px minmax(0,1fr) auto!important;}
+.ssj-stage>.medical-journey-stage-button .medical-journey-copy,.ssj-stage>.medical-journey-stage-button .ssj-stage-body{min-width:0;overflow-wrap:anywhere;word-break:normal;}
+.ssj-stage>.medical-journey-stage-button .medical-journey-copy>b,.ssj-stage>.medical-journey-stage-button .ssj-stage-body>b{white-space:normal;overflow-wrap:anywhere;word-break:normal;}
+@media(max-width:520px){.ssj-stage>.medical-journey-stage-button{grid-template-columns:30px minmax(0,1fr) auto!important;gap:8px!important;}}
