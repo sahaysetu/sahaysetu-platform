@@ -112,9 +112,12 @@ test("Patient prescription retrieval remains account-owner protected and secure-
   assert.ok(linkRoute.includes("access_token_hash=? AND revoked_at IS NULL"));
 });
 
-test("Public booking tracking returns Admin explanation notes", () => {
-  const marker = 'SELECT event_key,journey_label,note,event_data_json,created_at FROM service_lifecycle_events WHERE request_ref=? ORDER BY created_at,id';
-  assert.ok(worker.includes(marker));
+test("Public booking tracking omits private lifecycle notes while preserving event labels", () => {
+  const start = worker.indexOf('if(p==="/api/v1/track"&&m==="POST"){');
+  const end = worker.indexOf('if(p==="/api/v1/account/provider/document"', start);
+  const route = worker.slice(start, end);
+  assert.ok(route.includes("SELECT event_key,journey_label,event_data_json,created_at FROM service_lifecycle_events"));
+  assert.ok(!route.includes("SELECT event_key,journey_label,note,event_data_json,created_at FROM service_lifecycle_events"));
 });
 
 test("Patient appointment updates are announced accessibly in the live dashboard", () => {
