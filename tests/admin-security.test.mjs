@@ -35,7 +35,7 @@ test("booking list and overview APIs retain explicit authentication", () => {
 });
 
 test("sensitive Admin routes authenticate centrally and enforce their exact handler permission", () => {
-  assert.ok(worker.includes('innerPermissionRoutes=new Set(["/api/v1/admin/payments/confirm","/api/v1/admin/diagnostic-exceptions/resolve","/api/v1/admin/service-refunds"])'));
+  assert.ok(worker.includes('innerPermissionRoutes=new Set(["/api/v1/admin/payments/confirm","/api/v1/admin/diagnostic-exceptions/resolve","/api/v1/admin/diagnostic-groups/state","/api/v1/admin/diagnostic-groups/exception","/api/v1/admin/service-refunds"])'));
   assert.ok(worker.includes('innerPermissionRoutes.has(p)?await requireAdmin():await requireAdminPermission(adminPermissionFor(p,m))'));
   assert.ok(worker.includes('requireAdminPermission("payments.confirm")'));
   assert.ok(worker.includes('requireAdminPermission("exceptions.manage")'));
