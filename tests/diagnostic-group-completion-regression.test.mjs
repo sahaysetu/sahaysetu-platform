@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 
 const worker = readFileSync(new URL('../src/worker.js', import.meta.url), 'utf8');
 const laboratory = readFileSync(new URL('../public/laboratory-dashboard.js', import.meta.url), 'utf8');
+const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
 const admin = readFileSync(new URL('../public/admin-centre.js', import.meta.url), 'utf8');
 
 function between(source, startMarker, endMarker) {
