@@ -126,3 +126,18 @@ test('one fulfilment group can complete without waiting for another group', () =
   assert.match(laboratory, /data-diagnostic-group-complete/);
   assert.match(admin, /data-admin-group-complete/);
 });
+
+test('refund lifecycle keeps initiation history but reflects the latest completed state', () => {
+  assert.match(app, /const completedRefundIds=new Set\(lifecycle\.filter\(e=>String\(e\.event_key\|\|''\)\.startsWith\('refund_completed:'\)\)/);
+  assert.match(app, /refundCompleted=key\.startsWith\('refund_completed:'\)\|\|completedRefundIds\.has\(refundId\)/);
+  assert.match(app, /refund\?\(refundCompleted\?'Completed':'Pending'\)/);
+  assert.match(app, /refundCompleted\?'Refund completed':'Awaiting Admin completion'/);
+  assert.match(app, /const normalizeJourneyLabel=value=>String\(value\|\|' '\)\.toLowerCase\(\)\.replace\(\/\[\^a-z0-9\]\+\/g,' '\)\.trim\(\)/);
+});
+test('refund events remain scoped to their fulfilment group and booking-level refunds are not assigned to a group', () => {
+  const track = between(worker, 'if(p==="/api/v1/track"', 'if(p==="/api/v1/account/provider/document"');
+  const account = between(worker, 'if(p==="/api/v1/account/requests"', 'if(p==="/api/v1/account/receipts"');
+  assert.match(track, /data\.scopeRef===g\.id\|\|data\.groupId===g\.id/);
+  assert.match(account, /data\.scopeRef===group\.id\|\|data\.groupId===group\.id/);
+  assert.match(worker, /scope_type,scope_ref FROM service_refunds/);
+});
