@@ -1023,7 +1023,7 @@ if(p==="/api/v1/admin/payments/confirm"&&m==="POST"){
   lines=[{name:serviceName,specification,grossPaise:gross,discountPaise:0,finalPaise:final}];
  }
  if(!Number.isSafeInteger(final)||final<=0||!Number.isSafeInteger(gross)||!Number.isSafeInteger(discount)||gross-discount!==final)return json({ok:false,message:"The saved booking price is incomplete or inconsistent. No receipt was created."},409);
- const receivedAt=new Date().toISOString(),receiptNumber="SS-RCPT-"+receivedAt.slice(0,10).replace(/-/g,"")+"-"+crypto.randomUUID().slice(0,8).toUpperCase();
+ const receivedAt=new Date().toISOString(),indiaReceiptDate=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(receivedAt)).replace(/-/g,""),receiptNumber="SS-RCPT-"+indiaReceiptDate+"-"+crypto.randomUUID().slice(0,8).toUpperCase();
  const receipt={receiptNumber,bookingId:rr,customerName:booking.patient_name,contactNumber:booking.patient_phone,serviceName,serviceSpecification:specification,items:lines,grossPaise:gross,discountPaise:discount,finalAmountPaise:final,totalPaidPaise:final,paidAt:receivedAt,paymentStatus:"paid"};
  const snapshot=JSON.stringify(receipt);
  const statements=[
