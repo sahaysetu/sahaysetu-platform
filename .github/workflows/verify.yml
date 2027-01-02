@@ -28,3 +28,5 @@ jobs:
 
       - name: Run repository verification
         run: npm run verify
+      - name: Verify existing Preview asset bundle and target bindings
+        run: npm run verify:preview-assets
